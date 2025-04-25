@@ -1,0 +1,22 @@
+mode: set
+github.com/torpadeka/ay-com/api-gateway/model/models.go:41.42,42.48 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:42.48,44.3 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:45.2,45.17 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:49.36,50.64 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:50.64,52.3 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:53.2,53.16 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:53.16,55.3 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:56.2,56.32 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:60.22,61.50 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:61.50,63.3 1 0
+github.com/torpadeka/ay-com/api-gateway/model/models.go:64.2,64.44 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:68.39,69.86 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:69.86,71.3 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:72.2,72.42 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:76.39,77.12 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:77.12,79.3 1 0
+github.com/torpadeka/ay-com/api-gateway/model/models.go:80.2,80.17 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:80.17,82.3 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:83.2,83.11 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:83.11,85.3 1 1
+github.com/torpadeka/ay-com/api-gateway/model/models.go:86.2,86.24 1 1

@@ -65,6 +65,12 @@ paths:
                                 properties:
                                     error:
                                         type: string
+    /health:
+        get:
+            summary: Health check
+            responses:
+                "200":
+                    description: OK
 components:
     securitySchemes:
         BearerAuth:

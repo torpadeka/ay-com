@@ -52,9 +52,13 @@ def preprocess(document):
 @app.route('/predict_spam', methods=['POST'])
 def predict_spam():
     try:
+        if not request.is_json:
+            logger.warning("Invalid request: Content-Type must be application/json")
+            return jsonify({'error': 'Invalid JSON: Content-Type must be application/json'}), 400
+        
         data = request.json
         if not data or 'text' not in data:
-            logger.warning("Invalid request	: 'text' field missing")
+            logger.warning("Invalid request: 'text' field missing")
             return jsonify({'error': 'Missing "text" field in request body'}), 400
         
         text = data['text']
