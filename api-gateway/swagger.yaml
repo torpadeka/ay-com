@@ -1,0 +1,73 @@
+openapi: 3.0.3
+info:
+    title: AY.com API Gateway
+    description: API Gateway for AY.com, handling requests to microservices.
+    version: 1.0.0S
+servers:
+    - url: http://localhost:8080
+      description: Local development server
+paths:
+    /api/predict_spam:
+        post:
+            summary: Predict if text is spam or ham
+            description: Forwards the request to the Flask AI SpAYm Detection microservice to classify text.
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                text:
+                                    type: string
+                                    example: "Free money now!"
+                            required:
+                                - text
+            responses:
+                "200":
+                    description: Successful prediction
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    text:
+                                        type: string
+                                    prediction:
+                                        type: string
+                                        enum: [spam, ham]
+                "400":
+                    description: Invalid request (e.g., text too short)
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    error:
+                                        type: string
+                "401":
+                    description: Unauthorized (invalid JWT)
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    error:
+                                        type: string
+                "500":
+                    description: Internal server error
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    error:
+                                        type: string
+components:
+    securitySchemes:
+        BearerAuth:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
