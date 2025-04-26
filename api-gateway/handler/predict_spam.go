@@ -11,7 +11,6 @@ import (
 	"github.com/torpadeka/ay-com/api-gateway/util"
 )
 
-// PredictSpam forwards spam prediction requests to spaym-detection
 // @Summary Predict if text is spam
 // @Description Forwards the text to the spaym-detection microservice for spam prediction
 // @Tags spam

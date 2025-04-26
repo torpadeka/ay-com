@@ -7,7 +7,6 @@ import (
 	"github.com/torpadeka/ay-com/api-gateway/model"
 )
 
-// HealthHandler provides a health check endpoint
 // @Summary Check API Gateway health
 // @Description Returns the health status of the API Gateway
 // @Tags health

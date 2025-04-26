@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v4"
+	"github.com/joho/godotenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/torpadeka/ay-com/api-gateway/model"
@@ -59,8 +60,35 @@ func TestHealthHandler(t *testing.T) {
 }
 
 func TestAuthenticate(t *testing.T) {
+	cwd, err := os.Getwd()
+	require.NoError(t, err)
+	t.Logf("Current working directory: %s", cwd)
+
+	// Construct the path to the .env file in the parent directory (api-gateway/)
+	envPath := filepath.Join(cwd, "..", ".env")
+	t.Logf("Looking for .env file at: %s", envPath)
+
+	// Check if the .env file exists
+	_, err = os.Stat(envPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			require.FailNow(t, "The .env file does not exist", "Expected .env file at %s, but it was not found. Please create it with JWT_SECRET set.", envPath)
+		} else {
+			require.FailNow(t, "Failed to check for .env file", "Error accessing %s: %v", envPath, err)
+		}
+	}
+
+	// Load .env file
+	err = godotenv.Load(envPath)
+	if err != nil {
+		require.FailNow(t, "Failed to load .env file", "Ensure the .env file at %s is readable and contains JWT_SECRET: %v", envPath, err)
+	}
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	require.NotEmpty(t, jwtSecret, "JWT_SECRET must be set in .env")
+
 	logger := &mockLogger{}
-	config := model.Config{JWTSecret: "test-secret"}
+	config := model.Config{JWTSecret: jwtSecret}
 
 	// Test missing Authorization header
 	r := setupRouter(Authenticate(config, logger))
@@ -96,7 +124,7 @@ func TestAuthenticate(t *testing.T) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub": "user123",
 	})
-	tokenString, err := token.SignedString([]byte("test-secret"))
+	tokenString, err := token.SignedString([]byte(jwtSecret))
 	require.NoError(t, err)
 	w = httptest.NewRecorder()
 	req, _ = http.NewRequest("GET", "/test", nil)

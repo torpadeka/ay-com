@@ -9,7 +9,6 @@ import (
 	"github.com/torpadeka/ay-com/api-gateway/model"
 )
 
-// ServeSwagger serves the Swagger YAML file
 // @Summary Serve Swagger YAML
 // @Description Serves the Swagger YAML file for API documentation
 // @Tags swagger
