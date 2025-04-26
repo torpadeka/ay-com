@@ -1,41 +1,9 @@
-package model
+package util
 
 import (
-	"net/http"
 	"os"
 	"strings"
 )
-
-// Logger defines the logging interface
-type Logger interface {
-	Printf(format string, v ...interface{})
-	Println(v ...interface{})
-}
-
-// HTTPClient defines the HTTP client interface
-type HTTPClient interface {
-	Do(req *http.Request) (*http.Response, error)
-}
-
-// Config holds configuration values
-type Config struct {
-	SpaymDetectionURL  string   // URL of the Spaym Detection microservice
-	JWTSecret          string   // Secret key for JWT validation
-	Env                string   // Environment (development or production)
-	CORSAllowedOrigins []string // Allowed CORS origins
-}
-
-// PredictionRequest represents the JSON request body for /api/predict_spam
-type PredictionRequest struct {
-	Text string `json:"text"`
-}
-
-// PredictionResponse represents the JSON response from Spaym Detection
-type PredictionResponse struct {
-	Text       string `json:"text"`
-	Prediction string `json:"prediction"`
-	Error      string `json:"error,omitempty"`
-}
 
 // GetEnv retrieves an environment variable or returns a fallback
 func GetEnv(key, fallback string) string {
@@ -58,7 +26,7 @@ func GetSpaymDetectionURL() string {
 
 // IsDocker checks if running in a Docker container
 func IsDocker() bool {
-	if _, err := os.Stat("/.dockerenv"); err == nil {
+	if _, err := os.Stat("\\.dockerenv"); err == nil {
 		return true
 	}
 	return os.Getenv("DOCKER_CONTAINER") != ""

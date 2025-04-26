@@ -4,20 +4,29 @@ import (
 	"log"
 	"os"
 
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
+	_ "github.com/torpadeka/ay-com/api-gateway/docs" // Import generated Swagger docs
 	"github.com/torpadeka/ay-com/api-gateway/model"
 	"github.com/torpadeka/ay-com/api-gateway/route"
+	"github.com/torpadeka/ay-com/api-gateway/util"
 )
 
+// @title AY.com API Gateway
+// @version 1.0
+// @description This is the API Gateway for AY.com, proxying requests to microservices like spaym-detection.
+// @host localhost:8080
+// @BasePath /
 func main() {
 	// Initialize logger
 	logger := log.New(os.Stdout, "[API-Gateway] ", log.Ldate|log.Ltime|log.Lshortfile)
 
 	// Load configuration
 	config := model.Config{
-		SpaymDetectionURL:  model.GetSpaymDetectionURL(),
-		JWTSecret:          model.GetEnv("JWT_SECRET", "your-secret-key-please-change-in-production"),
-		Env:                model.GetEnv("ENV", "development"),
-		CORSAllowedOrigins: model.GetCORSAllowedOrigins(),
+		SpaymDetectionURL:  util.GetSpaymDetectionURL(),
+		JWTSecret:          util.GetEnv("JWT_SECRET", "fallback-default-key"),
+		Env:                util.GetEnv("ENV", "development"),
+		CORSAllowedOrigins: util.GetCORSAllowedOrigins(),
 	}
 
 	// Adjust log format
@@ -34,8 +43,11 @@ func main() {
 	// Initialize router
 	router := route.SetupRouter(config, logger)
 
+	// Serve Swagger documentation
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
 	// Start server
-	port := model.GetEnv("PORT", "8080")
+	port := util.GetEnv("PORT", "8080")
 	logger.Printf("Listening on port %s", port)
 	if err := router.Run(":" + port); err != nil {
 		logger.Fatalf("Server failed: %v", err)

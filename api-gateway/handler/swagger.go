@@ -6,14 +6,18 @@ import (
 	"path/filepath"
 
 	"github.com/gin-gonic/gin"
+	"github.com/torpadeka/ay-com/api-gateway/model"
 )
 
-type Logger interface {
-	Println(v ...interface{})
-	Printf(format string, v ...interface{})
-}
-
-func ServeSwagger(logger Logger) gin.HandlerFunc {
+// ServeSwagger serves the Swagger YAML file
+// @Summary Serve Swagger YAML
+// @Description Serves the Swagger YAML file for API documentation
+// @Tags swagger
+// @Produce plain
+// @Success 200 {string} string "Swagger YAML file"
+// @Failure 404 {string} string "Swagger file not found"
+// @Router /swagger.yaml [get]
+func ServeSwagger(logger model.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Use project-root-relative path to swagger.yaml
 		swaggerPath := filepath.Join("..", "swagger.yaml") // Adjust to project root from handler/

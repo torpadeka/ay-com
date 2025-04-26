@@ -1,0 +1,94 @@
+basePath: /
+definitions:
+  model.PredictionRequest:
+    properties:
+      text:
+        type: string
+    type: object
+  model.PredictionResponse:
+    properties:
+      error:
+        type: string
+      prediction:
+        type: string
+      text:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: This is the API Gateway for AY.com, proxying requests to microservices
+    like spaym-detection.
+  title: AY.com API Gateway
+  version: "1.0"
+paths:
+  /api/predict_spam:
+    post:
+      consumes:
+      - application/json
+      description: Forwards the text to the spaym-detection microservice for spam
+        prediction
+      parameters:
+      - description: Text to predict
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.PredictionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PredictionResponse'
+        "400":
+          description: 'error: Invalid request payload'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: 'error: Internal server error or communication failure'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Predict if text is spam
+      tags:
+      - spam
+  /health:
+    get:
+      consumes:
+      - application/json
+      description: Returns the health status of the API Gateway
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'status: healthy'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Check API Gateway health
+      tags:
+      - health
+  /swagger.yaml:
+    get:
+      description: Serves the Swagger YAML file for API documentation
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: Swagger YAML file
+          schema:
+            type: string
+        "404":
+          description: Swagger file not found
+          schema:
+            type: string
+      summary: Serve Swagger YAML
+      tags:
+      - swagger
+swagger: "2.0"

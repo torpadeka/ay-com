@@ -8,10 +8,21 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/torpadeka/ay-com/api-gateway/model"
+	"github.com/torpadeka/ay-com/api-gateway/util"
 )
 
-// PredictSpamHandler proxies requests to Spaym Detection
-func PredictSpamHandler(config model.Config, logger model.Logger, httpClient model.HTTPClient) gin.HandlerFunc {
+// PredictSpam forwards spam prediction requests to spaym-detection
+// @Summary Predict if text is spam
+// @Description Forwards the text to the spaym-detection microservice for spam prediction
+// @Tags spam
+// @Accept json
+// @Produce json
+// @Param request body model.PredictionRequest true "Text to predict"
+// @Success 200 {object} model.PredictionResponse
+// @Failure 400 {object} map[string]string "error: Invalid request payload"
+// @Failure 500 {object} map[string]string "error: Internal server error or communication failure"
+// @Router /api/predict_spam [post]
+func PredictSpam(config model.Config, logger model.Logger, httpClient model.HTTPClient) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req model.PredictionRequest
 		if err := c.ShouldBindJSON(&req); err != nil {
@@ -67,7 +78,7 @@ func PredictSpamHandler(config model.Config, logger model.Logger, httpClient mod
 			return
 		}
 
-		prediction.Text = model.Truncate(prediction.Text, 50)
+		prediction.Text = util.Truncate(prediction.Text, 50)
 		c.JSON(http.StatusOK, prediction)
 		logger.Printf("Successfully processed predict_spam for text: %s", prediction.Text)
 	}

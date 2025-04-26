@@ -10,7 +10,6 @@ import (
 	"github.com/torpadeka/ay-com/api-gateway/model"
 )
 
-// Authenticate validates JWT tokens
 func Authenticate(config model.Config, logger model.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")

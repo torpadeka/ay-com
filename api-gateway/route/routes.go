@@ -18,7 +18,7 @@ func SetupRouter(config model.Config, logger model.Logger) *gin.Engine {
 	// Routes
 	r.GET("/health", handler.HealthHandler(logger))
 	r.GET("/swagger.yaml", handler.ServeSwagger(logger))
-	r.POST("/api/predict_spam", handler.Authenticate(config, logger), handler.PredictSpamHandler(config, logger, http.DefaultClient))
+	r.POST("/api/predict_spam", handler.Authenticate(config, logger), handler.PredictSpam(config, logger, http.DefaultClient))
 
 	return r
 }
