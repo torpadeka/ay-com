@@ -1,0 +1,49 @@
+syntax = "proto3";
+package users;
+option go_package = "github.com/torpadeka/ay-com/users-service/proto";
+
+service UsersService {
+    rpc RegisterUser(RegisterRequest) returns (RegisterResponse);
+    rpc LoginUser(LoginRequest) returns (LoginResponse);
+    rpc GetUser(GetUserRequest) returns (GetUserResponse);
+}
+
+message RegisterRequest {
+    string name = 1;
+    string username = 2;
+    string email = 3;
+    string password = 4;
+    string gender = 5;
+    string dateOfBirth = 6; // Changed to camelCase for consistency
+    string securityQuestion = 7; // Changed to camelCase
+    string securityAnswer = 8; // Changed to camelCase
+}
+
+message RegisterResponse {
+    string userId = 1; // Changed to camelCase
+    string verificationCode = 2; // Changed to camelCase
+}
+
+message LoginRequest {
+    string email = 1;
+    string password = 2;
+}
+
+message LoginResponse {
+    string accessToken = 1; // Changed to camelCase
+    string refreshToken = 2; // Changed to camelCase
+}
+
+message GetUserRequest {
+    string userId = 1; // Changed to camelCase
+}
+
+message GetUserResponse {
+    string userId = 1; // Changed to camelCase
+    string name = 2;
+    string username = 3;
+    string email = 4;
+    string profilePictureUrl = 5; // Changed to camelCase
+    string bannerUrl = 6; // Changed to camelCase
+    string bio = 7;
+}

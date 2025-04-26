@@ -2,6 +2,7 @@ package route
 
 import (
 	"net/http"
+	"os"
 
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
@@ -10,11 +11,19 @@ import (
 	"github.com/torpadeka/ay-com/api-gateway/model"
 )
 
-func SetupRouter(config model.Config, logger model.Logger) *gin.Engine {
+func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	r := gin.Default()
 
 	// Apply CORS middleware
 	r.Use(CORSMiddleware(config.CORSAllowedOrigins))
+
+	// Initialize UsersClient to connect to Users microservice
+	usersServiceAddr := os.Getenv("USERS_SERVICE_ADDR")
+	usersClient, err := handler.NewUsersClient(usersServiceAddr)
+	if err != nil {
+		logger.Printf("Failed to connect to Users service: %v", err)
+		panic(err) // Panic since the service can't function without Users microservice
+	}
 
 	// Swagger UI
 	r.GET("/swagger", ginSwagger.WrapHandler(swaggerFiles.Handler))
@@ -22,7 +31,15 @@ func SetupRouter(config model.Config, logger model.Logger) *gin.Engine {
 	// API Routes
 	r.GET("/health", handler.HealthHandler(logger))
 	r.GET("/swagger.yaml", handler.ServeSwagger(logger))
-	r.POST("/api/predict_spam", handler.Authenticate(config, logger), handler.PredictSpam(config, logger, http.DefaultClient))
+
+	// Public User Routes
+	r.POST("/api/register", usersClient.RegisterHandler())
+	r.POST("/api/login", usersClient.LoginHandler())
+
+	// Protected Routes
+	protected := r.Group("/api")
+	protected.Use(handler.Authenticate(config, logger))
+	protected.POST("/predict_spam", handler.PredictSpam(config, logger, http.DefaultClient))
 
 	return r
 }

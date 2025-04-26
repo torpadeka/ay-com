@@ -17,6 +17,29 @@ import (
 // @description This is the API Gateway for AY.com, proxying requests to microservices like spaym-detection.
 // @host localhost:8080
 // @BasePath /
+
+// @Summary Register a new user
+// @Description Register a new user with the provided details
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Param user body proto.RegisterRequest true "User registration details"
+// @Success 200 {object} map[string]string "userId and verificationCode"
+// @Failure 400 {object} map[string]string "Bad request"
+// @Failure 500 {object} map[string]string "Internal server error"
+// @Router /api/register [post]
+
+// @Summary Login a user
+// @Description Login a user with email and password
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Param credentials body proto.LoginRequest true "User login credentials"
+// @Success 200 {object} map[string]string "accessToken and refreshToken"
+// @Failure 400 {object} map[string]string "Bad request"
+// @Failure 401 {object} map[string]string "Unauthorized"
+// @Router /api/login [post]
+
 func main() {
 	// Initialize logger
 	logger := log.New(os.Stdout, "[API-Gateway] ", log.Ldate|log.Ltime|log.Lshortfile)
@@ -41,7 +64,7 @@ func main() {
 	logger.Printf("CORS Allowed Origins: %v", config.CORSAllowedOrigins)
 
 	// Initialize router
-	router := route.SetupRouter(config, logger)
+	router := route.SetupRoutes(config, logger)
 
 	// Serve Swagger documentation
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))

@@ -64,7 +64,7 @@ func TestSetupRouter(t *testing.T) {
 		CORSAllowedOrigins: []string{"http://localhost:5173"},
 	}
 
-	router := SetupRouter(config, logger)
+	router := SetupRoutes(config, logger)
 
 	// Test /health endpoint
 	w := httptest.NewRecorder()
