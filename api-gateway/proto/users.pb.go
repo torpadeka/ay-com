@@ -122,11 +122,10 @@ func (x *RegisterRequest) GetSecurityAnswer() string {
 }
 
 type RegisterResponse struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	UserId           string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`                     // Changed to camelCase
-	VerificationCode string                 `protobuf:"bytes,2,opt,name=verificationCode,proto3" json:"verificationCode,omitempty"` // Changed to camelCase
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"` // Changed to camelCase
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RegisterResponse) Reset() {
@@ -162,13 +161,6 @@ func (*RegisterResponse) Descriptor() ([]byte, []int) {
 func (x *RegisterResponse) GetUserId() string {
 	if x != nil {
 		return x.UserId
-	}
-	return ""
-}
-
-func (x *RegisterResponse) GetVerificationCode() string {
-	if x != nil {
-		return x.VerificationCode
 	}
 	return ""
 }
@@ -413,6 +405,214 @@ func (x *GetUserResponse) GetBio() string {
 	return ""
 }
 
+type VerifyRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	UserId           string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
+	VerificationCode string                 `protobuf:"bytes,2,opt,name=verificationCode,proto3" json:"verificationCode,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *VerifyRequest) Reset() {
+	*x = VerifyRequest{}
+	mi := &file_proto_users_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyRequest) ProtoMessage() {}
+
+func (x *VerifyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_users_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyRequest.ProtoReflect.Descriptor instead.
+func (*VerifyRequest) Descriptor() ([]byte, []int) {
+	return file_proto_users_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *VerifyRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *VerifyRequest) GetVerificationCode() string {
+	if x != nil {
+		return x.VerificationCode
+	}
+	return ""
+}
+
+type VerifyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyResponse) Reset() {
+	*x = VerifyResponse{}
+	mi := &file_proto_users_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyResponse) ProtoMessage() {}
+
+func (x *VerifyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_users_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyResponse.ProtoReflect.Descriptor instead.
+func (*VerifyResponse) Descriptor() ([]byte, []int) {
+	return file_proto_users_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *VerifyResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *VerifyResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type ResendRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResendRequest) Reset() {
+	*x = ResendRequest{}
+	mi := &file_proto_users_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendRequest) ProtoMessage() {}
+
+func (x *ResendRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_users_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendRequest.ProtoReflect.Descriptor instead.
+func (*ResendRequest) Descriptor() ([]byte, []int) {
+	return file_proto_users_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ResendRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type ResendResponse struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Success          bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Message          string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	VerificationCode string                 `protobuf:"bytes,3,opt,name=verificationCode,proto3" json:"verificationCode,omitempty"` // For development/testing
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ResendResponse) Reset() {
+	*x = ResendResponse{}
+	mi := &file_proto_users_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendResponse) ProtoMessage() {}
+
+func (x *ResendResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_users_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendResponse.ProtoReflect.Descriptor instead.
+func (*ResendResponse) Descriptor() ([]byte, []int) {
+	return file_proto_users_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ResendResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *ResendResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *ResendResponse) GetVerificationCode() string {
+	if x != nil {
+		return x.VerificationCode
+	}
+	return ""
+}
+
 var File_proto_users_proto protoreflect.FileDescriptor
 
 const file_proto_users_proto_rawDesc = "" +
@@ -426,10 +626,9 @@ const file_proto_users_proto_rawDesc = "" +
 	"\x06gender\x18\x05 \x01(\tR\x06gender\x12 \n" +
 	"\vdateOfBirth\x18\x06 \x01(\tR\vdateOfBirth\x12*\n" +
 	"\x10securityQuestion\x18\a \x01(\tR\x10securityQuestion\x12&\n" +
-	"\x0esecurityAnswer\x18\b \x01(\tR\x0esecurityAnswer\"V\n" +
+	"\x0esecurityAnswer\x18\b \x01(\tR\x0esecurityAnswer\"*\n" +
 	"\x10RegisterResponse\x12\x16\n" +
-	"\x06userId\x18\x01 \x01(\tR\x06userId\x12*\n" +
-	"\x10verificationCode\x18\x02 \x01(\tR\x10verificationCode\"@\n" +
+	"\x06userId\x18\x01 \x01(\tR\x06userId\"@\n" +
 	"\fLoginRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\"U\n" +
@@ -445,11 +644,26 @@ const file_proto_users_proto_rawDesc = "" +
 	"\x05email\x18\x04 \x01(\tR\x05email\x12,\n" +
 	"\x11profilePictureUrl\x18\x05 \x01(\tR\x11profilePictureUrl\x12\x1c\n" +
 	"\tbannerUrl\x18\x06 \x01(\tR\tbannerUrl\x12\x10\n" +
-	"\x03bio\x18\a \x01(\tR\x03bio2\xc1\x01\n" +
+	"\x03bio\x18\a \x01(\tR\x03bio\"S\n" +
+	"\rVerifyRequest\x12\x16\n" +
+	"\x06userId\x18\x01 \x01(\tR\x06userId\x12*\n" +
+	"\x10verificationCode\x18\x02 \x01(\tR\x10verificationCode\"D\n" +
+	"\x0eVerifyResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"'\n" +
+	"\rResendRequest\x12\x16\n" +
+	"\x06userId\x18\x01 \x01(\tR\x06userId\"p\n" +
+	"\x0eResendResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\x12*\n" +
+	"\x10verificationCode\x18\x03 \x01(\tR\x10verificationCode2\xc3\x02\n" +
 	"\fUsersService\x12?\n" +
 	"\fRegisterUser\x12\x16.users.RegisterRequest\x1a\x17.users.RegisterResponse\x126\n" +
 	"\tLoginUser\x12\x13.users.LoginRequest\x1a\x14.users.LoginResponse\x128\n" +
-	"\aGetUser\x12\x15.users.GetUserRequest\x1a\x16.users.GetUserResponseB1Z/github.com/torpadeka/ay-com/users-service/protob\x06proto3"
+	"\aGetUser\x12\x15.users.GetUserRequest\x1a\x16.users.GetUserResponse\x129\n" +
+	"\n" +
+	"VerifyUser\x12\x14.users.VerifyRequest\x1a\x15.users.VerifyResponse\x12E\n" +
+	"\x16ResendVerificationCode\x12\x14.users.ResendRequest\x1a\x15.users.ResendResponseB1Z/github.com/torpadeka/ay-com/users-service/protob\x06proto3"
 
 var (
 	file_proto_users_proto_rawDescOnce sync.Once
@@ -463,7 +677,7 @@ func file_proto_users_proto_rawDescGZIP() []byte {
 	return file_proto_users_proto_rawDescData
 }
 
-var file_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_proto_users_proto_goTypes = []any{
 	(*RegisterRequest)(nil),  // 0: users.RegisterRequest
 	(*RegisterResponse)(nil), // 1: users.RegisterResponse
@@ -471,16 +685,24 @@ var file_proto_users_proto_goTypes = []any{
 	(*LoginResponse)(nil),    // 3: users.LoginResponse
 	(*GetUserRequest)(nil),   // 4: users.GetUserRequest
 	(*GetUserResponse)(nil),  // 5: users.GetUserResponse
+	(*VerifyRequest)(nil),    // 6: users.VerifyRequest
+	(*VerifyResponse)(nil),   // 7: users.VerifyResponse
+	(*ResendRequest)(nil),    // 8: users.ResendRequest
+	(*ResendResponse)(nil),   // 9: users.ResendResponse
 }
 var file_proto_users_proto_depIdxs = []int32{
 	0, // 0: users.UsersService.RegisterUser:input_type -> users.RegisterRequest
 	2, // 1: users.UsersService.LoginUser:input_type -> users.LoginRequest
 	4, // 2: users.UsersService.GetUser:input_type -> users.GetUserRequest
-	1, // 3: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
-	3, // 4: users.UsersService.LoginUser:output_type -> users.LoginResponse
-	5, // 5: users.UsersService.GetUser:output_type -> users.GetUserResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
+	6, // 3: users.UsersService.VerifyUser:input_type -> users.VerifyRequest
+	8, // 4: users.UsersService.ResendVerificationCode:input_type -> users.ResendRequest
+	1, // 5: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
+	3, // 6: users.UsersService.LoginUser:output_type -> users.LoginResponse
+	5, // 7: users.UsersService.GetUser:output_type -> users.GetUserResponse
+	7, // 8: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
+	9, // 9: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
+	5, // [5:10] is the sub-list for method output_type
+	0, // [0:5] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -497,7 +719,7 @@ func file_proto_users_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_users_proto_rawDesc), len(file_proto_users_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

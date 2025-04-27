@@ -19,10 +19,10 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	// Initialize UsersClient to connect to Users microservice
 	usersServiceAddr := os.Getenv("USERS_SERVICE_ADDR")
-	usersClient, err := handler.NewUsersClient(usersServiceAddr)
+	usersClient, err := handler.NewUsersClient(usersServiceAddr, logger)
 	if err != nil {
 		logger.Printf("Failed to connect to Users service: %v", err)
-		panic(err) // Panic since the service can't function without Users microservice
+		panic(err)
 	}
 
 	// Swagger UI
@@ -35,6 +35,8 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	// Public User Routes
 	r.POST("/api/register", usersClient.RegisterHandler())
 	r.POST("/api/login", usersClient.LoginHandler())
+	r.POST("/api/verify", usersClient.VerifyHandler())
+	r.POST("/api/resend", usersClient.ResendVerificationCodeHandler())
 
 	// Protected Routes
 	protected := r.Group("/api")

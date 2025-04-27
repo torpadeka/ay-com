@@ -6,6 +6,8 @@ service UsersService {
     rpc RegisterUser(RegisterRequest) returns (RegisterResponse);
     rpc LoginUser(LoginRequest) returns (LoginResponse);
     rpc GetUser(GetUserRequest) returns (GetUserResponse);
+    rpc VerifyUser(VerifyRequest) returns (VerifyResponse);
+    rpc ResendVerificationCode(ResendRequest) returns (ResendResponse);
 }
 
 message RegisterRequest {
@@ -21,7 +23,6 @@ message RegisterRequest {
 
 message RegisterResponse {
     string userId = 1; // Changed to camelCase
-    string verificationCode = 2; // Changed to camelCase
 }
 
 message LoginRequest {
@@ -46,4 +47,24 @@ message GetUserResponse {
     string profilePictureUrl = 5; // Changed to camelCase
     string bannerUrl = 6; // Changed to camelCase
     string bio = 7;
+}
+
+message VerifyRequest {
+    string userId = 1;
+    string verificationCode = 2;
+}
+
+message VerifyResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message ResendRequest {
+    string userId = 1;
+}
+
+message ResendResponse {
+    bool success = 1;
+    string message = 2;
+    string verificationCode = 3; // For development/testing
 }

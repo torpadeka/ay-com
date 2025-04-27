@@ -15,7 +15,7 @@ func ConnectDB(dsn string, logger *logger.Logger) (*gorm.DB, error) {
 	}
 
 	// Run migrations
-	err = db.AutoMigrate(&model.User{}, &model.RefreshToken{})
+	err = db.AutoMigrate(&model.User{}, &model.RefreshToken{}, &model.VerificationCode{})
 	if err != nil {
 		logger.Error("Failed to run migrations: " + err.Error())
 		return nil, err

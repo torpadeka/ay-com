@@ -18,18 +18,8 @@ func GetSpaymDetectionURL() string {
 	if url, exists := os.LookupEnv("SPAYM_DETECTION_URL"); exists {
 		return url
 	}
-	if IsDocker() {
-		return "http://spaym-detection:5000"
-	}
-	return "http://localhost:5000"
-}
 
-// IsDocker checks if running in a Docker container
-func IsDocker() bool {
-	if _, err := os.Stat("\\.dockerenv"); err == nil {
-		return true
-	}
-	return os.Getenv("DOCKER_CONTAINER") != ""
+	return "http://localhost:5000"
 }
 
 // GetCORSAllowedOrigins retrieves CORS allowed origins from environment
