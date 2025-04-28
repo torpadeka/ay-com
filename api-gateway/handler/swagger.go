@@ -22,7 +22,7 @@ func ServeSwagger(logger model.Logger) gin.HandlerFunc {
 		swaggerPath := filepath.Join("..", "swagger.yaml") // Adjust to project root from handler/
 		// Check if file exists
 		if _, err := os.Stat(swaggerPath); os.IsNotExist(err) {
-			logger.Printf("Swagger file not found at %s: %v", swaggerPath, err)
+			logger.Errorf("Swagger file not found at %s: %v", swaggerPath, err)
 			c.String(http.StatusNotFound, "Swagger file not found")
 			return
 		}

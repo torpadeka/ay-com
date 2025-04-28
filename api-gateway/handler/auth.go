@@ -14,14 +14,14 @@ func Authenticate(config model.Config, logger model.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			logger.Println("Missing Authorization header")
+			logger.Errorf("Missing Authorization header")
 			respondWithError(c, http.StatusUnauthorized, "Missing Authorization header")
 			return
 		}
 
 		parts := strings.Split(authHeader, " ")
 		if len(parts) != 2 || parts[0] != "Bearer" {
-			logger.Println("Invalid Authorization header format")
+			logger.Errorf("Invalid Authorization header format")
 			respondWithError(c, http.StatusUnauthorized, "Invalid Authorization header")
 			return
 		}
@@ -35,12 +35,12 @@ func Authenticate(config model.Config, logger model.Logger) gin.HandlerFunc {
 		})
 
 		if err != nil || !token.Valid {
-			logger.Printf("Invalid JWT: %v", err)
+			logger.Errorf("Invalid JWT: %v", err)
 			respondWithError(c, http.StatusUnauthorized, "Invalid JWT")
 			return
 		}
 
-		logger.Println("JWT validated successfully")
+		logger.Infof("JWT validated successfully")
 		c.Next()
 	}
 }

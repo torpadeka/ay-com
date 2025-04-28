@@ -1,2 +1,3 @@
 main_test.go coverage.out *.log
 .env
+*.out

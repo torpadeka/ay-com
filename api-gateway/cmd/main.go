@@ -1,9 +1,6 @@
 package main
 
 import (
-	"log"
-	"os"
-
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 	_ "github.com/torpadeka/ay-com/api-gateway/docs" // Import generated Swagger docs
@@ -42,7 +39,7 @@ import (
 
 func main() {
 	// Initialize logger
-	logger := log.New(os.Stdout, "[API-Gateway] ", log.Ldate|log.Ltime|log.Lshortfile)
+	logger := model.NewLogger()
 
 	// Load configuration
 	config := model.Config{
@@ -52,16 +49,9 @@ func main() {
 		CORSAllowedOrigins: util.GetCORSAllowedOrigins(),
 	}
 
-	// Adjust log format
-	if config.Env == "development" {
-		logger.SetFlags(log.Ldate | log.Ltime | log.Lshortfile)
-	} else {
-		logger.SetFlags(log.Ldate | log.Ltime)
-	}
-
-	logger.Println("Starting API Gateway...")
-	logger.Printf("Using Spaym Detection URL: %s", config.SpaymDetectionURL)
-	logger.Printf("CORS Allowed Origins: %v", config.CORSAllowedOrigins)
+	logger.Infof("Starting API Gateway...")
+	logger.Infof("Using Spaym Detection URL: %s", config.SpaymDetectionURL)
+	logger.Infof("CORS Allowed Origins: %v", config.CORSAllowedOrigins)
 
 	// Initialize router
 	router := route.SetupRoutes(config, logger)
@@ -71,8 +61,8 @@ func main() {
 
 	// Start server
 	port := util.GetEnv("PORT", "8080")
-	logger.Printf("Listening on port %s", port)
+	logger.Infof("Listening on port %s", port)
 	if err := router.Run(":" + port); err != nil {
-		logger.Fatalf("Server failed: %v", err)
+		logger.Errorf("Server failed: %v", err)
 	}
 }

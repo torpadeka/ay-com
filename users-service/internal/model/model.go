@@ -9,8 +9,8 @@ import (
 type User struct {
 	ID                   int            `gorm:"primaryKey;autoIncrement"`
 	Name                 string         `gorm:"not null;check:length(name) > 4;check:name ~ '^[a-zA-Z ]+$'"`
-	Username             string         `gorm:"	not null;unique;size:50"`
-	Email                string         `gorm:"not null;unique;size:255"` // Removed check constraint
+	Username             string         `gorm:"not null;unique;size:50"`
+	Email                string         `gorm:"not null;unique;size:255"`
 	PasswordHash         string         `gorm:"not Ree null;size:255"`
 	Gender               string         `gorm:"not null;check:gender IN ('male', 'female');size:10"`
 	DateOfBirth          time.Time      `gorm:"not null;check:age(date_of_birth) >= interval '13 years'"`
@@ -25,7 +25,8 @@ type User struct {
 	RegistrationVerified bool           `gorm:"default:false"`
 	SecurityQuestion     string         `gorm:"size:255"`
 	SecurityAnswerHash   string         `gorm:"size:255"`
-	DeletedAt            gorm.DeletedAt `gorm:"index"` // For soft deletes
+	DeletedAt            gorm.DeletedAt `gorm:"index"`
+	NewsletterSubscribed bool           `gorm:"default:false"`
 }
 
 type RefreshToken struct {

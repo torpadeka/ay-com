@@ -25,9 +25,10 @@ func (r *UserRepository) CreateUser(ctx context.Context, user *model.User) (int,
 
 func (r *UserRepository) GetUserByEmail(ctx context.Context, email string) (*model.User, error) {
 	var user model.User
-	if err := r.db.WithContext(ctx).Select("id", "email", "password_hash").Where("email = ?", email).First(&user).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("email = ?", email).First(&user).Error; err != nil {
 		return nil, err
 	}
+
 	return &user, nil
 }
 
@@ -76,4 +77,13 @@ func (r *UserRepository) DeleteUnusedVerificationCodes(ctx context.Context, user
 
 func (r *UserRepository) DeleteVerificationCode(ctx context.Context, id int) error {
 	return r.db.WithContext(ctx).Delete(&model.VerificationCode{}, id).Error
+}
+
+func (r *UserRepository) GetUserByUsername(ctx context.Context, username string) (*model.User, error) {
+	var user model.User
+	err := r.db.WithContext(ctx).Where("username = ?", username).First(&user).Error
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
 }

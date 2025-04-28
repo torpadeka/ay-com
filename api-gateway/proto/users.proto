@@ -8,6 +8,10 @@ service UsersService {
     rpc GetUser(GetUserRequest) returns (GetUserResponse);
     rpc VerifyUser(VerifyRequest) returns (VerifyResponse);
     rpc ResendVerificationCode(ResendRequest) returns (ResendResponse);
+    rpc CheckAvailability(CheckAvailabilityRequest) returns (CheckAvailabilityResponse);
+    rpc GetSecurityQuestion(GetSecurityQuestionRequest) returns (GetSecurityQuestionResponse);
+    rpc ValidateSecurityAnswer(ValidateSecurityAnswerRequest) returns (ValidateSecurityAnswerResponse);
+    rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
 }
 
 message RegisterRequest {
@@ -16,13 +20,14 @@ message RegisterRequest {
     string email = 3;
     string password = 4;
     string gender = 5;
-    string dateOfBirth = 6; // Changed to camelCase for consistency
-    string securityQuestion = 7; // Changed to camelCase
-    string securityAnswer = 8; // Changed to camelCase
+    string dateOfBirth = 6;
+    string securityQuestion = 7;
+    string securityAnswer = 8;
+    bool newsletterSubscribed = 9;
 }
 
 message RegisterResponse {
-    string userId = 1; // Changed to camelCase
+    string userId = 1;
 }
 
 message LoginRequest {
@@ -31,21 +36,21 @@ message LoginRequest {
 }
 
 message LoginResponse {
-    string accessToken = 1; // Changed to camelCase
-    string refreshToken = 2; // Changed to camelCase
+    string accessToken = 1;
+    string refreshToken = 2;
 }
 
 message GetUserRequest {
-    string userId = 1; // Changed to camelCase
+    string userId = 1;
 }
 
 message GetUserResponse {
-    string userId = 1; // Changed to camelCase
+    string userId = 1;
     string name = 2;
     string username = 3;
     string email = 4;
-    string profilePictureUrl = 5; // Changed to camelCase
-    string bannerUrl = 6; // Changed to camelCase
+    string profilePictureUrl = 5;
+    string bannerUrl = 6;
     string bio = 7;
 }
 
@@ -66,5 +71,45 @@ message ResendRequest {
 message ResendResponse {
     bool success = 1;
     string message = 2;
-    string verificationCode = 3; // For development/testing
+    string verificationCode = 3;
+}
+
+message CheckAvailabilityRequest {
+    string email = 1;
+    string username = 2;
+}
+
+message CheckAvailabilityResponse {
+    bool email_available = 1;
+    bool username_available = 2;
+}
+
+message GetSecurityQuestionRequest {
+    string email = 1;
+}
+
+message GetSecurityQuestionResponse {
+    bool success = 1;
+    string security_question = 2;
+    string message = 3;
+}
+
+message ValidateSecurityAnswerRequest {
+    string email = 1;
+    string answer = 2;
+}
+
+message ValidateSecurityAnswerResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message ResetPasswordRequest {
+    string email = 1;
+    string new_password = 2;
+}
+
+message ResetPasswordResponse {
+    bool success = 1;
+    string message = 2;
 }

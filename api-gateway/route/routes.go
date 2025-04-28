@@ -21,7 +21,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	usersServiceAddr := os.Getenv("USERS_SERVICE_ADDR")
 	usersClient, err := handler.NewUsersClient(usersServiceAddr, logger)
 	if err != nil {
-		logger.Printf("Failed to connect to Users service: %v", err)
+		logger.Infof("Failed to connect to Users service: %v", err)
 		panic(err)
 	}
 
@@ -29,7 +29,6 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	r.GET("/swagger", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	// API Routes
-	r.GET("/health", handler.HealthHandler(logger))
 	r.GET("/swagger.yaml", handler.ServeSwagger(logger))
 
 	// Public User Routes
@@ -37,6 +36,10 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	r.POST("/api/login", usersClient.LoginHandler())
 	r.POST("/api/verify", usersClient.VerifyHandler())
 	r.POST("/api/resend", usersClient.ResendVerificationCodeHandler())
+	r.POST("/api/check-availability", usersClient.CheckAvailabilityHandler())
+	r.POST("/api/forgot-password/security-question", usersClient.GetSecurityQuestionHandler())
+	r.POST("/api/forgot-password/validate-answer", usersClient.ValidateSecurityAnswerHandler())
+	r.POST("/api/forgot-password/reset", usersClient.ResetPasswordHandler())
 
 	// Protected Routes
 	protected := r.Group("/api")

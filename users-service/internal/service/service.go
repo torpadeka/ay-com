@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"strconv"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gopkg.in/gomail.v2"
+	"gorm.io/gorm"
 )
 
 type UsersService struct {
@@ -104,6 +106,7 @@ func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequ
 		SecurityQuestion:     req.SecurityQuestion,
 		SecurityAnswerHash:   string(securityAnswerHash),
 		RegistrationVerified: false,
+		NewsletterSubscribed: req.NewsletterSubscribed,
 	}
 
 	id, err := s.repo.CreateUser(ctx, user)
@@ -150,6 +153,11 @@ func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 		s.logger.Error("Invalid password for user: " + req.Email)
 		return nil, status.Error(codes.Unauthenticated, "Invalid password")
+	}
+
+	if verified := user.RegistrationVerified; !verified {
+		s.logger.Error("User is not verified, cancelling login: " + req.Email)
+		return nil, status.Error(codes.Unauthenticated, "This user's registration is not yet verified!")
 	}
 
 	// Generate JWT access token
@@ -329,5 +337,219 @@ func (s *UsersService) ResendVerificationCode(ctx context.Context, req *proto.Re
 		Success:          true,
 		Message:          "Verification code resent successfully",
 		VerificationCode: verificationCode, // For development/testing
+	}, nil
+}
+
+func (s *UsersService) CheckAvailability(ctx context.Context, req *proto.CheckAvailabilityRequest) (*proto.CheckAvailabilityResponse, error) {
+	resp := &proto.CheckAvailabilityResponse{
+		EmailAvailable:    true,
+		UsernameAvailable: true,
+	}
+
+	// Check email availability
+	if req.Email != "" {
+		user, err := s.repo.GetUserByEmail(ctx, req.Email)
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Errorf("Failed to check email availability: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to check email availability")
+		}
+		if user != nil {
+			resp.EmailAvailable = false
+		}
+	}
+
+	// Check username availability
+	if req.Username != "" {
+		user, err := s.repo.GetUserByUsername(ctx, req.Username)
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Errorf("Failed to check username availability: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to check username availability")
+		}
+		if user != nil {
+			resp.UsernameAvailable = false
+		}
+	}
+
+	return resp, nil
+}
+
+func (s *UsersService) GetSecurityQuestion(ctx context.Context, req *proto.GetSecurityQuestionRequest) (*proto.GetSecurityQuestionResponse, error) {
+	// Validate request
+	if req.Email == "" {
+		s.logger.Error("Missing email in GetSecurityQuestionRequest")
+		return nil, status.Error(codes.InvalidArgument, "Email is required")
+	}
+
+	s.logger.Infof("Retrieving security question for email: %s", req.Email)
+
+	// Find the user by email
+	user, err := s.repo.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Warningf("User not found for email: %s", req.Email)
+			return &proto.GetSecurityQuestionResponse{
+				Success:          false,
+				SecurityQuestion: "",
+				Message:          "Email not registered",
+			}, nil
+		}
+		s.logger.Errorf("Failed to retrieve user by email: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to retrieve user")
+	}
+
+	// Check if the user is banned
+	if user.IsBanned {
+		s.logger.Warningf("Banned user attempted to retrieve security question: email=%s", req.Email)
+		return &proto.GetSecurityQuestionResponse{
+			Success:          false,
+			SecurityQuestion: "",
+			Message:          "Account is banned",
+		}, nil
+	}
+
+	s.logger.Infof("Security Question: %s", user.SecurityQuestion)
+
+	// Check if security question exists
+	if user.SecurityQuestion == "" {
+		s.logger.Errorf("Security question not set for user: email=%s", req.Email)
+		return nil, status.Error(codes.FailedPrecondition, "Security question not set for this user")
+	}
+
+	return &proto.GetSecurityQuestionResponse{
+		Success:          true,
+		SecurityQuestion: user.SecurityQuestion,
+		Message:          "Security question retrieved successfully",
+	}, nil
+}
+
+// ValidateSecurityAnswer validates the user's security answer against the stored hash.
+func (s *UsersService) ValidateSecurityAnswer(ctx context.Context, req *proto.ValidateSecurityAnswerRequest) (*proto.ValidateSecurityAnswerResponse, error) {
+	// Validate request
+	if req.Email == "" || req.Answer == "" {
+		s.logger.Error("Missing email or answer in ValidateSecurityAnswerRequest")
+		return nil, status.Error(codes.InvalidArgument, "Email and answer are required")
+	}
+
+	s.logger.Infof("Validating security answer for email: %s", req.Email)
+
+	// Find the user by email
+	user, err := s.repo.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Warningf("User not found for email: %s", req.Email)
+			return &proto.ValidateSecurityAnswerResponse{
+				Success: false,
+				Message: "Email not registered",
+			}, nil
+		}
+		s.logger.Errorf("Failed to retrieve user by email: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to retrieve user")
+	}
+
+	// Check if the user is banned
+	if user.IsBanned {
+		s.logger.Warningf("Banned user attempted to validate security answer: email=%s", req.Email)
+		return &proto.ValidateSecurityAnswerResponse{
+			Success: false,
+			Message: "Account is banned",
+		}, nil
+	}
+
+	// Check if security answer hash exists
+	if user.SecurityAnswerHash == "" {
+		s.logger.Errorf("Security answer hash not set for user: email=%s", req.Email)
+		return nil, status.Error(codes.FailedPrecondition, "Security answer not set for this user")
+	}
+
+	// Compare the provided answer with the stored hash
+	err = bcrypt.CompareHashAndPassword([]byte(user.SecurityAnswerHash), []byte(req.Answer))
+	if err != nil {
+		s.logger.Warningf("Invalid security answer for email: %s", req.Email)
+		return &proto.ValidateSecurityAnswerResponse{
+			Success: false,
+			Message: "Incorrect security answer",
+		}, nil
+	}
+
+	s.logger.Infof("Security answer validated successfully for email: %s", req.Email)
+	return &proto.ValidateSecurityAnswerResponse{
+		Success: true,
+		Message: "Security answer validated successfully",
+	}, nil
+}
+
+// ResetPassword updates the user's password after successful security answer validation.
+func (s *UsersService) ResetPassword(ctx context.Context, req *proto.ResetPasswordRequest) (*proto.ResetPasswordResponse, error) {
+	// Validate request
+	if req.Email == "" || req.NewPassword == "" {
+		s.logger.Error("Missing email or new password in ResetPasswordRequest")
+		return nil, status.Error(codes.InvalidArgument, "Email and new password are required")
+	}
+
+	s.logger.Infof("Resetting password for email: %s", req.Email)
+
+	// Find the user by email
+	user, err := s.repo.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Warningf("User not found for email: %s", req.Email)
+			return &proto.ResetPasswordResponse{
+				Success: false,
+				Message: "Email not registered",
+			}, nil
+		}
+		s.logger.Errorf("Failed to retrieve user by email: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to retrieve user")
+	}
+
+	// Check if the user is banned
+	if user.IsBanned {
+		s.logger.Warningf("Banned user attempted to reset password: email=%s", req.Email)
+		return &proto.ResetPasswordResponse{
+			Success: false,
+			Message: "Account is banned",
+		}, nil
+	}
+
+	// Validate that the new password is different from the old one
+	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.NewPassword))
+	if err == nil { // If the new password matches the old one
+		s.logger.Warningf("New password matches old password for email: %s", req.Email)
+		return &proto.ResetPasswordResponse{
+			Success: false,
+			Message: "New password cannot be the same as the old password",
+		}, nil
+	}
+
+	// Hash the new password
+	newPasswordHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		s.logger.Errorf("Failed to hash new password for email: %s, error: %v", req.Email, err)
+		return nil, status.Error(codes.Internal, "Failed to hash new password")
+	}
+
+	// Update the user's password
+	user.PasswordHash = string(newPasswordHash)
+	user.UpdatedAt = time.Now()
+	if err := s.repo.UpdateUser(ctx, user); err != nil {
+		s.logger.Errorf("Failed to update password for email: %s, error: %v", req.Email, err)
+		return nil, status.Error(codes.Internal, "Failed to update password")
+	}
+
+	// Send a confirmation email
+	subject := "AY.com - Password Reset Successful"
+	body := "Hello " + user.Name + ",\n\n" +
+		"Your password has been successfully reset.\n\n" +
+		"If you did not initiate this request, please contact our support team immediately.\n\n" +
+		"Best regards,\nThe AY.com Team"
+	if err := s.sendEmail(user.Email, subject, body); err != nil {
+		s.logger.Errorf("Failed to send password reset confirmation email to %s: %v", user.Email, err)
+		// Log the error but don't fail the request
+	}
+
+	s.logger.Infof("Password reset successfully for email: %s", req.Email)
+	return &proto.ResetPasswordResponse{
+		Success: true,
+		Message: "Password reset successfully",
 	}, nil
 }
