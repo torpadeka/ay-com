@@ -6,7 +6,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/torpadeka/ay-com/api-gateway/model"
@@ -14,6 +13,7 @@ import (
 	"github.com/torpadeka/ay-com/api-gateway/storage"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
@@ -24,7 +24,7 @@ type UsersClient struct {
 }
 
 func NewUsersClient(usersServiceAddr string, logger model.Logger, config model.Config) (*UsersClient, error) {
-	conn, err := grpc.Dial(usersServiceAddr, grpc.WithInsecure())
+	conn, err := grpc.NewClient(usersServiceAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to Users service: %v", err)
 	}
@@ -129,11 +129,8 @@ func (uc *UsersClient) RegisterHandler() gin.HandlerFunc {
 			return
 		}
 
-		// Generate a temporary user ID for file naming
-		tempUserID := strconv.FormatInt(time.Now().UnixNano(), 10)
-
 		// Upload profile picture to Supabase
-		profilePictureURL, err := uc.supabase.UploadFile(c, profilePicture, profileHeader.Filename, tempUserID)
+		profilePictureURL, err := uc.supabase.UploadFile(c, profilePicture, profileHeader.Filename, email)
 		if err != nil {
 			uc.logger.Errorf("Failed to upload profile picture: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload profile picture"})
@@ -141,7 +138,7 @@ func (uc *UsersClient) RegisterHandler() gin.HandlerFunc {
 		}
 
 		// Upload banner image to Supabase
-		bannerURL, err := uc.supabase.UploadFile(c, banner, bannerHeader.Filename, tempUserID)
+		bannerURL, err := uc.supabase.UploadFile(c, banner, bannerHeader.Filename, email)
 		if err != nil {
 			uc.logger.Errorf("Failed to upload banner image: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload banner image"})
@@ -194,7 +191,8 @@ func (uc *UsersClient) RegisterHandler() gin.HandlerFunc {
 		}
 
 		c.JSON(http.StatusOK, gin.H{
-			"userId": resp.UserId,
+			"userId":      resp.UserId,
+			"accessToken": resp.AccessToken,
 		})
 	}
 }
@@ -247,8 +245,8 @@ func (uc *UsersClient) LoginHandler() gin.HandlerFunc {
 		}
 
 		c.JSON(http.StatusOK, gin.H{
-			"accessToken":  resp.AccessToken,
-			"refreshToken": resp.RefreshToken,
+			"accessToken": resp.AccessToken,
+			"isVerified":  resp.IsVerified,
 		})
 	}
 }

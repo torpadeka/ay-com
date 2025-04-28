@@ -1,5 +1,5 @@
 import { mount } from "svelte";
-import "./app.scss";
+import "./styles/global.scss";
 import App from "./App.svelte";
 
 const app = mount(App, {

@@ -14,8 +14,8 @@
         "verbatimModuleSyntax": true, // Add this
         "baseUrl": ".",
         "paths": {
-            "$lib": ["src/lib"],
-            "$lib/*": ["src/lib/*"]
+            "$lib": ["src/components"],
+            "$lib/*": ["src/components/*"]
         }
     },
     "include": [

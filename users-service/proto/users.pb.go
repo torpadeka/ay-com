@@ -148,6 +148,7 @@ func (x *RegisterRequest) GetBannerUrl() string {
 type RegisterResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
+	AccessToken   string                 `protobuf:"bytes,2,opt,name=accessToken,proto3" json:"accessToken,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -185,6 +186,13 @@ func (*RegisterResponse) Descriptor() ([]byte, []int) {
 func (x *RegisterResponse) GetUserId() string {
 	if x != nil {
 		return x.UserId
+	}
+	return ""
+}
+
+func (x *RegisterResponse) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
 	}
 	return ""
 }
@@ -244,7 +252,7 @@ func (x *LoginRequest) GetPassword() string {
 type LoginResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccessToken   string                 `protobuf:"bytes,1,opt,name=accessToken,proto3" json:"accessToken,omitempty"`
-	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refreshToken,proto3" json:"refreshToken,omitempty"`
+	IsVerified    bool                   `protobuf:"varint,2,opt,name=isVerified,proto3" json:"isVerified,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -286,11 +294,11 @@ func (x *LoginResponse) GetAccessToken() string {
 	return ""
 }
 
-func (x *LoginResponse) GetRefreshToken() string {
+func (x *LoginResponse) GetIsVerified() bool {
 	if x != nil {
-		return x.RefreshToken
+		return x.IsVerified
 	}
-	return ""
+	return false
 }
 
 type GetUserRequest struct {
@@ -1071,15 +1079,18 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"\x13profile_picture_url\x18\n" +
 	" \x01(\tR\x11profilePictureUrl\x12\x1d\n" +
 	"\n" +
-	"banner_url\x18\v \x01(\tR\tbannerUrl\"*\n" +
+	"banner_url\x18\v \x01(\tR\tbannerUrl\"L\n" +
 	"\x10RegisterResponse\x12\x16\n" +
-	"\x06userId\x18\x01 \x01(\tR\x06userId\"@\n" +
+	"\x06userId\x18\x01 \x01(\tR\x06userId\x12 \n" +
+	"\vaccessToken\x18\x02 \x01(\tR\vaccessToken\"@\n" +
 	"\fLoginRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"U\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"Q\n" +
 	"\rLoginResponse\x12 \n" +
-	"\vaccessToken\x18\x01 \x01(\tR\vaccessToken\x12\"\n" +
-	"\frefreshToken\x18\x02 \x01(\tR\frefreshToken\"(\n" +
+	"\vaccessToken\x18\x01 \x01(\tR\vaccessToken\x12\x1e\n" +
+	"\n" +
+	"isVerified\x18\x02 \x01(\bR\n" +
+	"isVerified\"(\n" +
 	"\x0eGetUserRequest\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\tR\x06userId\"\xcd\x01\n" +
 	"\x0fGetUserResponse\x12\x16\n" +

@@ -141,8 +141,19 @@ func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequ
 		s.logger.Error("Failed to send verification email: " + err.Error())
 	}
 
+	// Generate JWT access token
+	accessToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": strconv.Itoa(user.ID),
+		"exp": time.Now().Add(time.Hour * 1).Unix(),
+	})
+	accessTokenString, err := accessToken.SignedString([]byte(s.jwtSecret))
+	if err != nil {
+		s.logger.Error("Failed to generate access token: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to generate access token")
+	}
+
 	s.logger.Info("User registered: " + req.Email)
-	return &proto.RegisterResponse{UserId: strconv.Itoa(id)}, nil
+	return &proto.RegisterResponse{UserId: strconv.Itoa(id), AccessToken: accessTokenString}, nil
 }
 
 func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (*proto.LoginResponse, error) {
@@ -157,11 +168,6 @@ func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (
 		return nil, status.Error(codes.Unauthenticated, "Invalid password")
 	}
 
-	if verified := user.RegistrationVerified; !verified {
-		s.logger.Error("User is not verified, cancelling login: " + req.Email)
-		return nil, status.Error(codes.Unauthenticated, "This user's registration is not yet verified!")
-	}
-
 	// Generate JWT access token
 	accessToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub": strconv.Itoa(user.ID),
@@ -173,19 +179,8 @@ func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (
 		return nil, status.Error(codes.Internal, "Failed to generate access token")
 	}
 
-	// Generate refresh token
-	refreshToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub": strconv.Itoa(user.ID),
-		"exp": time.Now().Add(time.Hour * 24 * 7).Unix(),
-	})
-	refreshTokenString, err := refreshToken.SignedString([]byte(s.jwtSecret))
-	if err != nil {
-		s.logger.Error("Failed to generate refresh token: " + err.Error())
-		return nil, status.Error(codes.Internal, "Failed to generate refresh token")
-	}
-
 	s.logger.Info("User logged in: " + req.Email)
-	return &proto.LoginResponse{AccessToken: accessTokenString, RefreshToken: refreshTokenString}, nil
+	return &proto.LoginResponse{AccessToken: accessTokenString, IsVerified: user.RegistrationVerified}, nil
 }
 
 func (s *UsersService) GetUser(ctx context.Context, req *proto.GetUserRequest) (*proto.GetUserResponse, error) {
