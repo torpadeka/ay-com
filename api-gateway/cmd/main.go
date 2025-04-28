@@ -47,6 +47,8 @@ func main() {
 		JWTSecret:          util.GetEnv("JWT_SECRET", "fallback-default-key"),
 		Env:                util.GetEnv("ENV", "development"),
 		CORSAllowedOrigins: util.GetCORSAllowedOrigins(),
+		SupabaseUrl:        util.GetEnv("SUPABASE_URL", ""),
+		SupabaseKey:        util.GetEnv("SUPABASE_KEY", ""),
 	}
 
 	logger.Infof("Starting API Gateway...")

@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.5.1
 // - protoc             v6.30.2
-// source: proto/users.proto
+// source: users-service/proto/users.proto
 
 package proto
 
@@ -421,5 +421,5 @@ var UsersService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "proto/users.proto",
+	Metadata: "users-service/proto/users.proto",
 }

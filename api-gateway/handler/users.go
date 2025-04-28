@@ -2,61 +2,191 @@ package handler
 
 import (
 	"context"
+	"fmt"
+	"mime/multipart"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/torpadeka/ay-com/api-gateway/model"
 	"github.com/torpadeka/ay-com/api-gateway/proto"
+	"github.com/torpadeka/ay-com/api-gateway/storage"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-// UsersClient wraps the gRPC client for the Users microservice
 type UsersClient struct {
-	client proto.UsersServiceClient
-	logger model.Logger // Logger field to hold the passed logger
+	client   proto.UsersServiceClient
+	logger   model.Logger
+	supabase *storage.SupabaseStorage // New field
 }
 
-// NewUsersClient creates a new gRPC client for the Users microservice
-func NewUsersClient(usersServiceAddr string, logger model.Logger) (*UsersClient, error) {
-	// Establish gRPC connection to Users microservice
+func NewUsersClient(usersServiceAddr string, logger model.Logger, config model.Config) (*UsersClient, error) {
 	conn, err := grpc.Dial(usersServiceAddr, grpc.WithInsecure())
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to connect to Users service: %v", err)
 	}
-	client := proto.NewUsersServiceClient(conn)
+
+	// Initialize Supabase client
+	supabase, err := storage.NewSupabaseStorage(config.SupabaseUrl, config.SupabaseKey, "ay-com")
+	if err != nil {
+		return nil, fmt.Errorf("failed to initialize Supabase storage: %v", err)
+	}
+
 	return &UsersClient{
-		client: client,
-		logger: logger,
+		client:   proto.NewUsersServiceClient(conn),
+		logger:   logger,
+		supabase: supabase,
 	}, nil
 }
 
 // @Summary Register a new user
-// @Description Registers a new user with the provided details and sends a verification code to the user's email.
+// @Description Registers a new user with profile picture and banner image.
 // @Tags Users
-// @Accept json
+// @Accept multipart/form-data
 // @Produce json
-// @Param request body proto.RegisterRequest true "User registration details"
-// @Success 200 {object} map[string]string "Returns the user ID and verification code"
+// @Param name formData string true "User's name"
+// @Param username formData string true "User's username"
+// @Param email formData string true "User's email"
+// @Param password formData string true "User's password"
+// @Param gender formData string true "User's gender (male/female)"
+// @Param date_of_birth formData string true "User's date of birth (YYYY-MM-DD)"
+// @Param security_question formData string true "Security question"
+// @Param security_answer formData string true "Security answer"
+// @Param profile_picture formData file true "Profile picture"
+// @Param banner formData file true "Banner image"
+// @Success 200 {object} map[string]int64 "User ID"
 // @Failure 400 {object} map[string]string "Bad request - invalid input"
 // @Failure 500 {object} map[string]string "Internal server error"
 // @Router /api/register [post]
 func (uc *UsersClient) RegisterHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var req proto.RegisterRequest
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		// Parse the multipart form (10 MB limit)
+		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {
+			uc.logger.Errorf("Failed to parse multipart form: %v", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form"})
 			return
 		}
 
-		// Log the request using the logger
-		uc.logger.Infof("Register request: email=%s", req.Email)
+		// Extract form fields
+		name := c.Request.FormValue("name")
+		username := c.Request.FormValue("username")
+		email := c.Request.FormValue("email")
+		password := c.Request.FormValue("password")
+		gender := c.Request.FormValue("gender")
+		dateOfBirth := c.Request.FormValue("date_of_birth")
+		securityQuestion := c.Request.FormValue("security_question")
+		securityAnswer := c.Request.FormValue("security_answer")
+		newsletterSubscribed := c.Request.FormValue("newsletter_subscribed")
 
-		resp, err := uc.client.RegisterUser(context.Background(), &req)
+		// Validate required fields
+		if name == "" || username == "" || email == "" || password == "" || gender == "" || dateOfBirth == "" || securityQuestion == "" || securityAnswer == "" || newsletterSubscribed == "" {
+			uc.logger.Error("Missing required fields in registration form")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Missing required fields"})
+			return
+		}
+
+		// Extract and validate profile picture
+		profilePicture, profileHeader, err := c.Request.FormFile("profile_picture")
+		if err != nil {
+			uc.logger.Errorf("Failed to get profile picture: %v", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Profile picture is required"})
+			return
+		}
+		defer profilePicture.Close()
+
+		// Validate file type and size
+		if !isValidImage(profileHeader) {
+			uc.logger.Error("Invalid profile picture format")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Profile picture must be an image (jpg, png, jpeg)"})
+			return
+		}
+		if profileHeader.Size > 5*1024*1024 { // 5MB limit
+			uc.logger.Error("Profile picture too large")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Profile picture must be under 5MB"})
+			return
+		}
+
+		// Extract and validate banner image
+		banner, bannerHeader, err := c.Request.FormFile("banner")
+		if err != nil {
+			uc.logger.Errorf("Failed to get banner image: %v", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image is required"})
+			return
+		}
+		defer banner.Close()
+
+		if !isValidImage(bannerHeader) {
+			uc.logger.Error("Invalid banner image format")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image must be an image (jpg, png, jpeg)"})
+			return
+		}
+		if bannerHeader.Size > 5*1024*1024 { // 5MB limit
+			uc.logger.Error("Banner image too large")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image must be under 5MB"})
+			return
+		}
+
+		// Generate a temporary user ID for file naming
+		tempUserID := strconv.FormatInt(time.Now().UnixNano(), 10)
+
+		// Upload profile picture to Supabase
+		profilePictureURL, err := uc.supabase.UploadFile(c, profilePicture, profileHeader.Filename, tempUserID)
+		if err != nil {
+			uc.logger.Errorf("Failed to upload profile picture: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload profile picture"})
+			return
+		}
+
+		// Upload banner image to Supabase
+		bannerURL, err := uc.supabase.UploadFile(c, banner, bannerHeader.Filename, tempUserID)
+		if err != nil {
+			uc.logger.Errorf("Failed to upload banner image: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload banner image"})
+			return
+		}
+
+		var newsletterSubscribedBool bool
+		if newsletterSubscribed != "" {
+			newsletterSubscribedBool, err = strconv.ParseBool(newsletterSubscribed)
+			if err != nil {
+				uc.logger.Errorf("Invalid newsletter_subscribed value: %v", err)
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid newsletter_subscribed value, expected true/false"})
+				return
+			}
+		}
+
+		// Create the gRPC request
+		req := &proto.RegisterRequest{
+			Name:                 name,
+			Username:             username,
+			Email:                email,
+			Password:             password,
+			Gender:               gender,
+			DateOfBirth:          dateOfBirth,
+			SecurityQuestion:     securityQuestion,
+			SecurityAnswer:       securityAnswer,
+			NewsletterSubscribed: newsletterSubscribedBool,
+			ProfilePictureUrl:    profilePictureURL,
+			BannerUrl:            bannerURL,
+		}
+
+		uc.logger.Infof("Register request: email=%s", email)
+
+		// Call the Users microservice
+		resp, err := uc.client.RegisterUser(context.Background(), req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				switch st.Code() {
+				case codes.InvalidArgument:
+					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+				case codes.AlreadyExists:
+					c.JSON(http.StatusConflict, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
 			} else {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			}
@@ -67,6 +197,11 @@ func (uc *UsersClient) RegisterHandler() gin.HandlerFunc {
 			"userId": resp.UserId,
 		})
 	}
+}
+
+func isValidImage(header *multipart.FileHeader) bool {
+	contentType := header.Header.Get("Content-Type")
+	return contentType == "image/jpeg" || contentType == "image/png" || contentType == "image/jpg"
 }
 
 // @Summary Login a user

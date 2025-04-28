@@ -59,6 +59,8 @@ type Config struct {
 	JWTSecret          string
 	Env                string
 	CORSAllowedOrigins []string
+	SupabaseUrl        string
+	SupabaseKey        string
 }
 
 type PredictionRequest struct {

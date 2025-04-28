@@ -19,9 +19,9 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	// Initialize UsersClient to connect to Users microservice
 	usersServiceAddr := os.Getenv("USERS_SERVICE_ADDR")
-	usersClient, err := handler.NewUsersClient(usersServiceAddr, logger)
+	usersClient, err := handler.NewUsersClient(usersServiceAddr, logger, config) // Pass config
 	if err != nil {
-		logger.Infof("Failed to connect to Users service: %v", err)
+		logger.Errorf("Failed to connect to Users service: %v", err)
 		panic(err)
 	}
 

@@ -49,27 +49,6 @@ definitions:
       password:
         type: string
     type: object
-  proto.RegisterRequest:
-    properties:
-      dateOfBirth:
-        type: string
-      email:
-        type: string
-      gender:
-        type: string
-      name:
-        type: string
-      newsletterSubscribed:
-        type: boolean
-      password:
-        type: string
-      securityAnswer:
-        type: string
-      securityQuestion:
-        type: string
-      username:
-        type: string
-    type: object
   proto.ResendRequest:
     properties:
       userId:
@@ -349,24 +328,67 @@ paths:
   /api/register:
     post:
       consumes:
-      - application/json
-      description: Registers a new user with the provided details and sends a verification
-        code to the user's email.
+      - multipart/form-data
+      description: Registers a new user with profile picture and banner image.
       parameters:
-      - description: User registration details
-        in: body
-        name: request
+      - description: User's name
+        in: formData
+        name: name
         required: true
-        schema:
-          $ref: '#/definitions/proto.RegisterRequest'
+        type: string
+      - description: User's username
+        in: formData
+        name: username
+        required: true
+        type: string
+      - description: User's email
+        in: formData
+        name: email
+        required: true
+        type: string
+      - description: User's password
+        in: formData
+        name: password
+        required: true
+        type: string
+      - description: User's gender (male/female)
+        in: formData
+        name: gender
+        required: true
+        type: string
+      - description: User's date of birth (YYYY-MM-DD)
+        in: formData
+        name: date_of_birth
+        required: true
+        type: string
+      - description: Security question
+        in: formData
+        name: security_question
+        required: true
+        type: string
+      - description: Security answer
+        in: formData
+        name: security_answer
+        required: true
+        type: string
+      - description: Profile picture
+        in: formData
+        name: profile_picture
+        required: true
+        type: file
+      - description: Banner image
+        in: formData
+        name: banner
+        required: true
+        type: file
       produces:
       - application/json
       responses:
         "200":
-          description: Returns the user ID and verification code
+          description: User ID
           schema:
             additionalProperties:
-              type: string
+              type: integer
             type: object
         "400":
           description: Bad request - invalid input

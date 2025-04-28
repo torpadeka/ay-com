@@ -24,6 +24,8 @@ message RegisterRequest {
     string securityQuestion = 7;
     string securityAnswer = 8;
     bool newsletterSubscribed = 9;
+    string profile_picture_url = 10;
+    string banner_url = 11;
 }
 
 message RegisterResponse {

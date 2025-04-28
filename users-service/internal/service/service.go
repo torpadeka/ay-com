@@ -103,6 +103,8 @@ func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequ
 		PasswordHash:         string(passwordHash),
 		Gender:               req.Gender,
 		DateOfBirth:          dob,
+		ProfilePictureURL:    req.ProfilePictureUrl,
+		BannerURL:            req.BannerUrl,
 		SecurityQuestion:     req.SecurityQuestion,
 		SecurityAnswerHash:   string(securityAnswerHash),
 		RegistrationVerified: false,
