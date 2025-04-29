@@ -62,8 +62,8 @@
         data.append("banner", formData.banner);
 
         try {
-            const { userId, token } = await registerUser(data);
-            setToken(token);
+            const { userId, accessToken } = await registerUser(data);
+            setToken(accessToken);
             setUserId(userId);
             successMessage =
                 "Registration successful! Redirecting to email verification...";
@@ -117,7 +117,7 @@
             label="Gender"
             type="select"
             bind:value={formData.gender}
-            options={["Male", "Female"]}
+            options={["male", "female"]}
             required
         />
         <FormInput

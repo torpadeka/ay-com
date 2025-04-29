@@ -77,7 +77,7 @@ export async function isEmailVerified(): Promise<boolean> {
 // Register a new user
 export async function registerUser(
     formData: FormData
-): Promise<{ userId: string; token: string }> {
+): Promise<{ userId: string; accessToken: string }> {
     try {
         const response = await api.post("/register", formData, {
             headers: {
@@ -85,11 +85,11 @@ export async function registerUser(
             },
         });
         
-        const { userId, token } = response.data;
-        if (!token) {
+        const { userId, accessToken } = response.data;
+        if (!accessToken) {
             throw new Error("No token returned from server");
         }
-        return { userId, token };
+        return { userId, accessToken };
     } catch (error: any) {
         throw new Error(error.response?.data?.error || "Registration failed");
     }

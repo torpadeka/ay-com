@@ -13,7 +13,7 @@
     let accessToken: string | null = localStorage.getItem('jwtToken') || null;
     let userData: GetUserByTokenResponse | null = null;
     let errorMessage: string = '';
-
+    
     onMount(async () => {
         if (accessToken) {
             await fetchUserData();

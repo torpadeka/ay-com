@@ -1,29 +1,46 @@
 <script lang="ts">
-    import { loginUser } from '../lib/users';
+    import { loginUser } from "../lib/users";
 
     // Props for callbacks
     export let onAuthSuccess: (token: string) => void;
-    export let onNavigate: (route: 'login' | 'register' | 'verify' | 'dashboard' | 'forgot-password') => void;
+    export let onNavigate: (
+        route: "login" | "register" | "verify" | "dashboard" | "forgot-password"
+    ) => void;
 
-    let email: string = '';
-    let password: string = '';
-    let error: string = '';
+    let email: string = "";
+    let password: string = "";
+    let error: string = "";
 
     async function handleLogin() {
+        console.log(
+            "handleLogin called with email:",
+            email,
+            "password:",
+            password
+        );
+        if (!email || !password) {
+            error = "Please fill in both email and password.";
+            return;
+        }
         try {
             const { token } = await loginUser(email, password);
+            console.log("Login successful, token:", token);
             onAuthSuccess(token);
         } catch (err: unknown) {
-            error = err instanceof Error ? err.message : 'An error occurred during login';
+            error =
+                err instanceof Error
+                    ? err.message
+                    : "An error occurred during login";
+            console.error("Login error:", error);
         }
     }
 
     function navigateToRegister() {
-        onNavigate('register');
+        onNavigate("register");
     }
 
     function navigateToForgotPassword() {
-        onNavigate('forgot-password');
+        onNavigate("forgot-password");
     }
 </script>
 
@@ -35,19 +52,23 @@
     <form on:submit|preventDefault={handleLogin}>
         <div>
             <label for="email">Email:</label>
-            <input type="email" id="email" bind:value={email} required />
+            <input type="email" id="email" bind:value={email} />
         </div>
         <div>
             <label for="password">Password:</label>
-            <input type="password" id="password" bind:value={password} required />
+            <input type="password" id="password" bind:value={password} />
         </div>
         <button type="submit">Login</button>
     </form>
     <p>
-        Don't have an account? <a href="/register" on:click={navigateToRegister}>Sign Up</a>
+        Don't have an account? <button on:click={navigateToRegister}
+            >Sign Up</button
+        >
     </p>
     <p>
-        Forgot password? <a href="/login" on:click={navigateToForgotPassword}>Reset Password</a>
+        Forgot password? <button on:click={navigateToForgotPassword}
+            >Reset Password</button
+        >
     </p>
 </div>
 
