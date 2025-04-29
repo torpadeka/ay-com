@@ -30,7 +30,7 @@ const docTemplate = `{
                 "summary": "Check email and username availability",
                 "parameters": [
                     {
-                        "description": "Email and/or username to check",
+                        "description": "Email and/or username to check (email and/or username)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -43,25 +43,27 @@ const docTemplate = `{
                     "200": {
                         "description": "Availability result",
                         "schema": {
-                            "$ref": "#/definitions/proto.CheckAvailabilityResponse"
+                            "type": "object",
+                            "properties": {
+                                "email_available": {
+                                    "type": "string"
+                                },
+                                "username_available": {
+                                    "type": "string"
+                                }
+                            }
                         }
                     },
                     "400": {
-                        "description": "Bad request - invalid input",
+                        "description": "Bad request - invalid input or neither email nor username provided",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal server error - failed to check availability",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -69,7 +71,7 @@ const docTemplate = `{
         },
         "/api/forgot-password/reset": {
             "post": {
-                "description": "Resets the user's password after validating the security answer.",
+                "description": "Resets the user's password after successful security answer validation.",
                 "consumes": [
                     "application/json"
                 ],
@@ -82,7 +84,7 @@ const docTemplate = `{
                 "summary": "Reset user password",
                 "parameters": [
                     {
-                        "description": "Email and new password",
+                        "description": "Email and new password to reset (email and newPassword)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -95,25 +97,27 @@ const docTemplate = `{
                     "200": {
                         "description": "Reset result",
                         "schema": {
-                            "$ref": "#/definitions/proto.ResetPasswordResponse"
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string"
+                                },
+                                "success": {
+                                    "type": "boolean"
+                                }
+                            }
                         }
                     },
                     "400": {
-                        "description": "Bad request - invalid input",
+                        "description": "Bad request - invalid input or new password matches old password",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal server error - failed to reset password",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -121,7 +125,7 @@ const docTemplate = `{
         },
         "/api/forgot-password/security-question": {
             "post": {
-                "description": "Retrieves the security question for a user by their email for password reset.",
+                "description": "Retrieves the security question for a user by their email for password reset purposes.",
                 "consumes": [
                     "application/json"
                 ],
@@ -134,7 +138,7 @@ const docTemplate = `{
                 "summary": "Get security question by email",
                 "parameters": [
                     {
-                        "description": "Email to retrieve security question",
+                        "description": "Email to retrieve security question (email)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -147,25 +151,36 @@ const docTemplate = `{
                     "200": {
                         "description": "Security question result",
                         "schema": {
-                            "$ref": "#/definitions/proto.GetSecurityQuestionResponse"
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string"
+                                },
+                                "security_question": {
+                                    "type": "string"
+                                },
+                                "success": {
+                                    "type": "boolean"
+                                }
+                            }
                         }
                     },
                     "400": {
                         "description": "Bad request - invalid input",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "412": {
+                        "description": "Precondition failed - security question not set",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal server error - failed to retrieve security question",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -173,7 +188,7 @@ const docTemplate = `{
         },
         "/api/forgot-password/validate-answer": {
             "post": {
-                "description": "Validates the user's security answer for password reset.",
+                "description": "Validates the user's security answer for password reset, ensuring it matches the stored answer.",
                 "consumes": [
                     "application/json"
                 ],
@@ -186,7 +201,7 @@ const docTemplate = `{
                 "summary": "Validate security answer",
                 "parameters": [
                     {
-                        "description": "Email and security answer",
+                        "description": "Email and security answer to validate (email and answer)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -199,25 +214,33 @@ const docTemplate = `{
                     "200": {
                         "description": "Validation result",
                         "schema": {
-                            "$ref": "#/definitions/proto.ValidateSecurityAnswerResponse"
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string"
+                                },
+                                "success": {
+                                    "type": "boolean"
+                                }
+                            }
                         }
                     },
                     "400": {
                         "description": "Bad request - invalid input",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "412": {
+                        "description": "Precondition failed - security answer not set",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal server error - failed to validate security answer",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -225,7 +248,12 @@ const docTemplate = `{
         },
         "/api/login": {
             "post": {
-                "description": "Authenticates a user with email and password, returning access and refresh tokens.",
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Authenticates a user with email and password, returning an access token, refresh token, and verification status.",
                 "consumes": [
                     "application/json"
                 ],
@@ -238,7 +266,7 @@ const docTemplate = `{
                 "summary": "Login a user",
                 "parameters": [
                     {
-                        "description": "User login credentials",
+                        "description": "User login credentials (email and password)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -249,57 +277,44 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns access and refresh tokens",
+                        "description": "Returns access token, refresh token, and verification status",
                         "schema": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
+                            "properties": {
+                                "accessToken": {
+                                    "type": "string"
+                                },
+                                "isVerified": {
+                                    "type": "boolean"
+                                },
+                                "refreshToken": {
+                                    "type": "string"
+                                }
                             }
                         }
                     },
                     "400": {
                         "description": "Bad request - invalid input",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Unauthorized - invalid credentials",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden - user is banned",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Not found - user does not exist",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -339,19 +354,13 @@ const docTemplate = `{
                     "400": {
                         "description": "error: Invalid request payload",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "error: Internal server error or communication failure",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -359,7 +368,7 @@ const docTemplate = `{
         },
         "/api/register": {
             "post": {
-                "description": "Registers a new user with profile picture and banner image.",
+                "description": "Registers a new user with the provided details, including profile picture and banner image, and initiates email verification.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -373,21 +382,21 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "User's name",
+                        "description": "User's full name",
                         "name": "name",
                         "in": "formData",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "User's username",
+                        "description": "User's unique username",
                         "name": "username",
                         "in": "formData",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "User's email",
+                        "description": "User's email address",
                         "name": "email",
                         "in": "formData",
                         "required": true
@@ -401,42 +410,49 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "User's gender (male/female)",
+                        "description": "User's gender (e.g., male, female)",
                         "name": "gender",
                         "in": "formData",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "User's date of birth (YYYY-MM-DD)",
+                        "description": "User's date of birth in YYYY-MM-DD format",
                         "name": "date_of_birth",
                         "in": "formData",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Security question",
+                        "description": "Security question for password recovery",
                         "name": "security_question",
                         "in": "formData",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Security answer",
+                        "description": "Answer to the security question",
                         "name": "security_answer",
                         "in": "formData",
                         "required": true
                     },
                     {
+                        "type": "string",
+                        "description": "Whether the user subscribes to the newsletter (true/false)",
+                        "name": "newsletter_subscribed",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
                         "type": "file",
-                        "description": "Profile picture",
+                        "description": "Profile picture image (jpg, png, jpeg, max 5MB)",
                         "name": "profile_picture",
                         "in": "formData",
                         "required": true
                     },
                     {
                         "type": "file",
-                        "description": "Banner image",
+                        "description": "Banner image (jpg, png, jpeg, max 5MB)",
                         "name": "banner",
                         "in": "formData",
                         "required": true
@@ -444,30 +460,30 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "User ID",
+                        "description": "Returns the user ID and access token",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
-                                "type": "integer"
+                                "type": "string"
                             }
                         }
                     },
                     "400": {
-                        "description": "Bad request - invalid input",
+                        "description": "Bad request - missing or invalid fields",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict - email or username already exists",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal server error - failed to process registration",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -475,7 +491,7 @@ const docTemplate = `{
         },
         "/api/resend": {
             "post": {
-                "description": "Resends a verification code to the user's email for the given user ID.",
+                "description": "Resends a new verification code to the user's email for the given user ID if the user is not yet verified.",
                 "consumes": [
                     "application/json"
                 ],
@@ -488,7 +504,7 @@ const docTemplate = `{
                 "summary": "Resend verification code",
                 "parameters": [
                     {
-                        "description": "User ID to resend verification code",
+                        "description": "User ID to resend verification code (userId)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -502,34 +518,98 @@ const docTemplate = `{
                         "description": "Resend result",
                         "schema": {
                             "type": "object",
-                            "additionalProperties": true
+                            "properties": {
+                                "message": {
+                                    "type": "string"
+                                },
+                                "success": {
+                                    "type": "boolean"
+                                }
+                            }
                         }
                     },
                     "400": {
-                        "description": "Bad request - invalid input",
+                        "description": "Bad request - invalid user ID",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Not found - user does not exist",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal server error - failed to resend verification code",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/user/token": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Retrieves the details of the authenticated user using the provided JWT token.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get user details by token",
+                "responses": {
+                    "200": {
+                        "description": "Returns the user's details",
                         "schema": {
                             "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
+                            "properties": {
+                                "bannerUrl": {
+                                    "type": "string"
+                                },
+                                "bio": {
+                                    "type": "string"
+                                },
+                                "email": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "profilePictureUrl": {
+                                    "type": "string"
+                                },
+                                "registrationVerified": {
+                                    "type": "boolean"
+                                },
+                                "userId": {
+                                    "type": "string"
+                                },
+                                "username": {
+                                    "type": "string"
+                                }
                             }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - invalid or missing token",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error - failed to retrieve user details",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -537,7 +617,7 @@ const docTemplate = `{
         },
         "/api/verify": {
             "post": {
-                "description": "Verifies a user's registration using the provided user ID and verification code.",
+                "description": "Verifies a user's registration using the provided user ID and verification code sent to their email.",
                 "consumes": [
                     "application/json"
                 ],
@@ -550,7 +630,7 @@ const docTemplate = `{
                 "summary": "Verify user registration",
                 "parameters": [
                     {
-                        "description": "User verification details",
+                        "description": "User verification details (userId and verificationCode)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -564,25 +644,26 @@ const docTemplate = `{
                         "description": "Verification result",
                         "schema": {
                             "type": "object",
-                            "additionalProperties": true
+                            "properties": {
+                                "message": {
+                                    "type": "string"
+                                },
+                                "success": {
+                                    "type": "boolean"
+                                }
+                            }
                         }
                     },
                     "400": {
                         "description": "Bad request - invalid input",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal server error - failed to verify user",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -616,6 +697,15 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "model.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string",
+                    "example": "Bad request - invalid input"
+                }
+            }
+        },
         "model.PredictionRequest": {
             "type": "object",
             "properties": {
@@ -649,36 +739,11 @@ const docTemplate = `{
                 }
             }
         },
-        "proto.CheckAvailabilityResponse": {
-            "type": "object",
-            "properties": {
-                "email_available": {
-                    "type": "boolean"
-                },
-                "username_available": {
-                    "type": "boolean"
-                }
-            }
-        },
         "proto.GetSecurityQuestionRequest": {
             "type": "object",
             "properties": {
                 "email": {
                     "type": "string"
-                }
-            }
-        },
-        "proto.GetSecurityQuestionResponse": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string"
-                },
-                "security_question": {
-                    "type": "string"
-                },
-                "success": {
-                    "type": "boolean"
                 }
             }
         },
@@ -712,17 +777,6 @@ const docTemplate = `{
                 }
             }
         },
-        "proto.ResetPasswordResponse": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string"
-                },
-                "success": {
-                    "type": "boolean"
-                }
-            }
-        },
         "proto.ValidateSecurityAnswerRequest": {
             "type": "object",
             "properties": {
@@ -731,17 +785,6 @@ const docTemplate = `{
                 },
                 "email": {
                     "type": "string"
-                }
-            }
-        },
-        "proto.ValidateSecurityAnswerResponse": {
-            "type": "object",
-            "properties": {
-                "message": {
-                    "type": "string"
-                },
-                "success": {
-                    "type": "boolean"
                 }
             }
         },

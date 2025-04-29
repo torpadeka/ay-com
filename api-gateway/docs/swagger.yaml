@@ -1,5 +1,11 @@
 basePath: /
 definitions:
+  model.ErrorResponse:
+    properties:
+      error:
+        example: Bad request - invalid input
+        type: string
+    type: object
   model.PredictionRequest:
     properties:
       text:
@@ -21,26 +27,10 @@ definitions:
       username:
         type: string
     type: object
-  proto.CheckAvailabilityResponse:
-    properties:
-      email_available:
-        type: boolean
-      username_available:
-        type: boolean
-    type: object
   proto.GetSecurityQuestionRequest:
     properties:
       email:
         type: string
-    type: object
-  proto.GetSecurityQuestionResponse:
-    properties:
-      message:
-        type: string
-      security_question:
-        type: string
-      success:
-        type: boolean
     type: object
   proto.LoginRequest:
     properties:
@@ -61,26 +51,12 @@ definitions:
       new_password:
         type: string
     type: object
-  proto.ResetPasswordResponse:
-    properties:
-      message:
-        type: string
-      success:
-        type: boolean
-    type: object
   proto.ValidateSecurityAnswerRequest:
     properties:
       answer:
         type: string
       email:
         type: string
-    type: object
-  proto.ValidateSecurityAnswerResponse:
-    properties:
-      message:
-        type: string
-      success:
-        type: boolean
     type: object
   proto.VerifyRequest:
     properties:
@@ -104,7 +80,7 @@ paths:
       description: Checks if the provided email and/or username are available for
         registration.
       parameters:
-      - description: Email and/or username to check
+      - description: Email and/or username to check (email and/or username)
         in: body
         name: request
         required: true
@@ -116,19 +92,20 @@ paths:
         "200":
           description: Availability result
           schema:
-            $ref: '#/definitions/proto.CheckAvailabilityResponse'
+            properties:
+              email_available:
+                type: string
+              username_available:
+                type: string
+            type: object
         "400":
-          description: Bad request - invalid input
+          description: Bad request - invalid input or neither email nor username provided
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "500":
-          description: Internal server error
+          description: Internal server error - failed to check availability
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
       summary: Check email and username availability
       tags:
       - Users
@@ -136,9 +113,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Resets the user's password after validating the security answer.
+      description: Resets the user's password after successful security answer validation.
       parameters:
-      - description: Email and new password
+      - description: Email and new password to reset (email and newPassword)
         in: body
         name: request
         required: true
@@ -150,19 +127,20 @@ paths:
         "200":
           description: Reset result
           schema:
-            $ref: '#/definitions/proto.ResetPasswordResponse'
+            properties:
+              message:
+                type: string
+              success:
+                type: boolean
+            type: object
         "400":
-          description: Bad request - invalid input
+          description: Bad request - invalid input or new password matches old password
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "500":
-          description: Internal server error
+          description: Internal server error - failed to reset password
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
       summary: Reset user password
       tags:
       - Users
@@ -171,9 +149,9 @@ paths:
       consumes:
       - application/json
       description: Retrieves the security question for a user by their email for password
-        reset.
+        reset purposes.
       parameters:
-      - description: Email to retrieve security question
+      - description: Email to retrieve security question (email)
         in: body
         name: request
         required: true
@@ -185,19 +163,26 @@ paths:
         "200":
           description: Security question result
           schema:
-            $ref: '#/definitions/proto.GetSecurityQuestionResponse'
+            properties:
+              message:
+                type: string
+              security_question:
+                type: string
+              success:
+                type: boolean
+            type: object
         "400":
           description: Bad request - invalid input
           schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
+            $ref: '#/definitions/model.ErrorResponse'
+        "412":
+          description: Precondition failed - security question not set
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error - failed to retrieve security question
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
       summary: Get security question by email
       tags:
       - Users
@@ -205,9 +190,10 @@ paths:
     post:
       consumes:
       - application/json
-      description: Validates the user's security answer for password reset.
+      description: Validates the user's security answer for password reset, ensuring
+        it matches the stored answer.
       parameters:
-      - description: Email and security answer
+      - description: Email and security answer to validate (email and answer)
         in: body
         name: request
         required: true
@@ -219,19 +205,24 @@ paths:
         "200":
           description: Validation result
           schema:
-            $ref: '#/definitions/proto.ValidateSecurityAnswerResponse'
+            properties:
+              message:
+                type: string
+              success:
+                type: boolean
+            type: object
         "400":
           description: Bad request - invalid input
           schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal server error
+            $ref: '#/definitions/model.ErrorResponse'
+        "412":
+          description: Precondition failed - security answer not set
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error - failed to validate security answer
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
       summary: Validate security answer
       tags:
       - Users
@@ -239,10 +230,10 @@ paths:
     post:
       consumes:
       - application/json
-      description: Authenticates a user with email and password, returning access
-        and refresh tokens.
+      description: Authenticates a user with email and password, returning an access
+        token, refresh token, and verification status.
       parameters:
-      - description: User login credentials
+      - description: User login credentials (email and password)
         in: body
         name: request
         required: true
@@ -252,41 +243,34 @@ paths:
       - application/json
       responses:
         "200":
-          description: Returns access and refresh tokens
+          description: Returns access token, refresh token, and verification status
           schema:
-            additionalProperties:
-              type: string
+            properties:
+              accessToken:
+                type: string
+              isVerified:
+                type: boolean
+              refreshToken:
+                type: string
             type: object
         "400":
           description: Bad request - invalid input
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "401":
           description: Unauthorized - invalid credentials
           schema:
-            additionalProperties:
-              type: string
-            type: object
-        "403":
-          description: Forbidden - user is banned
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "404":
           description: Not found - user does not exist
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "500":
           description: Internal server error
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Login a user
       tags:
       - Users
@@ -313,15 +297,11 @@ paths:
         "400":
           description: 'error: Invalid request payload'
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "500":
           description: 'error: Internal server error or communication failure'
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
       summary: Predict if text is spam
       tags:
       - spam
@@ -329,19 +309,20 @@ paths:
     post:
       consumes:
       - multipart/form-data
-      description: Registers a new user with profile picture and banner image.
+      description: Registers a new user with the provided details, including profile
+        picture and banner image, and initiates email verification.
       parameters:
-      - description: User's name
+      - description: User's full name
         in: formData
         name: name
         required: true
         type: string
-      - description: User's username
+      - description: User's unique username
         in: formData
         name: username
         required: true
         type: string
-      - description: User's email
+      - description: User's email address
         in: formData
         name: email
         required: true
@@ -351,32 +332,37 @@ paths:
         name: password
         required: true
         type: string
-      - description: User's gender (male/female)
+      - description: User's gender (e.g., male, female)
         in: formData
         name: gender
         required: true
         type: string
-      - description: User's date of birth (YYYY-MM-DD)
+      - description: User's date of birth in YYYY-MM-DD format
         in: formData
         name: date_of_birth
         required: true
         type: string
-      - description: Security question
+      - description: Security question for password recovery
         in: formData
         name: security_question
         required: true
         type: string
-      - description: Security answer
+      - description: Answer to the security question
         in: formData
         name: security_answer
         required: true
         type: string
-      - description: Profile picture
+      - description: Whether the user subscribes to the newsletter (true/false)
+        in: formData
+        name: newsletter_subscribed
+        required: true
+        type: string
+      - description: Profile picture image (jpg, png, jpeg, max 5MB)
         in: formData
         name: profile_picture
         required: true
         type: file
-      - description: Banner image
+      - description: Banner image (jpg, png, jpeg, max 5MB)
         in: formData
         name: banner
         required: true
@@ -385,23 +371,23 @@ paths:
       - application/json
       responses:
         "200":
-          description: User ID
+          description: Returns the user ID and access token
           schema:
             additionalProperties:
-              type: integer
+              type: string
             type: object
         "400":
-          description: Bad request - invalid input
+          description: Bad request - missing or invalid fields
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
+        "409":
+          description: Conflict - email or username already exists
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
         "500":
-          description: Internal server error
+          description: Internal server error - failed to process registration
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
       summary: Register a new user
       tags:
       - Users
@@ -409,10 +395,10 @@ paths:
     post:
       consumes:
       - application/json
-      description: Resends a verification code to the user's email for the given user
-        ID.
+      description: Resends a new verification code to the user's email for the given
+        user ID if the user is not yet verified.
       parameters:
-      - description: User ID to resend verification code
+      - description: User ID to resend verification code (userId)
         in: body
         name: request
         required: true
@@ -424,27 +410,68 @@ paths:
         "200":
           description: Resend result
           schema:
-            additionalProperties: true
+            properties:
+              message:
+                type: string
+              success:
+                type: boolean
             type: object
         "400":
-          description: Bad request - invalid input
+          description: Bad request - invalid user ID
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "404":
           description: Not found - user does not exist
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "500":
-          description: Internal server error
+          description: Internal server error - failed to resend verification code
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
       summary: Resend verification code
+      tags:
+      - Users
+  /api/user/token:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves the details of the authenticated user using the provided
+        JWT token.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns the user's details
+          schema:
+            properties:
+              bannerUrl:
+                type: string
+              bio:
+                type: string
+              email:
+                type: string
+              name:
+                type: string
+              profilePictureUrl:
+                type: string
+              registrationVerified:
+                type: boolean
+              userId:
+                type: string
+              username:
+                type: string
+            type: object
+        "401":
+          description: Unauthorized - invalid or missing token
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error - failed to retrieve user details
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get user details by token
       tags:
       - Users
   /api/verify:
@@ -452,9 +479,9 @@ paths:
       consumes:
       - application/json
       description: Verifies a user's registration using the provided user ID and verification
-        code.
+        code sent to their email.
       parameters:
-      - description: User verification details
+      - description: User verification details (userId and verificationCode)
         in: body
         name: request
         required: true
@@ -466,20 +493,20 @@ paths:
         "200":
           description: Verification result
           schema:
-            additionalProperties: true
+            properties:
+              message:
+                type: string
+              success:
+                type: boolean
             type: object
         "400":
           description: Bad request - invalid input
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
         "500":
-          description: Internal server error
+          description: Internal server error - failed to verify user
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/model.ErrorResponse'
       summary: Verify user registration
       tags:
       - Users

@@ -252,7 +252,8 @@ func (x *LoginRequest) GetPassword() string {
 type LoginResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccessToken   string                 `protobuf:"bytes,1,opt,name=accessToken,proto3" json:"accessToken,omitempty"`
-	IsVerified    bool                   `protobuf:"varint,2,opt,name=isVerified,proto3" json:"isVerified,omitempty"`
+	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refreshToken,proto3" json:"refreshToken,omitempty"`
+	IsVerified    bool                   `protobuf:"varint,3,opt,name=isVerified,proto3" json:"isVerified,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -294,6 +295,13 @@ func (x *LoginResponse) GetAccessToken() string {
 	return ""
 }
 
+func (x *LoginResponse) GetRefreshToken() string {
+	if x != nil {
+		return x.RefreshToken
+	}
+	return ""
+}
+
 func (x *LoginResponse) GetIsVerified() bool {
 	if x != nil {
 		return x.IsVerified
@@ -301,27 +309,27 @@ func (x *LoginResponse) GetIsVerified() bool {
 	return false
 }
 
-type GetUserRequest struct {
+type GetUserByTokenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetUserRequest) Reset() {
-	*x = GetUserRequest{}
+func (x *GetUserByTokenRequest) Reset() {
+	*x = GetUserByTokenRequest{}
 	mi := &file_api_gateway_proto_users_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetUserRequest) String() string {
+func (x *GetUserByTokenRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetUserRequest) ProtoMessage() {}
+func (*GetUserByTokenRequest) ProtoMessage() {}
 
-func (x *GetUserRequest) ProtoReflect() protoreflect.Message {
+func (x *GetUserByTokenRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_api_gateway_proto_users_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -333,29 +341,30 @@ func (x *GetUserRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetUserRequest.ProtoReflect.Descriptor instead.
-func (*GetUserRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetUserByTokenRequest.ProtoReflect.Descriptor instead.
+func (*GetUserByTokenRequest) Descriptor() ([]byte, []int) {
 	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *GetUserRequest) GetUserId() string {
+func (x *GetUserByTokenRequest) GetToken() string {
 	if x != nil {
-		return x.UserId
+		return x.Token
 	}
 	return ""
 }
 
 type GetUserResponse struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	UserId            string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
-	Name              string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Username          string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
-	Email             string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
-	ProfilePictureUrl string                 `protobuf:"bytes,5,opt,name=profilePictureUrl,proto3" json:"profilePictureUrl,omitempty"`
-	BannerUrl         string                 `protobuf:"bytes,6,opt,name=bannerUrl,proto3" json:"bannerUrl,omitempty"`
-	Bio               string                 `protobuf:"bytes,7,opt,name=bio,proto3" json:"bio,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	UserId               string                 `protobuf:"bytes,1,opt,name=userId,proto3" json:"userId,omitempty"`
+	Name                 string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Username             string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
+	Email                string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	ProfilePictureUrl    string                 `protobuf:"bytes,5,opt,name=profilePictureUrl,proto3" json:"profilePictureUrl,omitempty"`
+	BannerUrl            string                 `protobuf:"bytes,6,opt,name=bannerUrl,proto3" json:"bannerUrl,omitempty"`
+	Bio                  string                 `protobuf:"bytes,7,opt,name=bio,proto3" json:"bio,omitempty"`
+	RegistrationVerified bool                   `protobuf:"varint,8,opt,name=registrationVerified,proto3" json:"registrationVerified,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GetUserResponse) Reset() {
@@ -435,6 +444,13 @@ func (x *GetUserResponse) GetBio() string {
 		return x.Bio
 	}
 	return ""
+}
+
+func (x *GetUserResponse) GetRegistrationVerified() bool {
+	if x != nil {
+		return x.RegistrationVerified
+	}
+	return false
 }
 
 type VerifyRequest struct {
@@ -1085,14 +1101,15 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\vaccessToken\x18\x02 \x01(\tR\vaccessToken\"@\n" +
 	"\fLoginRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"Q\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"u\n" +
 	"\rLoginResponse\x12 \n" +
-	"\vaccessToken\x18\x01 \x01(\tR\vaccessToken\x12\x1e\n" +
+	"\vaccessToken\x18\x01 \x01(\tR\vaccessToken\x12\"\n" +
+	"\frefreshToken\x18\x02 \x01(\tR\frefreshToken\x12\x1e\n" +
 	"\n" +
-	"isVerified\x18\x02 \x01(\bR\n" +
-	"isVerified\"(\n" +
-	"\x0eGetUserRequest\x12\x16\n" +
-	"\x06userId\x18\x01 \x01(\tR\x06userId\"\xcd\x01\n" +
+	"isVerified\x18\x03 \x01(\bR\n" +
+	"isVerified\"-\n" +
+	"\x15GetUserByTokenRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"\x81\x02\n" +
 	"\x0fGetUserResponse\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1100,7 +1117,8 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\x05email\x18\x04 \x01(\tR\x05email\x12,\n" +
 	"\x11profilePictureUrl\x18\x05 \x01(\tR\x11profilePictureUrl\x12\x1c\n" +
 	"\tbannerUrl\x18\x06 \x01(\tR\tbannerUrl\x12\x10\n" +
-	"\x03bio\x18\a \x01(\tR\x03bio\"S\n" +
+	"\x03bio\x18\a \x01(\tR\x03bio\x122\n" +
+	"\x14registrationVerified\x18\b \x01(\bR\x14registrationVerified\"S\n" +
 	"\rVerifyRequest\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\tR\x06userId\x12*\n" +
 	"\x10verificationCode\x18\x02 \x01(\tR\x10verificationCode\"D\n" +
@@ -1136,11 +1154,11 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"K\n" +
 	"\x15ResetPasswordResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage2\xac\x05\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage2\xba\x05\n" +
 	"\fUsersService\x12?\n" +
 	"\fRegisterUser\x12\x16.users.RegisterRequest\x1a\x17.users.RegisterResponse\x126\n" +
-	"\tLoginUser\x12\x13.users.LoginRequest\x1a\x14.users.LoginResponse\x128\n" +
-	"\aGetUser\x12\x15.users.GetUserRequest\x1a\x16.users.GetUserResponse\x129\n" +
+	"\tLoginUser\x12\x13.users.LoginRequest\x1a\x14.users.LoginResponse\x12F\n" +
+	"\x0eGetUserByToken\x12\x1c.users.GetUserByTokenRequest\x1a\x16.users.GetUserResponse\x129\n" +
 	"\n" +
 	"VerifyUser\x12\x14.users.VerifyRequest\x1a\x15.users.VerifyResponse\x12E\n" +
 	"\x16ResendVerificationCode\x12\x14.users.ResendRequest\x1a\x15.users.ResendResponse\x12V\n" +
@@ -1167,7 +1185,7 @@ var file_api_gateway_proto_users_proto_goTypes = []any{
 	(*RegisterResponse)(nil),               // 1: users.RegisterResponse
 	(*LoginRequest)(nil),                   // 2: users.LoginRequest
 	(*LoginResponse)(nil),                  // 3: users.LoginResponse
-	(*GetUserRequest)(nil),                 // 4: users.GetUserRequest
+	(*GetUserByTokenRequest)(nil),          // 4: users.GetUserByTokenRequest
 	(*GetUserResponse)(nil),                // 5: users.GetUserResponse
 	(*VerifyRequest)(nil),                  // 6: users.VerifyRequest
 	(*VerifyResponse)(nil),                 // 7: users.VerifyResponse
@@ -1185,7 +1203,7 @@ var file_api_gateway_proto_users_proto_goTypes = []any{
 var file_api_gateway_proto_users_proto_depIdxs = []int32{
 	0,  // 0: users.UsersService.RegisterUser:input_type -> users.RegisterRequest
 	2,  // 1: users.UsersService.LoginUser:input_type -> users.LoginRequest
-	4,  // 2: users.UsersService.GetUser:input_type -> users.GetUserRequest
+	4,  // 2: users.UsersService.GetUserByToken:input_type -> users.GetUserByTokenRequest
 	6,  // 3: users.UsersService.VerifyUser:input_type -> users.VerifyRequest
 	8,  // 4: users.UsersService.ResendVerificationCode:input_type -> users.ResendRequest
 	10, // 5: users.UsersService.CheckAvailability:input_type -> users.CheckAvailabilityRequest
@@ -1194,7 +1212,7 @@ var file_api_gateway_proto_users_proto_depIdxs = []int32{
 	16, // 8: users.UsersService.ResetPassword:input_type -> users.ResetPasswordRequest
 	1,  // 9: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
 	3,  // 10: users.UsersService.LoginUser:output_type -> users.LoginResponse
-	5,  // 11: users.UsersService.GetUser:output_type -> users.GetUserResponse
+	5,  // 11: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
 	7,  // 12: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
 	9,  // 13: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
 	11, // 14: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse

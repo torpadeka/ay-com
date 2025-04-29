@@ -18,8 +18,8 @@ import (
 // @Produce json
 // @Param request body model.PredictionRequest true "Text to predict"
 // @Success 200 {object} model.PredictionResponse
-// @Failure 400 {object} map[string]string "error: Invalid request payload"
-// @Failure 500 {object} map[string]string "error: Internal server error or communication failure"
+// @Failure 400 {object} model.ErrorResponse "error: Invalid request payload"
+// @Failure 500 {object} model.ErrorResponse "error: Internal server error or communication failure"
 // @Router /api/predict_spam [post]
 func PredictSpam(config model.Config, logger model.Logger, httpClient model.HTTPClient) gin.HandlerFunc {
 	return func(c *gin.Context) {

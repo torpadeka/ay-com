@@ -34,7 +34,7 @@ func (r *UserRepository) GetUserByEmail(ctx context.Context, email string) (*mod
 
 func (r *UserRepository) GetUserByID(ctx context.Context, id int) (*model.User, error) {
 	var user model.User
-	if err := r.db.WithContext(ctx).Select("id", "name", "username", "email", "profile_picture_url", "banner_url", "bio").Where("id = ?", id).First(&user).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&user).Error; err != nil {
 		return nil, err
 	}
 	return &user, nil

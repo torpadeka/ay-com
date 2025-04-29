@@ -175,33 +175,26 @@ func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (
 		return nil, status.Error(codes.Internal, "Failed to generate access token")
 	}
 
+	// Generate refresh token
+	refreshToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+
+		"sub": strconv.Itoa(user.ID),
+
+		"exp": time.Now().Add(time.Hour * 24 * 7).Unix(),
+	})
+
+	refreshTokenString, err := refreshToken.SignedString([]byte(s.jwtSecret))
+
+	if err != nil {
+
+		s.logger.Error("Failed to generate refresh token: " + err.Error())
+
+		return nil, status.Error(codes.Internal, "Failed to generate refresh token")
+
+	}
+
 	s.logger.Info("User logged in: " + req.Email)
-	return &proto.LoginResponse{AccessToken: accessTokenString, IsVerified: user.RegistrationVerified}, nil
-}
-
-func (s *UsersService) GetUser(ctx context.Context, req *proto.GetUserRequest) (*proto.GetUserResponse, error) {
-	id, err := strconv.Atoi(req.UserId)
-	if err != nil {
-		s.logger.Error("Invalid user ID: " + req.UserId)
-		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
-	}
-
-	user, err := s.repo.GetUserByID(ctx, id)
-	if err != nil {
-		s.logger.Error("User not found: " + req.UserId)
-		return nil, status.Error(codes.NotFound, "User not found")
-	}
-
-	s.logger.Info("Fetched user: " + user.Email)
-	return &proto.GetUserResponse{
-		UserId:            strconv.Itoa(user.ID),
-		Name:              user.Name,
-		Username:          user.Username,
-		Email:             user.Email,
-		ProfilePictureUrl: user.ProfilePictureURL,
-		BannerUrl:         user.BannerURL,
-		Bio:               user.Bio,
-	}, nil
+	return &proto.LoginResponse{AccessToken: accessTokenString, RefreshToken: refreshTokenString, IsVerified: user.RegistrationVerified}, nil
 }
 
 func (s *UsersService) VerifyUser(ctx context.Context, req *proto.VerifyRequest) (*proto.VerifyResponse, error) {
@@ -555,4 +548,44 @@ func (s *UsersService) ResetPassword(ctx context.Context, req *proto.ResetPasswo
 		Success: true,
 		Message: "Password reset successfully",
 	}, nil
+}
+
+// GetUserByToken implements the GetUserByToken method for the UsersService
+func (s *UsersService) GetUserByToken(ctx context.Context, req *proto.GetUserByTokenRequest) (*proto.GetUserResponse, error) {
+	// Validate the JWT token
+	token, err := jwt.Parse(req.Token, func(token *jwt.Token) (interface{}, error) {
+		return []byte(s.jwtSecret), nil
+	})
+	if err != nil || !token.Valid {
+		return nil, status.Errorf(codes.Unauthenticated, "Invalid token: %v", err)
+	}
+
+	// Extract user ID from token claims
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return nil, status.Errorf(codes.Unauthenticated, "Invalid token claims")
+	}
+	id, ok := claims["sub"].(string)
+	if !ok {
+		return nil, status.Errorf(codes.Unauthenticated, "Invalid user ID in token")
+	}
+
+	intId, _ := strconv.Atoi(id)
+
+	user, err := s.repo.GetUserByID(ctx, intId)
+
+	if err != nil {
+		s.logger.Error("Failed to retrieve user: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to retrieve user")
+	}
+
+	return &proto.GetUserResponse{
+			UserId: strconv.Itoa(user.ID),
+			Name:   user.Name, Username: user.Username,
+			Email:                user.Email,
+			ProfilePictureUrl:    user.ProfilePictureURL,
+			BannerUrl:            user.BannerURL,
+			Bio:                  user.Bio,
+			RegistrationVerified: user.RegistrationVerified},
+		nil
 }

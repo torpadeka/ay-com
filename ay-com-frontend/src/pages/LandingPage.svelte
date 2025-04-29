@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 
 </script>
 
@@ -6,6 +6,6 @@
 
 </main>
 
-<style>
+<style lang="scss">
 
 </style> 
