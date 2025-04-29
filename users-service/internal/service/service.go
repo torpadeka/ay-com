@@ -586,6 +586,10 @@ func (s *UsersService) GetUserByToken(ctx context.Context, req *proto.GetUserByT
 			ProfilePictureUrl:    user.ProfilePictureURL,
 			BannerUrl:            user.BannerURL,
 			Bio:                  user.Bio,
-			RegistrationVerified: user.RegistrationVerified},
+			RegistrationVerified: user.RegistrationVerified,
+			IsBanned:             user.IsBanned,
+			IsPremium:            user.IsPremium,
+			IsPrivate:            user.IsPrivate,
+			IsVerified:           user.IsVerified},
 		nil
 }

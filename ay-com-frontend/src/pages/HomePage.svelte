@@ -1,11 +1,8 @@
 <script lang="ts">
-
+    let { userData } = $props();
 </script>
 
-<main>
-
-</main>
+<main></main>
 
 <style lang="scss">
-
-</style> 
+</style>

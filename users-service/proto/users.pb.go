@@ -362,7 +362,11 @@ type GetUserResponse struct {
 	ProfilePictureUrl    string                 `protobuf:"bytes,5,opt,name=profilePictureUrl,proto3" json:"profilePictureUrl,omitempty"`
 	BannerUrl            string                 `protobuf:"bytes,6,opt,name=bannerUrl,proto3" json:"bannerUrl,omitempty"`
 	Bio                  string                 `protobuf:"bytes,7,opt,name=bio,proto3" json:"bio,omitempty"`
-	RegistrationVerified bool                   `protobuf:"varint,8,opt,name=registrationVerified,proto3" json:"registrationVerified,omitempty"`
+	IsBanned             bool                   `protobuf:"varint,8,opt,name=isBanned,proto3" json:"isBanned,omitempty"`
+	IsPremium            bool                   `protobuf:"varint,9,opt,name=isPremium,proto3" json:"isPremium,omitempty"`
+	IsPrivate            bool                   `protobuf:"varint,10,opt,name=isPrivate,proto3" json:"isPrivate,omitempty"`
+	IsVerified           bool                   `protobuf:"varint,11,opt,name=isVerified,proto3" json:"isVerified,omitempty"`
+	RegistrationVerified bool                   `protobuf:"varint,12,opt,name=registrationVerified,proto3" json:"registrationVerified,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -444,6 +448,34 @@ func (x *GetUserResponse) GetBio() string {
 		return x.Bio
 	}
 	return ""
+}
+
+func (x *GetUserResponse) GetIsBanned() bool {
+	if x != nil {
+		return x.IsBanned
+	}
+	return false
+}
+
+func (x *GetUserResponse) GetIsPremium() bool {
+	if x != nil {
+		return x.IsPremium
+	}
+	return false
+}
+
+func (x *GetUserResponse) GetIsPrivate() bool {
+	if x != nil {
+		return x.IsPrivate
+	}
+	return false
+}
+
+func (x *GetUserResponse) GetIsVerified() bool {
+	if x != nil {
+		return x.IsVerified
+	}
+	return false
 }
 
 func (x *GetUserResponse) GetRegistrationVerified() bool {
@@ -1109,7 +1141,7 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"isVerified\x18\x03 \x01(\bR\n" +
 	"isVerified\"-\n" +
 	"\x15GetUserByTokenRequest\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"\x81\x02\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"\xf9\x02\n" +
 	"\x0fGetUserResponse\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1117,8 +1149,15 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"\x05email\x18\x04 \x01(\tR\x05email\x12,\n" +
 	"\x11profilePictureUrl\x18\x05 \x01(\tR\x11profilePictureUrl\x12\x1c\n" +
 	"\tbannerUrl\x18\x06 \x01(\tR\tbannerUrl\x12\x10\n" +
-	"\x03bio\x18\a \x01(\tR\x03bio\x122\n" +
-	"\x14registrationVerified\x18\b \x01(\bR\x14registrationVerified\"S\n" +
+	"\x03bio\x18\a \x01(\tR\x03bio\x12\x1a\n" +
+	"\bisBanned\x18\b \x01(\bR\bisBanned\x12\x1c\n" +
+	"\tisPremium\x18\t \x01(\bR\tisPremium\x12\x1c\n" +
+	"\tisPrivate\x18\n" +
+	" \x01(\bR\tisPrivate\x12\x1e\n" +
+	"\n" +
+	"isVerified\x18\v \x01(\bR\n" +
+	"isVerified\x122\n" +
+	"\x14registrationVerified\x18\f \x01(\bR\x14registrationVerified\"S\n" +
 	"\rVerifyRequest\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\tR\x06userId\x12*\n" +
 	"\x10verificationCode\x18\x02 \x01(\tR\x10verificationCode\"D\n" +

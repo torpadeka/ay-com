@@ -32,7 +32,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	r.GET("/swagger.yaml", handler.ServeSwagger(logger))
 
 	// Public User Routes
-	r.GET("/user/token", usersClient.GetUserHandler())
+	r.GET("/api/user/token", usersClient.GetUserHandler())
 	r.POST("/api/register", usersClient.RegisterHandler())
 	r.POST("/api/login", usersClient.LoginHandler())
 	r.POST("/api/verify", usersClient.VerifyHandler())

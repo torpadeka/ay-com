@@ -1,9 +1,9 @@
 <script lang="ts">
     import { navigate } from "svelte5-router";
-    import { registerUser, setToken, setUserId } from "../lib/auth";
-    import FormInput from "$lib/FormInput.svelte";
-    import FileUpload from "$lib/FileUpload.svelte";
-    import Button from "$lib/Button.svelte";
+    import { registerUser, setToken, setUserId } from "../lib/users";
+    import FormInput from "../components/FormInput.svelte";
+    import FileUpload from "../components/FileUpload.svelte";
+    import Button from "../components/Button.svelte";
 
     let formData = {
         name: "",
@@ -162,7 +162,7 @@
 </main>
 
 <style lang="scss">
-    @use '../styles/variables.scss' as v;
+    @use "../styles/variables.scss" as v;
 
     main {
         max-width: 500px;

@@ -56,7 +56,11 @@ message GetUserResponse {
     string profilePictureUrl = 5;
     string bannerUrl = 6;
     string bio = 7;
-    bool registrationVerified = 8;
+    bool isBanned = 8;
+    bool isPremium = 9;
+    bool isPrivate = 10;
+    bool isVerified = 11;
+    bool registrationVerified = 12;
 }
 
 message VerifyRequest {

@@ -22,6 +22,7 @@ type User struct {
 	IsBanned             bool           `gorm:"default:false"`
 	IsPremium            bool           `gorm:"default:false"`
 	IsPrivate            bool           `gorm:"default:false"`
+	IsVerified           bool           `gorm:"default:false"`
 	RegistrationVerified bool           `gorm:"default:false"`
 	SecurityQuestion     string         `gorm:"size:255"`
 	SecurityAnswerHash   string         `gorm:"size:255"`

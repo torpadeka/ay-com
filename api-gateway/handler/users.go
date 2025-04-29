@@ -555,6 +555,10 @@ func (uc *UsersClient) GetUserHandler() gin.HandlerFunc {
 			"profilePictureUrl":    resp.ProfilePictureUrl,
 			"bannerUrl":            resp.BannerUrl,
 			"bio":                  resp.Bio,
+			"isBanned":             resp.IsBanned,
+			"isPremium":            resp.IsPremium,
+			"isPrivate":            resp.IsPrivate,
+			"isVerified":           resp.IsVerified,
 			"registrationVerified": resp.RegistrationVerified,
 		})
 	}
