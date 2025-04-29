@@ -40,33 +40,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Load SMTP configuration
-	smtpHost := os.Getenv("SMTP_HOST")
-	if smtpHost == "" {
-		logger.Error("SMTP_HOST not set")
-		os.Exit(1)
-	}
-	smtpPortStr := os.Getenv("SMTP_PORT")
-	if smtpPortStr == "" {
-		logger.Error("SMTP_PORT not set")
-		os.Exit(1)
-	}
-	smtpPort, err := strconv.Atoi(smtpPortStr)
-	if err != nil {
-		logger.Error("Invalid SMTP_PORT: " + err.Error())
-		os.Exit(1)
-	}
-	smtpUsername := os.Getenv("SMTP_USERNAME")
-	if smtpUsername == "" {
-		logger.Error("SMTP_USERNAME not set")
-		os.Exit(1)
-	}
-	smtpPassword := os.Getenv("SMTP_PASSWORD")
-	if smtpPassword == "" {
-		logger.Error("SMTP_PASSWORD not set")
-		os.Exit(1)
-	}
-
 	// Connect to database
 	dbConn, err := db.ConnectDB(dsn, logger)
 	if err != nil {
@@ -76,7 +49,7 @@ func main() {
 
 	// Initialize repository and service
 	repo := repository.NewUserRepository(dbConn)
-	svc := service.NewUserService(repo, logger, jwtSecret, smtpHost, smtpPort, smtpUsername, smtpPassword)
+	svc, svcErr := service.NewUserService(repo, logger, jwtSecret, "amqp://guest:guest@localhost:5672/", "email_queue")
 
 	// Start gRPC server
 	lis, err := net.Listen("tcp", ":"+portStr)
@@ -88,6 +61,11 @@ func main() {
 	proto.RegisterUsersServiceServer(grpcServer, svc)
 	logger.Info("Starting gRPC server on port " + portStr)
 	if err := grpcServer.Serve(lis); err != nil {
+		logger.Error("Failed to serve: " + err.Error())
+		os.Exit(1)
+	}
+
+	if svcErr != nil {
 		logger.Error("Failed to serve: " + err.Error())
 		os.Exit(1)
 	}

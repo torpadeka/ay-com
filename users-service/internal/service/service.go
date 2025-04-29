@@ -1,3 +1,4 @@
+// users-service/service/users_service.go
 package service
 
 import (
@@ -11,53 +12,43 @@ import (
 	"github.com/golang-jwt/jwt/v4"
 	"github.com/torpadeka/ay-com/users-service/internal/logger"
 	"github.com/torpadeka/ay-com/users-service/internal/model"
+	"github.com/torpadeka/ay-com/users-service/internal/rabbitmq"
 	"github.com/torpadeka/ay-com/users-service/internal/repository"
 	"github.com/torpadeka/ay-com/users-service/proto"
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"gopkg.in/gomail.v2"
 	"gorm.io/gorm"
 )
 
 type UsersService struct {
 	proto.UnimplementedUsersServiceServer
-	repo         *repository.UserRepository
-	logger       *logger.Logger
-	jwtSecret    string
-	smtpHost     string // Add SMTP configuration
-	smtpPort     int
-	smtpUsername string
-	smtpPassword string
+	repo      *repository.UserRepository
+	logger    *logger.Logger
+	jwtSecret string
+	rabbitMQ  *rabbitmq.RabbitMQClient // Add RabbitMQ client
 }
 
-func NewUserService(repo *repository.UserRepository, logger *logger.Logger, jwtSecret, smtpHost string, smtpPort int, smtpUsername, smtpPassword string) *UsersService {
+func NewUserService(repo *repository.UserRepository, logger *logger.Logger, jwtSecret, rabbitMQURL, rabbitMQQueue string) (*UsersService, error) {
+	rabbitMQClient, err := rabbitmq.NewRabbitMQClient(rabbitMQURL, rabbitMQQueue, logger)
+	if err != nil {
+		logger.Error("Failed to initialize RabbitMQ client: " + err.Error())
+		return nil, err
+	}
+
 	return &UsersService{
-		repo:         repo,
-		logger:       logger,
-		jwtSecret:    jwtSecret,
-		smtpHost:     smtpHost,
-		smtpPort:     smtpPort,
-		smtpUsername: smtpUsername,
-		smtpPassword: smtpPassword,
-	}
+		repo:      repo,
+		logger:    logger,
+		jwtSecret: jwtSecret,
+		rabbitMQ:  rabbitMQClient,
+	}, nil
 }
 
-// Helper method to send email
-func (s *UsersService) sendEmail(to, subject, body string) error {
-	msg := gomail.NewMessage()
-	msg.SetHeader("From", s.smtpUsername)
-	msg.SetHeader("To", to)
-	msg.SetHeader("Subject", subject)
-	msg.SetBody("text/plain", body)
-
-	dialer := gomail.NewDialer(s.smtpHost, s.smtpPort, s.smtpUsername, s.smtpPassword)
-	if err := dialer.DialAndSend(msg); err != nil {
-		s.logger.Error("Failed to send email to " + to + ": " + err.Error())
-		return err
-	}
-	s.logger.Info("Email sent to " + to)
-	return nil
+// Define a struct for the email message
+type EmailMessage struct {
+	To      string `json:"to"`
+	Subject string `json:"subject"`
+	Body    string `json:"body"`
 }
 
 func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequest) (*proto.RegisterResponse, error) {
@@ -129,16 +120,21 @@ func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequ
 		return nil, status.Error(codes.Internal, "Failed to store verification code")
 	}
 
-	// Send verification code email
+	// Publish verification code email to RabbitMQ
 	subject := "AY.com - Your Verification Code"
 	body := "Hello " + req.Name + ",\n\n" +
 		"Thank you for registering with AY.com! Your verification code is:\n\n" +
 		verificationCode + "\n\n" +
 		"This code is valid for 5 minutes. Please enter it on the registration page to verify your account.\n\n" +
 		"Best regards,\nThe AY.com Team"
-	if err := s.sendEmail(req.Email, subject, body); err != nil {
+	emailMessage := EmailMessage{
+		To:      req.Email,
+		Subject: subject,
+		Body:    body,
+	}
+	if err := s.rabbitMQ.Publish(emailMessage); err != nil {
 		// Log the error but don't fail the registration (user can request a new code)
-		s.logger.Error("Failed to send verification email: " + err.Error())
+		s.logger.Error("Failed to publish verification email to RabbitMQ: " + err.Error())
 	}
 
 	// Generate JWT access token
@@ -251,15 +247,20 @@ func (s *UsersService) VerifyUser(ctx context.Context, req *proto.VerifyRequest)
 		// Log the error but don't fail the verification (user is already verified)
 	}
 
-	// Send registration success email
+	// Publish registration success email to RabbitMQ
 	subject := "AY.com - Registration Successful"
 	body := "Hello " + user.Name + ",\n\n" +
 		"Congratulations! Your registration with AY.com has been successfully completed.\n\n" +
 		"You can now log in to your account and start exploring the platform.\n\n" +
 		"Best regards,\nThe AY.com Team"
-	if err := s.sendEmail(user.Email, subject, body); err != nil {
+	emailMessage := EmailMessage{
+		To:      user.Email,
+		Subject: subject,
+		Body:    body,
+	}
+	if err := s.rabbitMQ.Publish(emailMessage); err != nil {
 		// Log the error but don't fail the verification
-		s.logger.Error("Failed to send registration success email: " + err.Error())
+		s.logger.Error("Failed to publish registration success email to RabbitMQ: " + err.Error())
 	}
 
 	s.logger.Info("User verified successfully: " + user.Email)
@@ -281,7 +282,6 @@ func (s *UsersService) ResendVerificationCode(ctx context.Context, req *proto.Re
 		s.logger.Error("User not found: " + req.UserId)
 		return nil, status.Error(codes.NotFound, "User not found")
 	}
-	// Use the correct field name: RegistrationVerified
 	if user.RegistrationVerified {
 		s.logger.Error("User already verified: " + user.Email)
 		return nil, status.Error(codes.InvalidArgument, "User already verified")
@@ -314,15 +314,20 @@ func (s *UsersService) ResendVerificationCode(ctx context.Context, req *proto.Re
 		return nil, status.Error(codes.Internal, "Failed to store verification code")
 	}
 
-	// Send the new verification code email
+	// Publish the new verification code email to RabbitMQ
 	subject := "AY.com - Your New Verification Code"
 	body := "Hello " + user.Name + ",\n\n" +
 		"We have generated a new verification code for your AY.com registration:\n\n" +
 		verificationCode + "\n\n" +
 		"This code is valid for 5 minutes. Please enter it on the registration page to verify your account.\n\n" +
 		"Best regards,\nThe AY.com Team"
-	if err := s.sendEmail(user.Email, subject, body); err != nil {
-		s.logger.Error("Failed to send verification email: " + err.Error())
+	emailMessage := EmailMessage{
+		To:      user.Email,
+		Subject: subject,
+		Body:    body,
+	}
+	if err := s.rabbitMQ.Publish(emailMessage); err != nil {
+		s.logger.Error("Failed to publish verification email to RabbitMQ: " + err.Error())
 		return &proto.ResendResponse{
 			Success: false,
 			Message: "Failed to send verification email",
@@ -404,8 +409,6 @@ func (s *UsersService) GetSecurityQuestion(ctx context.Context, req *proto.GetSe
 		}, nil
 	}
 
-	s.logger.Infof("Security Question: %s", user.SecurityQuestion)
-
 	// Check if security question exists
 	if user.SecurityQuestion == "" {
 		s.logger.Errorf("Security question not set for user: email=%s", req.Email)
@@ -419,7 +422,6 @@ func (s *UsersService) GetSecurityQuestion(ctx context.Context, req *proto.GetSe
 	}, nil
 }
 
-// ValidateSecurityAnswer validates the user's security answer against the stored hash.
 func (s *UsersService) ValidateSecurityAnswer(ctx context.Context, req *proto.ValidateSecurityAnswerRequest) (*proto.ValidateSecurityAnswerResponse, error) {
 	// Validate request
 	if req.Email == "" || req.Answer == "" {
@@ -475,7 +477,6 @@ func (s *UsersService) ValidateSecurityAnswer(ctx context.Context, req *proto.Va
 	}, nil
 }
 
-// ResetPassword updates the user's password after successful security answer validation.
 func (s *UsersService) ResetPassword(ctx context.Context, req *proto.ResetPasswordRequest) (*proto.ResetPasswordResponse, error) {
 	// Validate request
 	if req.Email == "" || req.NewPassword == "" {
@@ -533,14 +534,19 @@ func (s *UsersService) ResetPassword(ctx context.Context, req *proto.ResetPasswo
 		return nil, status.Error(codes.Internal, "Failed to update password")
 	}
 
-	// Send a confirmation email
+	// Publish password reset confirmation email to RabbitMQ
 	subject := "AY.com - Password Reset Successful"
 	body := "Hello " + user.Name + ",\n\n" +
 		"Your password has been successfully reset.\n\n" +
 		"If you did not initiate this request, please contact our support team immediately.\n\n" +
 		"Best regards,\nThe AY.com Team"
-	if err := s.sendEmail(user.Email, subject, body); err != nil {
-		s.logger.Errorf("Failed to send password reset confirmation email to %s: %v", user.Email, err)
+	emailMessage := EmailMessage{
+		To:      user.Email,
+		Subject: subject,
+		Body:    body,
+	}
+	if err := s.rabbitMQ.Publish(emailMessage); err != nil {
+		s.logger.Errorf("Failed to publish password reset confirmation email to RabbitMQ: %v", err)
 		// Log the error but don't fail the request
 	}
 
