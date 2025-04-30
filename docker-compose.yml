@@ -21,10 +21,14 @@ services:
         volumes:
             - rabbitmq-lib:/var/lib/rabbitmq/
             - rabbitmq-log:/var/log/rabbitmq
+        networks:
+            - app-network
     redis:
         image: redis:latest
         ports:
             - "6379:6379"
+        networks:
+            - app-network
     spaym-detection:
         build: ./spaym-detection
         ports:
@@ -38,6 +42,8 @@ services:
             interval: 30s
             timeout: 5s
             retries: 3
+        networks:
+            - app-network
     api-gateway:
         build: ./api-gateway
         ports:
@@ -46,15 +52,17 @@ services:
             - LOG_LEVEL=error
             - ENV=deployment
             - JWT_SECRET=49a6bf59df9d012bfd4bb6bee9c00c58eecd1d022e37db2af8a5ed9005412ac0
-            - SPAYM_DETECTION_URL=http://spaym-detection:5000
+            - SPAYM_DETECTION_URL=http://localhost:5000
             - PORT=8080
-            - CORS_ALLOWED_ORIGINS=http://frontend:3000
-            - USERS_SERVICE_ADDR=http://users-service:5001
+            - CORS_ALLOWED_ORIGINS=http://localhost:3000
+            - USERS_SERVICE_ADDR=dns:///users-service:5001
             - SUPABASE_URL=https://hrcnljnosfpvcljzzvjv.supabase.co/storage/v1
             - SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhyY25sam5vc2ZwdmNsanp6dmp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU4MTk3MDEsImV4cCI6MjA2MTM5NTcwMX0.r5CFPuXPyitNCpFYtXoBNdcXBPAefcE07EugHpQuDnU
         depends_on:
             - redis
             - rabbitmq
+        networks:
+            - app-network
     users-db:
         image: postgres:latest
         environment:
@@ -85,6 +93,8 @@ services:
         volumes:
             - users-data:/var/lib/postgresql/data
             - ./init-db/init-users-db.sql:/docker-entrypoint-initdb.d/init-users-db.sql
+        networks:
+            - app-network
     email-worker:
         build: ./email-worker
         environment:
@@ -96,12 +106,14 @@ services:
             - RABBITMQ_PORT=5672
         depends_on:
             - rabbitmq
+        networks:
+            - app-network
     users-service:
         build: ./users-service
         ports:
             - "5001:5001"
         environment:
-            - LOG_LEVEL=error
+            - LOG_LEVEL=debug
             - ENV=deployment
             - JWT_SECRET=49a6bf59df9d012bfd4bb6bee9c00c58eecd1d022e37db2af8a5ed9005412ac0
             - DATABASE_URL=postgres://user:password@users-db:5432/users?sslmode=disable
@@ -113,22 +125,27 @@ services:
                 condition: service_healthy
             rabbitmq:
                 condition: service_healthy
+        networks:
+            - app-network
     frontend:
         build:
             context: ./frontend
             args:
-                VITE_API_BASE_URL: http://api-gateway:8080/api
+                VITE_API_BASE_URL: http://localhost:8080/api
         ports:
             - "3000:3000"
         environment:
-            - VITE_API_BASE_URL=http://api-gateway:8080/api
-        depends_on:
+            - VITE_API_BASE_URL=http://localhost:8080/api
+        depends_on: 
             - redis
             - rabbitmq
             - email-worker
             - users-db
             - users-service
             - api-gateway
+        networks:
+            - app-network
+
 volumes:
     users-data:
     rabbitmq-lib:
@@ -139,3 +156,7 @@ volumes:
 configs:
     rabbitmq-plugins:
         content: "[rabbitmq_management]."
+
+networks:
+  app-network:
+    driver: bridge
