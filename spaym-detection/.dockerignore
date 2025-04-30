@@ -1,1 +1,1 @@
-test_main.py train_model.py *.pyc pycachevenv/ *.log spam.csv spam_filtered.csv
+test_main.py train_model.py *.pyc pycachevenv/ *.log spam.csv spam_filtered.csv __pycache__ .pytest_cache

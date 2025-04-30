@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 
@@ -47,9 +48,14 @@ func main() {
 		os.Exit(1)
 	}
 
+	rabbitmqHost := os.Getenv("RABBITMQ_HOST")
+	rabbitmqPort := os.Getenv("RABBITMQ_PORT")
+
+	rabbitURL := fmt.Sprintf("amqp://%s:%s@%s:%s/", "guest", "guest", rabbitmqHost, rabbitmqPort)
+
 	// Initialize repository and service
 	repo := repository.NewUserRepository(dbConn)
-	svc, svcErr := service.NewUserService(repo, logger, jwtSecret, "amqp://guest:guest@localhost:5672/", "email_queue")
+	svc, svcErr := service.NewUserService(repo, logger, jwtSecret, rabbitURL, "email_queue")
 
 	// Start gRPC server
 	lis, err := net.Listen("tcp", ":"+portStr)

@@ -16,10 +16,29 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-nltk.download('punkt', quiet=True)
-nltk.download('punkt_tab', quiet=True)
-nltk.download('stopwords', quiet=True)
-nltk.download('wordnet', quiet=True)
+# Ensure NLTK data is available
+def ensure_nltk_data():
+    required_datasets = ['punkt', 'punkt_tab', 'stopwords', 'wordnet']
+    data_path = os.getenv('NLTK_DATA', '/usr/share/nltk_data')
+    nltk.data.path.append(data_path)
+    for dataset in required_datasets:
+        try:
+            nltk.data.find(dataset)
+            logger.info(f"NLTK dataset '{dataset}' found in {data_path}")
+        except LookupError:
+            logger.warning(f"NLTK dataset '{dataset}' not found, attempting to download...")
+            try:
+                nltk.download(dataset, download_dir=data_path, quiet=False)
+                logger.info(f"Successfully downloaded '{dataset}' to {data_path}")
+            except Exception as e:
+                logger.critical(f"Failed to download NLTK dataset '{dataset}': {str(e)}")
+                raise
+
+try:
+    ensure_nltk_data()
+except Exception as e:
+    logger.critical(f"Cannot start app: {str(e)}")
+    exit(1)
 
 stemmer = PorterStemmer()
 wnl = WordNetLemmatizer()
@@ -79,6 +98,15 @@ def predict_spam():
     except Exception as e:
         logger.error(f"Error processing request: {str(e)}")
         return jsonify({'error': 'Internal server error'}), 500
+
+@app.route('/health', methods=['GET'])
+def health():
+    try:
+        nltk.data.find('punkt')
+        return jsonify({'status': 'healthy'}), 200
+    except Exception as e:
+        logger.error(f"Health check failed: {str(e)}")
+        return jsonify({'status': 'unhealthy', 'error': str(e)}), 500
 
 if __name__ == '__main__':
     logger.info("Starting SpAYm Detection")
