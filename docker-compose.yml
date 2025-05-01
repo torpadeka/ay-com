@@ -9,9 +9,8 @@ services:
         environment:
             - RABBITMQ_DEFAULT_USER=guest
             - RABBITMQ_DEFAULT_PASS=guest
-        configs:
-            - source: rabbitmq-plugins
-              target: /etc/rabbitmq/enabled_plugins
+        command: >
+            bash -c "echo '[rabbitmq_management].' > /etc/rabbitmq/enabled_plugins && chmod 644 /etc/rabbitmq/enabled_plugins && chown rabbitmq:rabbitmq /etc/rabbitmq/enabled_plugins && rabbitmq-server"
         healthcheck:
             test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
             interval: 5s
@@ -19,7 +18,7 @@ services:
             retries: 30
             start_period: 60s
         volumes:
-            - rabbitmq-lib:/var/lib/rabbitmq/
+            - rabbitmq-lib:/var/lib/rabbitmq
             - rabbitmq-log:/var/log/rabbitmq
         networks:
             - app-network
@@ -136,7 +135,7 @@ services:
             - "3000:3000"
         environment:
             - VITE_API_BASE_URL=http://localhost:8080/api
-        depends_on: 
+        depends_on:
             - redis
             - rabbitmq
             - email-worker
@@ -158,5 +157,5 @@ configs:
         content: "[rabbitmq_management]."
 
 networks:
-  app-network:
-    driver: bridge
+    app-network:
+        driver: bridge
