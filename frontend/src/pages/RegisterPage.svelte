@@ -160,29 +160,27 @@
 </main>
 
 <style lang="scss">
-    @use "../styles/variables.scss" as v;
-
     main {
         max-width: 500px;
         margin: 0 auto;
-        padding: v.$padding-md;
+        padding: 1rem;
     }
 
     h1 {
         text-align: center;
-        margin-bottom: v.$padding-md;
+        margin-bottom: 1rem;
     }
 
     .error {
         color: red;
         text-align: center;
-        margin-bottom: v.$padding-sm;
+        margin-bottom: 0.5rem;
     }
 
     .success {
         color: green;
         text-align: center;
-        margin-bottom: v.$padding-sm;
+        margin-bottom: 0.5rem;
     }
 
     form {

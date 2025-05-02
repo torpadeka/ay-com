@@ -1,18 +1,41 @@
+@use "sass:map";
+
+$theme-map: ();
+
+@mixin themify($themes) {
+    @each $name, $values in $themes {
+        .theme-#{$name} {
+            $theme-map: $values;
+            @content;
+        }
+    }
+}
+
+@function themed($key) {
+    @return map.get($theme-map, $key);
+}
+
 :root {
     font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
     line-height: 1.5;
     font-weight: 400;
 }
 
-.flex-row-center {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
 }
 
-.flex-column-center {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-}
+// .flex-row-center {
+//     display: flex;
+//     justify-content: center;
+//     align-items: center;
+// }
+
+// .flex-column-center {
+//     display: flex;
+//     flex-direction: column;
+//     justify-content: center;
+//     align-items: center;
+// }
