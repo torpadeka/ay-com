@@ -11,55 +11,13 @@
 </main>
 
 <style lang="scss">
-    @use "../styles/variables.scss" as v;
-
-    :global(html.theme-light) {
-        @include themify(v.$themes) {
-            main {
-                background-color: g.themed("bg");
-                width: 100vw;
-                height: 100vh;
-            }
-
-            p {
-                color: g.themed("text");
-                background-color: g.themed("bg");
-            }
-
-            button {
-                background-color: g.themed("bg");
-                color: g.themed("text");
-                border-radius: 2rem;
-            }
-
-            a {
-                color: g.themed("text");
-            }
-        }
-    }
-
-    :global(html.theme-dark) {
-        @include g.themify(v.$themes) {
-            main {
-                background-color: g.themed("bg");
-                width: 100vw;
-                height: 100vh;
-            }
-
-            p {
-                color: g.themed("text");
-                background-color: g.themed("bg");
-            }
-
-            button {
-                background-color: g.themed("bg");
-                color: g.themed("text");
-                border-radius: 2rem;
-            }
-
-            a {
-                color: g.themed("text");
-            }
-        }
+    main {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 10rem;
     }
 </style>

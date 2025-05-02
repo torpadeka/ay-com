@@ -19,8 +19,6 @@
     let sessionValue: SessionData | null = null;
     let appTheme: string = "";
 
-    initializeTheme();
-
     // Subscribe to session updates
     session.subscribe((value) => {
         sessionValue = value;
@@ -74,4 +72,8 @@
 </main>
 
 <style lang="scss">
+    main {
+        width: 100vw;
+        height: 100vh;
+    }
 </style>

@@ -7,26 +7,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export default defineConfig({
-    plugins: [
-        svelte({
-            // Optional: Configure Svelte-specific options if needed
-        }),
-    ],
+    plugins: [svelte()],
     resolve: {
         alias: {
-            // Alias for easier imports (e.g., "@styles/global" instead of "src/styles/global.scss")
             "@styles": path.resolve(__dirname, "src/styles"),
         },
     },
     css: {
         preprocessorOptions: {
-            scss: {
-                // Automatically include global SCSS files in every component
-                additionalData: `
-        `,
-                // Optional: Add include paths if needed (not strictly necessary with alias)
-                includePaths: [path.resolve(__dirname, "src/styles")],
-            },
+            scss: {},
         },
     },
 });

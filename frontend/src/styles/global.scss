@@ -1,41 +1,43 @@
 @use "sass:map";
-
-$theme-map: ();
+@use "variables.scss" as v;
 
 @mixin themify($themes) {
     @each $name, $values in $themes {
-        .theme-#{$name} {
-            $theme-map: $values;
-            @content;
+        html.theme-#{$name} {
+            body {
+                background-color: map.get($values, "bg");
+                color: map.get($values, "text");
+                margin: 0;
+                font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+                line-height: 1.5;
+                font-weight: 400;
+            }
+
+            button {
+                background-color: map.get($values, "special-button");
+                color: map.get($values, "text");
+                border: none;
+                padding: 0.5rem 1rem;
+                border-radius: 2rem;
+                cursor: pointer;
+            }
+
+            button:hover {
+                opacity: 0.8;
+            }
+
+            p,
+            a {
+                color: map.get($values, "text");
+            }
         }
     }
 }
 
-@function themed($key) {
-    @return map.get($theme-map, $key);
-}
-
-:root {
-    font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-    line-height: 1.5;
-    font-weight: 400;
-}
+@include themify(v.$themes);
 
 * {
     padding: 0;
     margin: 0;
     box-sizing: border-box;
 }
-
-// .flex-row-center {
-//     display: flex;
-//     justify-content: center;
-//     align-items: center;
-// }
-
-// .flex-column-center {
-//     display: flex;
-//     flex-direction: column;
-//     justify-content: center;
-//     align-items: center;
-// }
