@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"mime/multipart"
 	"net/http"
@@ -12,6 +14,10 @@ import (
 	"github.com/torpadeka/ay-com/api-gateway/model"
 	"github.com/torpadeka/ay-com/api-gateway/proto"
 	"github.com/torpadeka/ay-com/api-gateway/storage"
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
+	"google.golang.org/api/option"
+	"google.golang.org/api/people/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -42,8 +48,248 @@ func NewUsersClient(usersServiceAddr string, logger model.Logger, config model.C
 	}, nil
 }
 
+var googleOauthConfig *oauth2.Config
+
+func (uc *UsersClient) SetupGoogleOauth(config model.Config) {
+	googleOauthConfig = &oauth2.Config{
+		ClientID:     config.GoogleClientID,
+		ClientSecret: config.GoogleClientSecret,
+		RedirectURL:  config.GoogleRedirectURL,
+		Scopes: []string{
+			"https://www.googleapis.com/auth/userinfo.email",
+			"https://www.googleapis.com/auth/userinfo.profile",
+		},
+		Endpoint: google.Endpoint,
+	}
+}
+
+// @Summary Initiate Google OAuth2 login
+// @Description Redirects the user to Google’s OAuth2 consent screen
+// @Tags Auth
+// @Produce json
+// @Success 302 {string} redirect "Redirects to Google login page"
+// @Router /auth/google/login [get]
+func (uc *UsersClient) GoogleLoginHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Generate a random state for CSRF protection
+		state := generateStateOauthCookie(c)
+		url := googleOauthConfig.AuthCodeURL(state, oauth2.AccessTypeOffline)
+		c.Redirect(http.StatusFound, url)
+	}
+}
+
+// @Summary Google OAuth2 callback
+// @Description Handles the callback from Google after user authentication
+// @Tags Auth
+// @Produce json
+// @Param code query string true "Authorization code from Google"
+// @Param state query string true "State parameter for CSRF protection"
+// @Success 200 {object} map[string]string "Returns user ID and access token"
+// @Failure 400 {object} model.ErrorResponse "Bad request"
+// @Failure 500 {object} model.ErrorResponse "Internal server error"
+// @Router /auth/google/callback [get]
+func (uc *UsersClient) GoogleCallbackHandler(config model.Config) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		state := c.Query("state")
+		cookieState, _ := c.Cookie("oauthstate")
+		if state != cookieState {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid OAuth state"})
+			return
+		}
+
+		code := c.Query("code")
+		token, err := googleOauthConfig.Exchange(context.Background(), code)
+		if err != nil {
+			uc.logger.Errorf("Failed to exchange token: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to exchange token"})
+			return
+		}
+
+		client := googleOauthConfig.Client(context.Background(), token)
+		peopleService, err := people.NewService(context.Background(), option.WithHTTPClient(client))
+		if err != nil {
+			uc.logger.Errorf("Failed to create people service: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create people service"})
+			return
+		}
+
+		person, err := peopleService.People.Get("people/me").PersonFields("names,emailAddresses,coverPhotos,genders,birthdays").Do()
+		if err != nil {
+			uc.logger.Errorf("Failed to get user info: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get user info"})
+			return
+		}
+
+		var email, name, profilePicture, gender, dateOfBirth string
+		if len(person.EmailAddresses) > 0 {
+			email = person.EmailAddresses[0].Value
+		}
+		if len(person.Names) > 0 {
+			name = person.Names[0].DisplayName
+		}
+		if len(person.CoverPhotos) > 0 {
+			profilePicture = person.CoverPhotos[0].Url
+		}
+		if len(person.Genders) > 0 {
+			gender = person.Genders[0].Value
+		}
+		if len(person.Birthdays) > 0 {
+			dateOfBirth = person.Birthdays[0].Text
+		}
+		googleID := strings.TrimPrefix(person.ResourceName, "people/")
+
+		req := &proto.GoogleLoginRequest{
+			GoogleId:          googleID,
+			Email:             email,
+			Name:              name,
+			AccessToken:       token.AccessToken,
+			ProfilePictureUrl: profilePicture,
+			Gender:            gender,
+			DateOfBirth:       dateOfBirth,
+		}
+
+		resp, err := uc.client.GoogleLogin(context.Background(), req)
+		if err != nil {
+			uc.logger.Errorf("Failed to process Google login: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process Google login"})
+			return
+		}
+
+		// Set access token in an HTTP-only, secure cookie
+		c.SetCookie("access_token", resp.AccessToken, 3600, "/", "localhost", false, true)
+		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
+		c.SetCookie("is_verified", "true", 3600, "/", "localhost", false, true)
+		c.SetCookie("user_id", resp.UserId, 3600, "/", "localhost", false, true)
+
+		// Redirect to frontend without sensitive data in the URL
+		redirectUrl := config.FrontendURL + "/login"
+		c.Redirect(http.StatusFound, redirectUrl)
+	}
+}
+
+func generateStateOauthCookie(c *gin.Context) string {
+	b := make([]byte, 16)
+	rand.Read(b)
+	state := base64.URLEncoding.EncodeToString(b)
+	c.SetCookie("oauthstate", state, 3600, "/", "", false, true)
+	return state
+}
+
+// @Summary Refresh access token
+// @Description Refreshes the access token using the refresh token stored in an HTTP-only cookie.
+// @Tags Authentication
+// @Produce json
+// @Success 200 {object} map[string]string "Returns a success message; new access token is set in cookie"
+// @Success 200 {example} {"message": "Token refreshed successfully"}
+// @Failure 401 {object} map[string]string "Unauthorized error if refresh token is missing or invalid"
+// @Failure 401 {example} {"error": "Invalid refresh token"}
+// @Router /api/refresh-token [post]
+func (uc *UsersClient) RefreshTokenHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		refreshToken, err := c.Cookie("refresh_token")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "No refresh token found"})
+			return
+		}
+
+		req := &proto.RefreshTokenRequest{
+			RefreshToken: refreshToken,
+		}
+
+		resp, err := uc.client.RefreshToken(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.Unauthenticated:
+					c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid refresh token"})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		// Set new access token in cookie
+		c.SetCookie("access_token", resp.AccessToken, 3600, "/", "localhost", false, true)
+		c.JSON(http.StatusOK, gin.H{"message": "Token refreshed successfully"})
+	}
+}
+
+// @Summary Retrieve and validate session data
+// @Description Fetches the access token, refresh token, user ID, and verification status from HTTP-only cookies, and validates the session with the users-service. The client must include credentials (e.g., `withCredentials: true` in Axios) to send cookies.
+// @Tags Authentication
+// @Produce json
+// @Success 200 {object} map[string]interface{} "Session data containing accessToken, refreshToken, userId, and isVerified"
+// @Success 200 {example} {"accessToken": "jwt.token.here", "refreshToken": "refresh.token.here", "userId": "123", "isVerified": true}
+// @Failure 401 {object} map[string]string "Unauthorized error if cookies are missing or session is invalid"
+// @Failure 401 {example} {"error": "Invalid session"}
+// @Router /api/session [get]
+func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		accessToken, err := c.Cookie("access_token")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "No session found"})
+			return
+		}
+		refreshToken, err := c.Cookie("refresh_token")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "No session found"})
+			return
+		}
+		userId, err := c.Cookie("user_id")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "No session found"})
+			return
+		}
+		isVerifiedStr, err := c.Cookie("is_verified")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "No session found"})
+			return
+		}
+		isVerified, err := strconv.ParseBool(isVerifiedStr)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Invalid is_verified value"})
+			return
+		}
+
+		// Validate the session with the users-service
+		req := &proto.VerifySessionRequest{
+			UserId:      userId,
+			AccessToken: accessToken,
+		}
+		resp, err := uc.client.VerifySession(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.Unauthenticated:
+					c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid session"})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		if !resp.IsValid {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid session"})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"accessToken":  accessToken,
+			"refreshToken": refreshToken,
+			"userId":       userId,
+			"isVerified":   isVerified,
+		})
+	}
+}
+
 // @Summary Register a new user
-// @Description Registers a new user with the provided details, including profile picture and banner image, and initiates email verification.
+// @Description Registers a new user with the provided details, including profile picture and banner image, and initiates email verification. Sets access_token, refresh_token, and user_id as HTTP-only cookies.
 // @Tags Users
 // @Accept multipart/form-data
 // @Produce json
@@ -58,12 +304,13 @@ func NewUsersClient(usersServiceAddr string, logger model.Logger, config model.C
 // @Param newsletter_subscribed formData string true "Whether the user subscribes to the newsletter (true/false)"
 // @Param profile_picture formData file true "Profile picture image (jpg, png, jpeg, max 5MB)"
 // @Param banner formData file true "Banner image (jpg, png, jpeg, max 5MB)"
-// @Success 200 {object} map[string]string "Returns the user ID and access token"
+// @Success 200 {object} map[string]string "Returns a success message"
+// @Success 200 {example} {"message": "Registration successful"}
 // @Failure 400 {object} model.ErrorResponse "Bad request - missing or invalid fields"
 // @Failure 409 {object} model.ErrorResponse "Conflict - email or username already exists"
 // @Failure 500 {object} model.ErrorResponse "Internal server error - failed to process registration"
 // @Router /api/register [post]
-func (uc *UsersClient) RegisterHandler() gin.HandlerFunc {
+func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {
 			uc.logger.Errorf("Failed to parse multipart form: %v", err)
@@ -182,10 +429,12 @@ func (uc *UsersClient) RegisterHandler() gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{
-			"userId":      resp.UserId,
-			"accessToken": resp.AccessToken,
-		})
+		c.SetCookie("access_token", resp.AccessToken, 3600, "/", "localhost", false, true)
+		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
+		c.SetCookie("user_id", resp.UserId, 3600, "/", "localhost", false, true)
+
+		c.JSON(http.StatusOK, gin.H{"message": "Registration successful"})
+		c.Redirect(http.StatusFound, config.FrontendURL)
 	}
 }
 
@@ -195,19 +444,20 @@ func isValidImage(header *multipart.FileHeader) bool {
 }
 
 // @Summary Login a user
-// @Description Authenticates a user with email and password, returning an access token, refresh token, and verification status.
+// @Description Authenticates a user with email and password. Sets access_token, refresh_token, user_id, and is_verified as HTTP-only cookies.
 // @Tags Users
 // @Security BearerAuth
 // @Accept json
 // @Produce json
 // @Param request body proto.LoginRequest true "User login credentials (email and password)"
-// @Success 200 {object} object{accessToken=string,refreshToken=string,isVerified=bool} "Returns access token, refresh token, and verification status"
+// @Success 200 {object} map[string]string "Returns a success message"
+// @Success 200 {example} {"message": "Login successful"}
 // @Failure 400 {object} model.ErrorResponse "Bad request - invalid input"
 // @Failure 401 {object} model.ErrorResponse "Unauthorized - invalid credentials"
 // @Failure 404 {object} model.ErrorResponse "Not found - user does not exist"
 // @Failure 500 {object} model.ErrorResponse "Internal server error"
 // @Router /api/login [post]
-func (uc *UsersClient) LoginHandler() gin.HandlerFunc {
+func (uc *UsersClient) LoginHandler(config model.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req proto.LoginRequest
 		if err := c.ShouldBindJSON(&req); err != nil {
@@ -236,11 +486,13 @@ func (uc *UsersClient) LoginHandler() gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{
-			"accessToken":  resp.AccessToken,
-			"refreshToken": resp.RefreshToken,
-			"isVerified":   resp.IsVerified,
-		})
+		c.SetCookie("access_token", resp.AccessToken, 3600, "/", "localhost", false, true)
+		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
+		c.SetCookie("is_verified", strconv.FormatBool(resp.IsVerified), 3600, "/", "localhost", false, true)
+		c.SetCookie("user_id", resp.UserId, 3600, "/", "localhost", false, true)
+
+		c.JSON(http.StatusOK, gin.H{"message": "Login successful"})
+		c.Redirect(http.StatusFound, config.FrontendURL)
 	}
 }
 

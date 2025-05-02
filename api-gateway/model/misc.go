@@ -61,6 +61,10 @@ type Config struct {
 	CORSAllowedOrigins []string
 	SupabaseUrl        string
 	SupabaseKey        string
+	GoogleClientID     string
+	GoogleClientSecret string
+	GoogleRedirectURL  string
+	FrontendURL        string
 }
 
 type PredictionRequest struct {

@@ -25,6 +25,9 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 		panic(err)
 	}
 
+	// Setup Google OAuth in for users service client
+	usersClient.SetupGoogleOauth(config)
+
 	// Swagger UI
 	r.GET("/swagger", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
@@ -33,14 +36,23 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	// Public User Routes
 	r.GET("/api/user/token", usersClient.GetUserHandler())
-	r.POST("/api/register", usersClient.RegisterHandler())
-	r.POST("/api/login", usersClient.LoginHandler())
+	r.POST("/api/register", usersClient.RegisterHandler(config))
+	r.POST("/api/login", usersClient.LoginHandler(config))
+
 	r.POST("/api/verify", usersClient.VerifyHandler())
 	r.POST("/api/resend", usersClient.ResendVerificationCodeHandler())
+
 	r.POST("/api/check-availability", usersClient.CheckAvailabilityHandler())
+
 	r.POST("/api/forgot-password/security-question", usersClient.GetSecurityQuestionHandler())
 	r.POST("/api/forgot-password/validate-answer", usersClient.ValidateSecurityAnswerHandler())
 	r.POST("/api/forgot-password/reset", usersClient.ResetPasswordHandler())
+
+	r.GET("/api/google/login", usersClient.GoogleLoginHandler())
+	r.GET("/api/google/callback", usersClient.GoogleCallbackHandler(config))
+
+	r.GET("/api/session", usersClient.GetSessionHandler())
+	r.POST("/api/refresh-token", usersClient.RefreshTokenHandler())
 
 	// Protected Routes
 	protected := r.Group("/api")

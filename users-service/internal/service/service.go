@@ -4,9 +4,13 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v4"
@@ -51,8 +55,161 @@ type EmailMessage struct {
 	Body    string `json:"body"`
 }
 
+func (s *UsersService) GoogleLogin(ctx context.Context, req *proto.GoogleLoginRequest) (*proto.GoogleLoginResponse, error) {
+	// Validate request
+	if req.GoogleId == "" || req.Email == "" {
+		return nil, status.Error(codes.InvalidArgument, "Google ID and email are required")
+	}
+
+	// Check if GoogleAuth entry exists
+	googleAuth, err := s.repo.GetGoogleAuthByGoogleID(ctx, req.GoogleId)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		s.logger.Errorf("Failed to check GoogleAuth: %v", err)
+		return nil, status.Errorf(codes.Internal, "Failed to check GoogleAuth: %v", err)
+	}
+
+	var user *model.User
+	if googleAuth != nil {
+		// GoogleAuth entry exists, use the associated user
+		user = &googleAuth.User
+	} else {
+		// Check if a user with this email already exists
+		user, err = s.repo.GetUserByEmail(ctx, req.Email)
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Errorf("Failed to check user by email: %v", err)
+			return nil, status.Errorf(codes.Internal, "Failed to check user by email: %v", err)
+		}
+
+		// Parse date of birth (if provided)
+		dob := time.Now().AddDate(-20, 0, 0) // Default placeholder
+		if req.DateOfBirth != "" {
+			parsedDob, err := time.Parse("2006-01-02", req.DateOfBirth)
+			if err == nil {
+				dob = parsedDob
+			}
+		}
+
+		// Use provided gender or default
+		gender := req.Gender
+		if gender == "" {
+			gender = "unknown"
+		}
+
+		if user == nil {
+			reg, err := regexp.Compile(`[^a-zA-Z0-9\s]+`)
+
+			if err != nil {
+				s.logger.Errorf("Failed to create user: %v", err)
+				return nil, status.Errorf(codes.Internal, "Failed to create user: %v", err)
+			}
+
+			cleanedName := reg.ReplaceAllString(req.Name, "")
+
+			// Create a new user with Google profile data
+			user = &model.User{
+				Name:                 cleanedName,
+				Email:                req.Email,
+				Username:             s.generateUniqueUsername(ctx, s.repo, req.Email),
+				PasswordHash:         "",
+				Gender:               gender,
+				DateOfBirth:          dob,
+				ProfilePictureURL:    req.ProfilePictureUrl,
+				RegistrationVerified: true,
+				CreatedAt:            time.Now(),
+				UpdatedAt:            time.Now(),
+			}
+			userID, err := s.repo.CreateUser(ctx, user)
+			if err != nil {
+				s.logger.Errorf("Failed to create user: %v", err)
+				return nil, status.Errorf(codes.Internal, "Failed to create user: %v", err)
+			}
+			user.ID = userID
+		}
+
+		// Create GoogleAuth entry to link the user to Google
+		googleAuth = &model.GoogleAuth{
+			GoogleID:  req.GoogleId,
+			UserID:    user.ID,
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+		}
+		if _, err := s.repo.CreateGoogleAuth(ctx, googleAuth); err != nil {
+			s.logger.Errorf("Failed to create GoogleAuth: %v", err)
+			return nil, status.Errorf(codes.Internal, "Failed to create GoogleAuth: %v", err)
+		}
+	}
+
+	// Generate JWT access token
+	accessToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": strconv.Itoa(user.ID),
+		"exp": time.Now().Add(time.Hour * 1).Unix(),
+	})
+	accessTokenString, err := accessToken.SignedString([]byte(s.jwtSecret))
+	if err != nil {
+		s.logger.Errorf("Failed to generate access token: %v", err)
+		return nil, status.Errorf(codes.Internal, "Failed to generate token: %v", err)
+	}
+
+	// Generate refresh token
+	refreshToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": strconv.Itoa(user.ID),
+		"exp": time.Now().Add(time.Hour * 24 * 7).Unix(),
+	})
+	refreshTokenString, err := refreshToken.SignedString([]byte(s.jwtSecret))
+	if err != nil {
+		s.logger.Errorf("Failed to generate refresh token: %v", err)
+		return nil, status.Errorf(codes.Internal, "Failed to generate refresh token: %v", err)
+	}
+
+	return &proto.GoogleLoginResponse{
+		UserId:       strconv.Itoa(user.ID),
+		AccessToken:  accessTokenString,
+		RefreshToken: refreshTokenString,
+	}, nil
+}
+
+// Helper function to generate a unique username
+func (s *UsersService) generateUniqueUsername(ctx context.Context, repo *repository.UserRepository, email string) string {
+	basePrefix := email[:strings.Index(email, "@")]
+	attempt := 0
+
+	for {
+		var username string
+		if attempt == 0 {
+			username = basePrefix + "_" + randString(8)
+		} else {
+			username = basePrefix + "_" + strconv.Itoa(attempt) + "_" + randString(8)
+		}
+
+		// Check if the username exists
+		_, err := repo.GetUserByUsername(ctx, username)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				// Username is unique, return it
+				return username
+			}
+			// Log the error but continue trying (this is a fallback in case of database issues)
+			s.logger.Errorf("Error checking username availability: %v", err)
+		}
+		attempt++
+		if attempt > 100 { // Prevent infinite loop
+			s.logger.Errorf("Failed to generate unique username after 100 attempts for email: %s", email)
+			return basePrefix + "_" + randString(8) + "_fallback" // Fallback with a unique suffix
+		}
+	}
+}
+
+func randString(n int) string {
+	const letters = "abcdefghijklmnopqrstuvwxyz0123456789"
+	b := make([]byte, n)
+	rand.Read(b)
+	for i := range b {
+		b[i] = letters[b[i]%byte(len(letters))]
+	}
+	return string(b)
+}
+
 func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequest) (*proto.RegisterResponse, error) {
-	// Validate request (simplified)
 	if req.Name == "" || req.Email == "" || req.Password == "" {
 		s.logger.Error("Missing required fields in RegisterRequest")
 		return nil, status.Error(codes.InvalidArgument, "Missing required fields")
@@ -148,8 +305,25 @@ func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequ
 		return nil, status.Error(codes.Internal, "Failed to generate access token")
 	}
 
+	refreshToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+
+		"sub": strconv.Itoa(user.ID),
+
+		"exp": time.Now().Add(time.Hour * 24 * 7).Unix(),
+	})
+
+	refreshTokenString, err := refreshToken.SignedString([]byte(s.jwtSecret))
+
+	if err != nil {
+
+		s.logger.Error("Failed to generate refresh token: " + err.Error())
+
+		return nil, status.Error(codes.Internal, "Failed to generate refresh token")
+
+	}
+
 	s.logger.Info("User registered: " + req.Email)
-	return &proto.RegisterResponse{UserId: strconv.Itoa(id), AccessToken: accessTokenString}, nil
+	return &proto.RegisterResponse{UserId: strconv.Itoa(id), AccessToken: accessTokenString, RefreshToken: refreshTokenString}, nil
 }
 
 func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (*proto.LoginResponse, error) {
@@ -194,7 +368,7 @@ func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (
 	}
 
 	s.logger.Info("User logged in: " + req.Email)
-	return &proto.LoginResponse{AccessToken: accessTokenString, RefreshToken: refreshTokenString, IsVerified: user.RegistrationVerified}, nil
+	return &proto.LoginResponse{AccessToken: accessTokenString, RefreshToken: refreshTokenString, IsVerified: user.RegistrationVerified, UserId: strconv.Itoa(user.ID)}, nil
 }
 
 func (s *UsersService) VerifyUser(ctx context.Context, req *proto.VerifyRequest) (*proto.VerifyResponse, error) {
@@ -589,7 +763,76 @@ func (s *UsersService) GetUserByToken(ctx context.Context, req *proto.GetUserByT
 			RegistrationVerified: user.RegistrationVerified,
 			IsBanned:             user.IsBanned,
 			IsPremium:            user.IsPremium,
-			IsPrivate:            user.IsPrivate,
-			IsVerified:           user.IsVerified},
+			IsPrivate:            user.IsPrivate},
 		nil
+}
+
+func (s *UsersService) VerifySession(ctx context.Context, req *proto.VerifySessionRequest) (*proto.VerifySessionResponse, error) {
+	// Validate the access token (e.g., using JWT library)
+	token, err := jwt.Parse(req.AccessToken, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return []byte("your-jwt-secret"), nil // Replace with your secret
+	})
+	if err != nil {
+		return nil, status.Errorf(codes.Unauthenticated, "Invalid token: %v", err)
+	}
+
+	if !token.Valid {
+		return nil, status.Errorf(codes.Unauthenticated, "Invalid token")
+	}
+
+	// Extract user ID from token claims
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok || claims["sub"] != req.UserId {
+		return nil, status.Errorf(codes.Unauthenticated, "Token does not match user ID")
+	}
+
+	id, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		return nil, status.Errorf(codes.NotFound, "Failed to convert user ID to string")
+	}
+
+	if _, err := s.repo.GetUserByID(ctx, id); err != nil {
+		return nil, status.Errorf(codes.NotFound, "User not found")
+	}
+
+	return &proto.VerifySessionResponse{IsValid: true}, nil
+}
+
+func (s *UsersService) RefreshToken(ctx context.Context, req *proto.RefreshTokenRequest) (*proto.RefreshTokenResponse, error) {
+	refreshToken := req.RefreshToken
+	if refreshToken == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "refresh token is required")
+	}
+
+	refreshTokenRecord, err := s.repo.GetRefreshToken(ctx, refreshToken)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired refresh token")
+		}
+		return nil, status.Errorf(codes.Internal, "database error: %v", err)
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": refreshTokenRecord.UserID,
+		"exp": time.Now().Add(time.Hour).Unix(),
+	})
+	accessToken, err := token.SignedString(s.jwtSecret)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to generate access token: %v", err)
+	}
+
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to generate refresh token: %v", err)
+	}
+	newRefreshToken := base64.URLEncoding.EncodeToString(b)
+
+	if err := s.repo.UpdateRefreshToken(ctx, refreshToken, newRefreshToken, time.Now().Add(24*7*time.Hour)); err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to update refresh token: %v", err)
+	}
+
+	return &proto.RefreshTokenResponse{AccessToken: accessToken}, nil
 }

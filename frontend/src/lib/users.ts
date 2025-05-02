@@ -1,129 +1,161 @@
-import api from "./api"; // Import the centralized Axios instance
+import { AxiosError } from "axios";
+import api from "./api";
 import type { GetUserByTokenResponse } from "src/models/models";
 
-// Set user ID in localStorage
-export function setUserId(userId: string): void {
-    localStorage.setItem("userId", userId);
+export interface SessionData {
+    accessToken: string;
+    refreshToken: string;
+    userId: string;
+    isVerified: boolean;
 }
 
-// Get user ID from localStorage
-export function getUserId(): string | null {
-    return localStorage.getItem("userId");
+export async function getSessionData(): Promise<SessionData | null> {
+    try {
+        const response = await api.get("/session", {
+            withCredentials: true,
+        });
+        console.log("Response data:", response.data); // Debug log
+        const { accessToken, refreshToken, userId, isVerified } = response.data;
+        if (
+            accessToken &&
+            refreshToken &&
+            userId &&
+            typeof isVerified === "boolean"
+        ) {
+            let sessionData: SessionData = {
+                accessToken,
+                refreshToken,
+                userId,
+                isVerified,
+            };
+            return sessionData;
+        }
+        return null;
+    } catch (error) {
+        if (error instanceof AxiosError) {
+            console.error(
+                "Failed to fetch session - Error:",
+                error.response?.data || error.message
+            );
+            return null;
+        }
+    }
+    return null;
 }
 
-// Clear user ID from localStorage
-export function clearUserId(): void {
-    localStorage.removeItem("userId");
-}
-
-// Get JWT token from localStorage
-export function getToken(): string | null {
-    return localStorage.getItem("jwtToken");
-}
-
-// Set JWT token in localStorage
-export function setToken(token: string): void {
-    localStorage.setItem("jwtToken", token);
-}
-
-// Clear JWT token and user ID from localStorage
-export function clearToken(): void {
-    localStorage.removeItem("jwtToken");
-    localStorage.removeItem("userId");
-}
-
-// Check if user is logged in by verifying the token
-export async function isLoggedIn(): Promise<boolean> {
-    const token = getToken();
-    if (!token) {
+// Refresh the session using the refresh token
+async function refreshSession(): Promise<boolean> {
+    try {
+        const response = await api.post(
+            "/refresh-token",
+            {},
+            { withCredentials: true }
+        );
+        if (response.status === 200) {
+            return true; // Successfully refreshed
+        }
+        return false;
+    } catch (error) {
+        console.error("Failed to refresh session:", error);
         return false;
     }
+}
+
+// Check if user is logged in by verifying the token, with refresh logic
+export async function isLoggedIn(): Promise<boolean> {
+    let session = await getSessionData();
+    if (!session) {
+        return false;
+    }
+    let { accessToken } = session;
 
     try {
         const response = await api.post(
             "/verify-token",
-            { token },
-            { headers: { Authorization: `Bearer ${token}` } }
+            { token: accessToken },
+            { headers: { Authorization: `Bearer ${accessToken}` } }
         );
         return response.status === 200;
-    } catch (error) {
+    } catch (error: any) {
+        if (error.response?.status === 401) {
+            // Token might be expired; attempt to refresh
+            const refreshed = await refreshSession();
+            if (refreshed) {
+                // Fetch updated session data after refresh
+                session = await getSessionData();
+                if (!session) {
+                    return false;
+                }
+                accessToken = session.accessToken;
+                // Retry the verification with the new token
+                const retryResponse = await api.post(
+                    "/verify-token",
+                    { token: accessToken },
+                    { headers: { Authorization: `Bearer ${accessToken}` } }
+                );
+                return retryResponse.status === 200;
+            }
+        }
         console.error("Token verification failed:", error);
-        clearToken();
         return false;
     }
 }
 
-// Check if user's email is verified
 export async function isEmailVerified(): Promise<boolean> {
-    const userId = getUserId();
-    const token = getToken();
-    if (!userId || !token) {
+    const session = await getSessionData();
+    if (!session) {
         return false;
     }
-
-    try {
-        const response = await api.post(
-            "/check-verification",
-            { userId },
-            { headers: { Authorization: `Bearer ${token}` } }
-        );
-        return response.data.isVerified;
-    } catch (error) {
-        console.error("Verification check failed:", error);
-        return false;
-    }
+    return session.isVerified;
 }
 
-// Register a new user
-export async function registerUser(
-    formData: FormData
-): Promise<{ userId: string; accessToken: string }> {
+export async function registerUser(formData: FormData): Promise<void> {
     try {
         const response = await api.post("/register", formData, {
             headers: {
                 "Content-Type": "multipart/form-data",
             },
+            withCredentials: true,
         });
-        
-        const { userId, accessToken } = response.data;
-        if (!accessToken) {
-            throw new Error("No token returned from server");
+
+        if (response.status !== 200) {
+            throw new Error("Registration failed");
         }
-        return { userId, accessToken };
     } catch (error: any) {
         throw new Error(error.response?.data?.error || "Registration failed");
     }
 }
 
-// Login a user
 export async function loginUser(
     email: string,
     password: string
-): Promise<{ userId: string; token: string }> {
+): Promise<void> {
     try {
-        const response = await api.post("/login", { email, password });
+        const response = await api.post(
+            "/login",
+            { email, password },
+            { withCredentials: true }
+        );
 
-        const { userId, accessToken } = response.data;
-        if (!accessToken) {
-            throw new Error("No token returned from server");
+        if (response.status !== 200) {
+            throw new Error("Login failed");
         }
-        return { userId, token: accessToken };
     } catch (error: any) {
         throw new Error(error.response?.data?.error || "Login failed");
     }
 }
 
-// Fetch user data by token
 export async function getUserByToken(): Promise<GetUserByTokenResponse> {
-    const token = getToken();
-    if (!token) {
+    let session = await getSessionData();
+    if (!session) {
         throw new Error("No token found. Please log in.");
     }
+    let { accessToken } = session;
 
     try {
         const response = await api.get("/user/token", {
             headers: {
-                Authorization: `Bearer ${token}`,
+                Authorization: `Bearer ${accessToken}`,
             },
         });
 
@@ -131,7 +163,6 @@ export async function getUserByToken(): Promise<GetUserByTokenResponse> {
             throw new Error("Failed to fetch user data");
         }
 
-        // Deconstruct the response data to match GetUserByTokenResponse
         const {
             userId,
             name,
@@ -143,29 +174,75 @@ export async function getUserByToken(): Promise<GetUserByTokenResponse> {
             registrationVerified,
         } = response.data;
 
-        // Construct the response object with default values for fields not in the API response
-        const userData: GetUserByTokenResponse = {
-            userId: parseInt(userId, 10), // Convert userId to number
+        return {
+            userId: parseInt(userId, 10),
             name,
             username,
             email,
             profilePictureUrl,
             bannerUrl,
-            bio: bio || "", // Ensure bio is a string, default to empty if undefined
-            isBanned: false, // Not provided by API, default to false
-            isPremium: false, // Not provided by API, default to false
-            isPrivate: false, // Not provided by API, default to false
-            isVerified: registrationVerified, // Map registrationVerified to isVerified
-            registrationVerified, // Keep as is
+            bio: bio || "",
+            isBanned: false,
+            isPremium: false,
+            isPrivate: false,
+            isVerified: registrationVerified,
+            registrationVerified,
         };
-
-        return userData;
     } catch (error: any) {
-        // Handle specific error cases
         if (error.response?.status === 401) {
-            clearToken();
-            throw new Error("Unauthorized: Invalid or expired token. Please log in again.");
+            // Token might be expired; attempt to refresh
+            const refreshed = await refreshSession();
+            if (refreshed) {
+                session = await getSessionData();
+                if (!session) {
+                    throw new Error(
+                        "No token found after refresh. Please log in."
+                    );
+                }
+                accessToken = session.accessToken;
+                // Retry the request with the new token
+                const retryResponse = await api.get("/user/token", {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                });
+
+                if (retryResponse.status !== 200) {
+                    throw new Error("Failed to fetch user data after refresh");
+                }
+
+                const {
+                    userId,
+                    name,
+                    username,
+                    email,
+                    profilePictureUrl,
+                    bannerUrl,
+                    bio,
+                    registrationVerified,
+                } = retryResponse.data;
+
+                return {
+                    userId: parseInt(userId, 10),
+                    name,
+                    username,
+                    email,
+                    profilePictureUrl,
+                    bannerUrl,
+                    bio: bio || "",
+                    isBanned: false,
+                    isPremium: false,
+                    isPrivate: false,
+                    isVerified: registrationVerified,
+                    registrationVerified,
+                };
+            }
+            throw new Error(
+                "Unauthorized: Invalid or expired token. Please log in again."
+            );
         }
-        throw new Error(error.response?.data?.error || "Failed to fetch user data");
+        throw new Error(
+            error.response?.data?.error || "Failed to fetch user data"
+        );
     }
 }

@@ -8,4 +8,8 @@ set CORS_ALLOWED_ORIGINS=*
 set USERS_SERVICE_ADDR=localhost:5001
 set SUPABASE_URL=https://hrcnljnosfpvcljzzvjv.supabase.co/storage/v1
 set SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhyY25sam5vc2ZwdmNsanp6dmp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU4MTk3MDEsImV4cCI6MjA2MTM5NTcwMX0.r5CFPuXPyitNCpFYtXoBNdcXBPAefcE07EugHpQuDnU
+set GOOGLE_CLIENT_ID=***REMOVED***
+set GOOGLE_CLIENT_SECRET=[REDACTED_CLIENT_SECRET]
+set GOOGLE_REDIRECT_URL=http://localhost:8080/api/google/callback
+set FRONTEND_URL=http://localhost:5173
 go run ./cmd

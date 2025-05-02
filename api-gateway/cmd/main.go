@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 	_ "github.com/torpadeka/ay-com/api-gateway/docs" // Import generated Swagger docs
@@ -11,31 +13,9 @@ import (
 
 // @title AY.com API Gateway
 // @version 1.0
-// @description This is the API Gateway for AY.com, proxying requests to microservices like spaym-detection.
+// @description This is the API Gateway for AY.com, proxying requests to microservices.
 // @host localhost:8080
 // @BasePath /
-
-// @Summary Register a new user
-// @Description Register a new user with the provided details
-// @Tags Users
-// @Accept json
-// @Produce json
-// @Param user body proto.RegisterRequest true "User registration details"
-// @Success 200 {object} map[string]string "userId and verificationCode"
-// @Failure 400 {object} map[string]string "Bad request"
-// @Failure 500 {object} map[string]string "Internal server error"
-// @Router /api/register [post]
-
-// @Summary Login a user
-// @Description Login a user with email and password
-// @Tags Users
-// @Accept json
-// @Produce json
-// @Param credentials body proto.LoginRequest true "User login credentials"
-// @Success 200 {object} map[string]string "accessToken and refreshToken"
-// @Failure 400 {object} map[string]string "Bad request"
-// @Failure 401 {object} map[string]string "Unauthorized"
-// @Router /api/login [post]
 
 func main() {
 	// Initialize logger
@@ -49,6 +29,10 @@ func main() {
 		CORSAllowedOrigins: util.GetCORSAllowedOrigins(),
 		SupabaseUrl:        util.GetEnv("SUPABASE_URL", ""),
 		SupabaseKey:        util.GetEnv("SUPABASE_KEY", ""),
+		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		GoogleRedirectURL:  os.Getenv("GOOGLE_REDIRECT_URL"),
+		FrontendURL:        os.Getenv("FRONTEND_URL"),
 	}
 
 	logger.Infof("Starting API Gateway...")

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { navigate } from "svelte5-router";
-    import { registerUser, setToken, setUserId } from "../lib/users";
+    import { registerUser } from "../lib/users";
     import FormInput from "../components/FormInput.svelte";
     import FileUpload from "../components/FileUpload.svelte";
     import Button from "../components/Button.svelte";
@@ -62,9 +62,7 @@
         data.append("banner", formData.banner);
 
         try {
-            const { userId, accessToken } = await registerUser(data);
-            setToken(accessToken);
-            setUserId(userId);
+            await registerUser(data);
             successMessage =
                 "Registration successful! Redirecting to email verification...";
             setTimeout(

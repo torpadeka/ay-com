@@ -12,6 +12,7 @@ func CORSMiddleware(allowedOrigins []string) gin.HandlerFunc {
 		for _, allowed := range allowedOrigins {
 			if allowed == origin || allowed == "*" {
 				c.Header("Access-Control-Allow-Origin", origin)
+				c.Header("Access-Control-Allow-Credentials", "true")
 				c.Header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 				c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 				break

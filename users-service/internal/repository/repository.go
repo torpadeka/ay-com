@@ -87,3 +87,45 @@ func (r *UserRepository) GetUserByUsername(ctx context.Context, username string)
 	}
 	return &user, nil
 }
+
+func (r *UserRepository) GetGoogleAuthByGoogleID(ctx context.Context, googleID string) (*model.GoogleAuth, error) {
+	var googleAuth model.GoogleAuth
+	if err := r.db.WithContext(ctx).
+		Preload("User"). // Preload the associated User
+		Where("google_id = ?", googleID).
+		First(&googleAuth).Error; err != nil {
+		return nil, err
+	}
+	return &googleAuth, nil
+}
+
+func (r *UserRepository) CreateGoogleAuth(ctx context.Context, googleAuth *model.GoogleAuth) (int, error) {
+	if err := r.db.WithContext(ctx).Create(googleAuth).Error; err != nil {
+		return 0, err
+	}
+	return googleAuth.ID, nil
+}
+
+func (r *UserRepository) GetRefreshToken(ctx context.Context, token string) (*model.RefreshToken, error) {
+	var refreshToken model.RefreshToken
+	if err := r.db.WithContext(ctx).
+		Where("token = ? AND expiry > ?", token, time.Now()).
+		First(&refreshToken).Error; err != nil {
+		return nil, err
+	}
+	return &refreshToken, nil
+}
+
+func (r *UserRepository) CreateRefreshToken(ctx context.Context, refreshToken *model.RefreshToken) error {
+	return r.db.WithContext(ctx).Create(refreshToken).Error
+}
+
+func (r *UserRepository) UpdateRefreshToken(ctx context.Context, token string, newToken string, expiry time.Time) error {
+	return r.db.WithContext(ctx).
+		Model(&model.RefreshToken{}).
+		Where("token = ?", token).
+		Updates(map[string]interface{}{
+			"token":  newToken,
+			"expiry": expiry,
+		}).Error
+}

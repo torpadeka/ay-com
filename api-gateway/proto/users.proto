@@ -12,6 +12,25 @@ service UsersService {
     rpc GetSecurityQuestion(GetSecurityQuestionRequest) returns (GetSecurityQuestionResponse);
     rpc ValidateSecurityAnswer(ValidateSecurityAnswerRequest) returns (ValidateSecurityAnswerResponse);
     rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+    rpc GoogleLogin(GoogleLoginRequest) returns (GoogleLoginResponse) {}
+    rpc VerifySession(VerifySessionRequest) returns (VerifySessionResponse);
+    rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+}
+
+message GoogleLoginRequest {
+    string google_id = 1;
+    string email = 2;
+    string name = 3;
+    string profile_picture_url = 4;
+    string gender = 5;
+    string date_of_birth = 6;
+    string access_token = 7;
+}
+
+message GoogleLoginResponse {
+    string user_id = 1;
+    string access_token = 2;
+    string refresh_token = 3;
 }
 
 message RegisterRequest {
@@ -20,17 +39,18 @@ message RegisterRequest {
     string email = 3;
     string password = 4;
     string gender = 5;
-    string dateOfBirth = 6;
-    string securityQuestion = 7;
-    string securityAnswer = 8;
-    bool newsletterSubscribed = 9;
+    string date_of_birth = 6;
+    string security_question = 7;
+    string security_answer = 8;
+    bool newsletter_subscribed = 9;
     string profile_picture_url = 10;
     string banner_url = 11;
 }
 
 message RegisterResponse {
-    string userId = 1;
-    string accessToken = 2;
+    string user_id = 1;
+    string access_token = 2;
+    string refresh_token = 3;
 }
 
 message LoginRequest {
@@ -39,9 +59,10 @@ message LoginRequest {
 }
 
 message LoginResponse {
-    string accessToken = 1;
-    string refreshToken = 2;
-    bool isVerified = 3;
+    string access_token = 1;
+    string refresh_token = 2;
+    bool is_verified = 3;
+    string user_id = 4;
 }
 
 message GetUserByTokenRequest {
@@ -49,23 +70,23 @@ message GetUserByTokenRequest {
 }
 
 message GetUserResponse {
-    string userId = 1;
+    string user_id = 1;
     string name = 2;
     string username = 3;
     string email = 4;
-    string profilePictureUrl = 5;
-    string bannerUrl = 6;
+    string profile_picture_url = 5;
+    string banner_url = 6;
     string bio = 7;
-    bool isBanned = 8;
-    bool isPremium = 9;
-    bool isPrivate = 10;
-    bool isVerified = 11;
-    bool registrationVerified = 12;
+    bool is_banned = 8;
+    bool is_premium = 9;
+    bool is_private = 10;
+    bool is_verified = 11;
+    bool registration_verified = 12;
 }
 
 message VerifyRequest {
-    string userId = 1;
-    string verificationCode = 2;
+    string user_id = 1;
+    string verification_code = 2;
 }
 
 message VerifyResponse {
@@ -74,13 +95,13 @@ message VerifyResponse {
 }
 
 message ResendRequest {
-    string userId = 1;
+    string user_id = 1;
 }
 
 message ResendResponse {
     bool success = 1;
     string message = 2;
-    string verificationCode = 3;
+    string verification_code = 3;
 }
 
 message CheckAvailabilityRequest {
@@ -121,4 +142,21 @@ message ResetPasswordRequest {
 message ResetPasswordResponse {
     bool success = 1;
     string message = 2;
+}
+
+message VerifySessionRequest {
+    string user_id = 1;
+    string access_token = 2;
+}
+
+message VerifySessionResponse {
+    bool is_valid = 1;
+}
+
+message RefreshTokenRequest {
+    string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+    string access_token = 1;
 }

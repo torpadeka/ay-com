@@ -1,86 +1,73 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
-    import { Router, Route, navigate } from 'svelte5-router';
-    import { getUserByToken, setToken, clearToken } from './lib/users';
-    import type { GetUserByTokenResponse } from './models/models';
-    import LoginPage from './pages/LoginPage.svelte';
-    import RegisterPage from './pages/RegisterPage.svelte';
-    import VerifyRegistrationPage from './pages/VerifyRegistrationPage.svelte';
-    import HomePage from './pages/HomePage.svelte';
-    import ForgottenAccountPage from './pages/ForgottenAccountPage.svelte';
+    import LoginPage from "./pages/LoginPage.svelte";
+    import RegisterPage from "./pages/RegisterPage.svelte";
+    import VerifyRegistrationPage from "./pages/VerifyRegistrationPage.svelte";
+    import ForgottenAccountPage from "./pages/ForgottenAccountPage.svelte";
+    import MainPage from "./pages/MainPage.svelte";
 
-    // State variables
-    let accessToken: string | null = localStorage.getItem('jwtToken') || null;
-    let userData: GetUserByTokenResponse | null = null;
-    let errorMessage: string = '';
-    
-    onMount(async () => {
-        if (accessToken) {
-            await fetchUserData();
-        } else {
-            navigate('/login', { replace: true });
-        }
+    import { onMount } from "svelte";
+    import { Router, Route, navigate } from "svelte5-router";
+    import LandingPage from "./pages/LandingPage.svelte";
+    import { checkSession, session } from "./lib/stores";
+    import type { SessionData } from "./lib/users";
+
+    let isLoading = true;
+    let sessionValue: SessionData | null = null;
+
+    // Subscribe to session updates
+    session.subscribe((value) => {
+        sessionValue = value;
     });
 
-    async function fetchUserData() {
-        try {
-            userData = await getUserByToken();
-            if (userData?.registrationVerified) {
-                navigate('/dashboard', { replace: true });
-            } else {
-                navigate('/verify', { replace: true });
+    onMount(async () => {
+        await checkSession();
+        isLoading = false;
+
+        // Get the current route using window.location.pathname
+        const currentPath = window.location.pathname;
+
+        // Allowed guest routes
+        const guestRoutes = ["/login", "/register", "/landing"];
+
+        // Check session and current route
+        if (!sessionValue?.accessToken) {
+            // If unauthorized, allow guest routes or redirect to /landing
+            if (!guestRoutes.includes(currentPath)) {
+                navigate("/landing");
             }
-        } catch (error: unknown) {
-            errorMessage = error instanceof Error ? error.message : 'An error occurred';
-            clearToken();
-            accessToken = null;
-            navigate('/login', { replace: true });
+        } else if (!sessionValue.isVerified) {
+            // If authenticated but not verified, redirect to /verify
+            navigate("/verify");
         }
-    }
+        // If authenticated and verified, respect the current URL (no redirect)
+    });
 
-    // Callback for auth success (used by LoginPage and RegisterPage)
-    function handleAuthSuccess(token: string) {
-        accessToken = token;
-        setToken(accessToken);
-        fetchUserData();
-    }
-
-    // Callback for logout (used by HomePage)
-    function handleLogout() {
-        clearToken();
-        accessToken = null;
-        userData = null;
-        navigate('/login', { replace: true });
-    }
-
-    // Callback for verification success (used by VerifyRegistrationPage)
-    function handleVerifySuccess() {
-        fetchUserData();
+    // Reactive redirect for root path (/)
+    $: if (!isLoading) {
+        const path = window.location.pathname;
+        if (path === "/") {
+            if (sessionValue?.accessToken) {
+                navigate("/main"); // Redirect authenticated users to /main
+            } else {
+                navigate("/landing"); // Redirect guests to /landing
+            }
+        }
     }
 </script>
 
 <main>
-    {#if errorMessage}
-        <div class="error">{errorMessage}</div>
-    {/if}
-
     <Router>
-        <Route path="/login" component={LoginPage} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} />
-        <Route path="/register" component={RegisterPage} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} />
-        <Route path="/verify" component={VerifyRegistrationPage} userId={userData?.userId} onVerifySuccess={handleVerifySuccess} onNavigate={navigate} />
-        <Route path="/dashboard" component={HomePage} userData={userData} onLogout={handleLogout} onNavigate={navigate} />
-        <Route path="/forgot-password" component={ForgottenAccountPage} onNavigate={navigate} />
+        <Route path="/login" component={LoginPage} />
+        <Route path="/register" component={RegisterPage} />
+        <Route path="/verify" component={VerifyRegistrationPage} />
+        <Route path="/main" component={MainPage} />
+        <Route path="/landing" component={LandingPage} />
+        <Route path="/forgot-password" component={ForgottenAccountPage} />
         <Route path="/" redirect="/login" />
     </Router>
 </main>
 
 <style lang="scss">
-    .error {
-        color: red;
-        margin-bottom: 1rem;
-        text-align: center;
-    }
-
     main {
         max-width: 800px;
         margin: 0 auto;
