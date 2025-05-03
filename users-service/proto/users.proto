@@ -82,6 +82,7 @@ message GetUserResponse {
     bool is_private = 10;
     bool is_verified = 11;
     bool registration_verified = 12;
+    bool deactivated = 13;
 }
 
 message VerifyRequest {

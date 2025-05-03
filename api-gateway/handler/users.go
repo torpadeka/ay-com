@@ -228,22 +228,27 @@ func (uc *UsersClient) RefreshTokenHandler() gin.HandlerFunc {
 // @Router /api/session [get]
 func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
+
 		accessToken, err := c.Cookie("access_token")
+		uc.logger.Debug(accessToken)
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "No session found"})
 			return
 		}
 		refreshToken, err := c.Cookie("refresh_token")
+		uc.logger.Debug(refreshToken)
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "No session found"})
 			return
 		}
 		userId, err := c.Cookie("user_id")
+		uc.logger.Debug(userId)
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "No session found"})
 			return
 		}
 		isVerifiedStr, err := c.Cookie("is_verified")
+		uc.logger.Debug(isVerifiedStr)
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "No session found"})
 			return
@@ -260,6 +265,8 @@ func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 			AccessToken: accessToken,
 		}
 		resp, err := uc.client.VerifySession(context.Background(), req)
+
+		uc.logger.Debug(resp.String())
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
 				switch st.Code() {
@@ -812,6 +819,7 @@ func (uc *UsersClient) GetUserHandler() gin.HandlerFunc {
 			"isPrivate":            resp.IsPrivate,
 			"isVerified":           resp.IsVerified,
 			"registrationVerified": resp.RegistrationVerified,
+			"deactivated":          resp.Deactivated,
 		})
 	}
 }

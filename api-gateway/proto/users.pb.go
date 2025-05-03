@@ -535,6 +535,7 @@ type GetUserResponse struct {
 	IsPrivate            bool                   `protobuf:"varint,10,opt,name=is_private,json=isPrivate,proto3" json:"is_private,omitempty"`
 	IsVerified           bool                   `protobuf:"varint,11,opt,name=is_verified,json=isVerified,proto3" json:"is_verified,omitempty"`
 	RegistrationVerified bool                   `protobuf:"varint,12,opt,name=registration_verified,json=registrationVerified,proto3" json:"registration_verified,omitempty"`
+	Deactivated          bool                   `protobuf:"varint,13,opt,name=deactivated,proto3" json:"deactivated,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -649,6 +650,13 @@ func (x *GetUserResponse) GetIsVerified() bool {
 func (x *GetUserResponse) GetRegistrationVerified() bool {
 	if x != nil {
 		return x.RegistrationVerified
+	}
+	return false
+}
+
+func (x *GetUserResponse) GetDeactivated() bool {
+	if x != nil {
+		return x.Deactivated
 	}
 	return false
 }
@@ -1506,7 +1514,7 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"isVerified\x12\x17\n" +
 	"\auser_id\x18\x04 \x01(\tR\x06userId\"-\n" +
 	"\x15GetUserByTokenRequest\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"\x82\x03\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"\xa4\x03\n" +
 	"\x0fGetUserResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1524,7 +1532,8 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	" \x01(\bR\tisPrivate\x12\x1f\n" +
 	"\vis_verified\x18\v \x01(\bR\n" +
 	"isVerified\x123\n" +
-	"\x15registration_verified\x18\f \x01(\bR\x14registrationVerified\"U\n" +
+	"\x15registration_verified\x18\f \x01(\bR\x14registrationVerified\x12 \n" +
+	"\vdeactivated\x18\r \x01(\bR\vdeactivated\"U\n" +
 	"\rVerifyRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12+\n" +
 	"\x11verification_code\x18\x02 \x01(\tR\x10verificationCode\"D\n" +

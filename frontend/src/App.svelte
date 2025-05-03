@@ -1,4 +1,5 @@
 <script lang="ts">
+    import "./styles/global.scss";
     import { onMount } from "svelte";
     import { Router, Route, navigate } from "svelte5-router";
     import {
@@ -30,6 +31,8 @@
         document.documentElement.classList.remove("theme-light", "theme-dark");
         document.documentElement.classList.add(`theme-${value}`);
     });
+
+    // need to add check for if the user is authorized for non-guest pages
 
     onMount(async () => {
         await checkSession();

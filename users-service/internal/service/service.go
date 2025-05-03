@@ -763,17 +763,19 @@ func (s *UsersService) GetUserByToken(ctx context.Context, req *proto.GetUserByT
 			RegistrationVerified: user.RegistrationVerified,
 			IsBanned:             user.IsBanned,
 			IsPremium:            user.IsPremium,
-			IsPrivate:            user.IsPrivate},
+			IsPrivate:            user.IsPrivate,
+			Deactivated:          user.Deactivated},
 		nil
 }
 
 func (s *UsersService) VerifySession(ctx context.Context, req *proto.VerifySessionRequest) (*proto.VerifySessionResponse, error) {
-	// Validate the access token (e.g., using JWT library)
+	s.logger.Debug("Verifying Session...")
+	// Validate the access token
 	token, err := jwt.Parse(req.AccessToken, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
-		return []byte("your-jwt-secret"), nil // Replace with your secret
+		return []byte(s.jwtSecret), nil
 	})
 	if err != nil {
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid token: %v", err)
@@ -797,6 +799,8 @@ func (s *UsersService) VerifySession(ctx context.Context, req *proto.VerifySessi
 	if _, err := s.repo.GetUserByID(ctx, id); err != nil {
 		return nil, status.Errorf(codes.NotFound, "User not found")
 	}
+
+	s.logger.Debug("Verified!")
 
 	return &proto.VerifySessionResponse{IsValid: true}, nil
 }
