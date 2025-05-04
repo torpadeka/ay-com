@@ -1,21 +1,19 @@
 <script lang="ts">
+    import { onDestroy } from "svelte";
     import light_logo from "../assets/ay-light.png";
     import dark_logo from "../assets/ay-dark.png";
     import { navigate } from "svelte5-router";
-    import { registerUser } from "../lib/users";
+    import { checkRegistrationAvailability, registerUser } from "../lib/users";
     import { theme, toggleTheme } from "../lib/stores";
-    import { ArrowBigLeft, SunMoon } from "lucide-svelte";
+    import { ArrowBigLeft, SunMoon, X } from "lucide-svelte";
 
-    let profilePicturePreview = $state("");
-    let bannerPicturePreview = $state("");
-    let errorMessage = $state("");
-    let loading = $state(false);
-
-    let formData = {
+    // State for form data
+    let formData = $state({
         name: "",
         username: "",
         email: "",
         password: "",
+        confirmPassword: "",
         gender: "",
         dateOfBirth: "",
         securityQuestion: "",
@@ -23,7 +21,180 @@
         profilePicture: null as File | null,
         banner: null as File | null,
         newsletterSubscribed: false,
-    };
+    });
+
+    let profilePicturePreview = $state("");
+    let bannerPicturePreview = $state("");
+    let errorMessage = $state("");
+    let loading = $state(false);
+
+    // State for validation errors
+    let errors = $state({
+        name: "",
+        username: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+        gender: "",
+        dateOfBirth: "",
+        securityQuestion: "",
+        securityAnswer: "",
+        profilePicture: "",
+        banner: "",
+    });
+
+    // State for availability check
+    let availabilityCheck = $state({
+        emailAvailable: null as boolean | null,
+        usernameAvailable: null as boolean | null,
+    });
+
+    // Validation Functions
+    function validateName(name: string): string {
+        if (name.length <= 4) {
+            return "Name must be more than 4 characters";
+        }
+        if (!/^[a-zA-Z\s]+$/.test(name)) {
+            return "Name must not contain symbols or numbers";
+        }
+        return "";
+    }
+
+    function validateEmail(email: string): string {
+        const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.com$/;
+        if (!emailPattern.test(email)) {
+            return "Email must be in the format name@domain.com";
+        }
+        if (availabilityCheck.emailAvailable === false && email !== "") {
+            return "Email is already in use";
+        }
+        return "";
+    }
+
+    function validatePassword(password: string): string {
+        const minLength = password.length >= 8;
+        const hasUppercase = /[A-Z]/.test(password);
+        const hasLowercase = /[a-z]/.test(password);
+        const hasNumber = /[0-9]/.test(password);
+        const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+
+        if (!minLength) {
+            return "Password must be at least 8 characters long";
+        }
+        if (!hasUppercase) {
+            return "Password must contain at least one uppercase letter";
+        }
+        if (!hasLowercase) {
+            return "Password must contain at least one lowercase letter";
+        }
+        if (!hasNumber) {
+            return "Password must contain at least one number";
+        }
+        if (!hasSpecialChar) {
+            return "Password must contain at least one special character";
+        }
+        return "";
+    }
+
+    function validateConfirmPassword(
+        password: string,
+        confirmPassword: string
+    ): string {
+        if (password !== confirmPassword) {
+            return "Passwords do not match";
+        }
+        return "";
+    }
+
+    function validateGender(gender: string): string {
+        if (gender !== "male" && gender !== "female") {
+            return "Gender must be male or female";
+        }
+        return "";
+    }
+
+    function validateAge(dateOfBirth: string): string {
+        if (!dateOfBirth) {
+            return "Date of birth is ";
+        }
+        const dob = new Date(dateOfBirth);
+        const today = new Date();
+        const age = today.getFullYear() - dob.getFullYear();
+        const monthDiff = today.getMonth() - dob.getMonth();
+        const dayDiff = today.getDate() - dob.getDate();
+
+        // Adjust age if birthday hasn't occurred this year
+        let adjustedAge = age;
+        if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) {
+            adjustedAge--;
+        }
+
+        if (adjustedAge < 13) {
+            return "You must be at least 13 years old";
+        }
+        return "";
+    }
+
+    // Validate all fields
+    function validateForm() {
+        if (formData.name !== "") errors.name = validateName(formData.name);
+        if (formData.username !== "")
+            errors.username =
+                availabilityCheck.usernameAvailable === false &&
+                formData.username !== ""
+                    ? "Username is already taken"
+                    : "";
+        if (formData.email !== "") errors.email = validateEmail(formData.email);
+        if (formData.password !== "")
+            errors.password = validatePassword(formData.password);
+        if (formData.confirmPassword !== "")
+            errors.confirmPassword = validateConfirmPassword(
+                formData.password,
+                formData.confirmPassword
+            );
+        if (formData.gender !== "")
+            errors.gender = validateGender(formData.gender);
+        if (formData.dateOfBirth !== "")
+            errors.dateOfBirth = validateAge(formData.dateOfBirth);
+        if (formData.securityAnswer)
+            errors.securityAnswer = formData.securityAnswer
+                ? ""
+                : "Security answer is ";
+        errors.profilePicture = formData.profilePicture
+            ? ""
+            : "Profile picture is ";
+        errors.banner = formData.banner ? "" : "Banner picture is ";
+    }
+
+    // Debounced function to check availability
+    let availabilityTimeout: NodeJS.Timeout;
+    async function checkAvailability() {
+        clearTimeout(availabilityTimeout);
+        availabilityTimeout = setTimeout(async () => {
+            const result = await checkRegistrationAvailability(
+                formData.email,
+                formData.username
+            );
+            if (result) {
+                availabilityCheck.emailAvailable = result.emailAvailable;
+                availabilityCheck.usernameAvailable = result.usernameAvailable;
+                validateForm(); // Re-validate after availability check
+            }
+        }, 1000);
+    }
+
+    // Watch for changes in form fields
+    $effect(() => {
+        if (formData.email || formData.username) {
+            checkAvailability();
+        }
+        validateForm();
+    });
+
+    // Cleanup on component unmount
+    onDestroy(() => {
+        clearTimeout(availabilityTimeout);
+    });
 
     async function handleSubmit(e: SubmitEvent) {
         e.preventDefault();
@@ -31,19 +202,12 @@
         loading = true;
         errorMessage = "";
 
-        if (
-            !formData.name ||
-            !formData.username ||
-            !formData.email ||
-            !formData.password ||
-            !formData.gender ||
-            !formData.dateOfBirth ||
-            !formData.securityQuestion ||
-            !formData.securityAnswer ||
-            !formData.profilePicture ||
-            !formData.banner
-        ) {
-            errorMessage = "All fields are required";
+        validateForm();
+
+        // Check if any validation errors exist
+        const hasErrors = Object.values(errors).some((error) => error !== "");
+        if (hasErrors) {
+            errorMessage = "Please fix the errors before registering";
             loading = false;
             return;
         }
@@ -61,8 +225,8 @@
             "newsletter_subscribed",
             formData.newsletterSubscribed.toString()
         );
-        data.append("profile_picture", formData.profilePicture);
-        data.append("banner", formData.banner);
+        data.append("profile_picture", formData.profilePicture!);
+        data.append("banner", formData.banner!);
 
         try {
             await registerUser(data);
@@ -110,21 +274,34 @@
                             src={profilePicturePreview}
                             alt=""
                         />
-                        <input
-                            type="file"
-                            id="profilePicture"
-                            class="form-file"
-                            accept="image/*"
-                            onchange={(e) => {
-                                formData.profilePicture =
-                                    (e.target as HTMLInputElement).files?.[0] ||
-                                    null;
-                                profilePicturePreview = URL.createObjectURL(
-                                    formData.profilePicture!
-                                );
-                            }}
-                            required
-                        />
+                        <div class="input-wrapper">
+                            <input
+                                type="file"
+                                id="profilePicture"
+                                class="form-file"
+                                accept="image/*"
+                                onchange={(e) => {
+                                    formData.profilePicture =
+                                        (e.target as HTMLInputElement)
+                                            .files?.[0] || null;
+                                    profilePicturePreview =
+                                        formData.profilePicture
+                                            ? URL.createObjectURL(
+                                                  formData.profilePicture
+                                              )
+                                            : "";
+                                    validateForm();
+                                }}
+                            />
+                            {#if errors.profilePicture}
+                                <div class="error-icon">
+                                    <X size={16} color="#ff3333" />
+                                    <span class="error-popup"
+                                        >{errors.profilePicture}</span
+                                    >
+                                </div>
+                            {/if}
+                        </div>
                     </div>
                     <div class="form-group">
                         <div>Banner Picture</div>
@@ -133,142 +310,247 @@
                             src={bannerPicturePreview}
                             alt=""
                         />
-                        <input
-                            type="file"
-                            id="banner"
-                            class="form-file"
-                            accept="image/*"
-                            onchange={(e) => {
-                                formData.banner =
-                                    (e.target as HTMLInputElement).files?.[0] ||
-                                    null;
-                                bannerPicturePreview = URL.createObjectURL(
-                                    formData.banner!
-                                );
-                            }}
-                            required
-                        />
+                        <div id="banner-input-wrapper" class="input-wrapper">
+                            <input
+                                type="file"
+                                id="banner"
+                                class="form-file"
+                                accept="image/*"
+                                onchange={(e) => {
+                                    formData.banner =
+                                        (e.target as HTMLInputElement)
+                                            .files?.[0] || null;
+                                    bannerPicturePreview = formData.banner
+                                        ? URL.createObjectURL(formData.banner)
+                                        : "";
+                                    validateForm();
+                                }}
+                            />
+                            {#if errors.banner}
+                                <div class="error-icon">
+                                    <X size={16} color="#ff3333" />
+                                    <span class="error-popup"
+                                        >{errors.banner}</span
+                                    >
+                                </div>
+                            {/if}
+                        </div>
                     </div>
                 </div>
                 <div class="form-fields-column">
                     <div class="form-group">
                         <label for="dateOfBirth">Date of Birth</label>
-                        <input
-                            type="date"
-                            id="dateOfBirth"
-                            class="form-input"
-                            bind:value={formData.dateOfBirth}
-                            required
-                        />
+                        <div class="input-wrapper">
+                            <input
+                                type="date"
+                                id="dateOfBirth"
+                                class="form-input"
+                                bind:value={formData.dateOfBirth}
+                            />
+                            {#if errors.dateOfBirth}
+                                <div class="error-icon">
+                                    <X size={16} color="#ff3333" />
+                                    <span class="error-popup"
+                                        >{errors.dateOfBirth}</span
+                                    >
+                                </div>
+                            {/if}
+                        </div>
                     </div>
                     <div class="form-group">
                         <div class="form-group">
                             <label for="name">Name</label>
-                            <input
-                                type="text"
-                                id="name"
-                                class="form-input"
-                                bind:value={formData.name}
-                                placeholder="Enter your full name"
-                                required
-                            />
+                            <div class="input-wrapper">
+                                <input
+                                    type="text"
+                                    id="name"
+                                    class="form-input"
+                                    bind:value={formData.name}
+                                    placeholder="Enter your full name"
+                                />
+                                {#if errors.name}
+                                    <div class="error-icon">
+                                        <X size={16} color="#ff3333" />
+                                        <span class="error-popup"
+                                            >{errors.name}</span
+                                        >
+                                    </div>
+                                {/if}
+                            </div>
                         </div>
                         <div class="form-group">
                             <label for="username">Username</label>
-                            <input
-                                type="text"
-                                id="username"
-                                class="form-input"
-                                bind:value={formData.username}
-                                placeholder="Choose a username"
-                                required
-                            />
+                            <div class="input-wrapper">
+                                <input
+                                    type="text"
+                                    id="username"
+                                    class="form-input"
+                                    bind:value={formData.username}
+                                    placeholder="Choose a username"
+                                />
+                                {#if errors.username}
+                                    <div class="error-icon">
+                                        <X size={16} color="#ff3333" />
+                                        <span class="error-popup"
+                                            >{errors.username}</span
+                                        >
+                                    </div>
+                                {/if}
+                            </div>
                         </div>
                         <div class="form-group">
                             <label for="email">Email</label>
-                            <input
-                                type="email"
-                                id="email"
-                                class="form-input"
-                                bind:value={formData.email}
-                                placeholder="Enter your email"
-                                required
-                            />
+                            <div class="input-wrapper">
+                                <input
+                                    type="email"
+                                    id="email"
+                                    class="form-input"
+                                    bind:value={formData.email}
+                                    placeholder="Enter your email"
+                                />
+                                {#if errors.email}
+                                    <div class="error-icon">
+                                        <X size={16} color="#ff3333" />
+                                        <span class="error-popup"
+                                            >{errors.email}</span
+                                        >
+                                    </div>
+                                {/if}
+                            </div>
                         </div>
                         <div class="form-group">
                             <label for="password">Password</label>
-                            <input
-                                type="password"
-                                id="password"
-                                class="form-input"
-                                bind:value={formData.password}
-                                placeholder="Enter your password"
-                                required
-                            />
+                            <div class="input-wrapper">
+                                <input
+                                    type="password"
+                                    id="password"
+                                    class="form-input"
+                                    bind:value={formData.password}
+                                    placeholder="Enter your password"
+                                />
+                                {#if errors.password}
+                                    <div class="error-icon">
+                                        <X size={16} color="#ff3333" />
+                                        <span class="error-popup"
+                                            >{errors.password}</span
+                                        >
+                                    </div>
+                                {/if}
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmPassword">Confirm Password</label
+                            >
+                            <div class="input-wrapper">
+                                <input
+                                    type="password"
+                                    id="confirmPassword"
+                                    class="form-input"
+                                    bind:value={formData.confirmPassword}
+                                    placeholder="Confirm your password"
+                                />
+                                {#if errors.confirmPassword}
+                                    <div class="error-icon">
+                                        <X size={16} color="#ff3333" />
+                                        <span class="error-popup"
+                                            >{errors.confirmPassword}</span
+                                        >
+                                    </div>
+                                {/if}
+                            </div>
                         </div>
                         <div>
                             <div class="form-subtitle">Gender</div>
                             <div class="form-group">
-                                <select
-                                    id="gender"
-                                    class="form-select"
-                                    bind:value={formData.gender}
-                                    required
-                                >
-                                    <option value="" disabled selected
-                                        >Select gender</option
+                                <div class="input-wrapper">
+                                    <select
+                                        id="gender"
+                                        class="form-select"
+                                        bind:value={formData.gender}
                                     >
-                                    <option value="male">Male</option>
-                                    <option value="female">Female</option>
-                                </select>
+                                        <option value="" disabled selected
+                                            >Select gender</option
+                                        >
+                                        <option value="male">Male</option>
+                                        <option value="female">Female</option>
+                                    </select>
+                                    {#if errors.gender}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.gender}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
                             </div>
                         </div>
                     </div>
                     <div>
                         <div class="form-subtitle">Security Question</div>
-                        <select
-                            id="securityQuestion"
-                            class="form-select"
-                            bind:value={formData.securityQuestion}
-                            required
-                        >
-                            <option value="" disabled selected
-                                >Select a question</option
+                        <div class="input-wrapper">
+                            <select
+                                id="securityQuestion"
+                                class="form-select"
+                                bind:value={formData.securityQuestion}
                             >
-                            <option
-                                value="What was the name of your first pet?"
-                            >
-                                What was the name of your first pet?
-                            </option>
-                            <option value="What city were you born in?">
-                                What city were you born in?
-                            </option>
-                            <option value="What is your favorite video game?">
-                                What is your favorite video game?
-                            </option>
-                            <option
-                                value="What was the name of your first school?"
-                            >
-                                What was the name of your first school?
-                            </option>
-                            <option value="What was your childhood nickname?">
-                                What was your childhood nickname?
-                            </option>
-                        </select>
+                                <option value="" disabled selected
+                                    >Select a question</option
+                                >
+                                <option
+                                    value="What was the name of your first pet?"
+                                >
+                                    What was the name of your first pet?
+                                </option>
+                                <option value="What city were you born in?">
+                                    What city were you born in?
+                                </option>
+                                <option
+                                    value="What is your favorite video game?"
+                                >
+                                    What is your favorite video game?
+                                </option>
+                                <option
+                                    value="What was the name of your first school?"
+                                >
+                                    What was the name of your first school?
+                                </option>
+                                <option
+                                    value="What was your childhood nickname?"
+                                >
+                                    What was your childhood nickname?
+                                </option>
+                            </select>
+                            {#if errors.securityQuestion}
+                                <div class="error-icon">
+                                    <X size={16} color="#ff3333" />
+                                    <span class="error-popup"
+                                        >{errors.securityQuestion}</span
+                                    >
+                                </div>
+                            {/if}
+                        </div>
                     </div>
-
                     <div class="form-group">
                         <label for="securityAnswer">Security Answer</label>
-                        <input
-                            type="text"
-                            id="securityAnswer"
-                            class="form-input"
-                            bind:value={formData.securityAnswer}
-                            placeholder="Enter your answer"
-                            required
-                        />
+                        <div class="input-wrapper">
+                            <input
+                                type="text"
+                                id="securityAnswer"
+                                class="form-input"
+                                bind:value={formData.securityAnswer}
+                                placeholder="Enter your answer"
+                            />
+                            {#if errors.securityAnswer}
+                                <div class="error-icon">
+                                    <X size={16} color="#ff3333" />
+                                    <span class="error-popup"
+                                        >{errors.securityAnswer}</span
+                                    >
+                                </div>
+                            {/if}
+                        </div>
                     </div>
-
                     <div class="form-group">
                         <div class="checkbox">
                             <input
@@ -281,7 +563,6 @@
                     </div>
                 </div>
             </div>
-
             <button
                 type="submit"
                 class="blue-button register-button"
@@ -289,12 +570,12 @@
             >
                 {loading ? "Registering..." : "Register"}
             </button>
+            <div>
+                {#if errorMessage}
+                    <p class="error">{errorMessage}</p>
+                {/if}
+            </div>
         </form>
-        <div>
-            {#if errorMessage}
-                <p class="error">{errorMessage}</p>
-            {/if}
-        </div>
     </div>
 </main>
 
@@ -341,7 +622,7 @@
     }
 
     .logo {
-        max-width: 150px;
+        max-width: 100px;
         height: auto;
     }
 
@@ -350,7 +631,7 @@
         flex-direction: column;
         justify-content: center;
         align-items: center;
-        gap: 2rem;
+        gap: 1rem;
         width: 100%;
         padding: 2rem;
         border-radius: 1rem;
@@ -399,11 +680,48 @@
     }
 
     label {
-        font-size: 0.9rem;
+        font-size: 0.7rem;
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
         position: absolute;
         left: 1rem;
         top: 0.25rem;
+        z-index: 1;
+    }
+
+    .input-wrapper {
+        position: relative;
+        width: 100%;
+    }
+
+    #banner-input-wrapper {
+        width: 17rem;
+    }
+
+    .error-icon {
+        position: absolute;
+        right: -2rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+    }
+
+    .error-popup {
+        display: none;
+        position: absolute;
+        left: 1.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background-color: #ff3333;
+        color: white;
+        padding: 0.3rem 0.5rem;
+        border-radius: 0.3rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        z-index: 100;
+    }
+
+    .error-icon:hover .error-popup {
+        display: block;
     }
 
     input[type="file"],
@@ -411,12 +729,14 @@
     input[type="date"],
     input[type="email"],
     input[type="password"] {
-        padding-top: 1.4rem;
+        padding-top: 1rem;
+        padding-right: 2rem; /* Space for the error icon */
     }
 
     select {
         padding-top: 10rem;
         width: 20rem;
+        padding-right: 2rem; /* Space for the error icon */
     }
 
     input:focus,
@@ -474,6 +794,7 @@
         select {
             font-size: 0.9rem;
             padding: 0.4rem;
+            padding-right: 2rem;
         }
 
         label {
@@ -483,6 +804,10 @@
         .register-button {
             font-size: 1rem;
             padding: 0.6rem;
+        }
+
+        .error-popup {
+            font-size: 0.7rem;
         }
     }
 
@@ -509,6 +834,7 @@
         select {
             font-size: 0.8rem;
             padding: 0.3rem;
+            padding-right: 2rem;
         }
 
         label {
@@ -523,6 +849,10 @@
         .error {
             font-size: 0.9rem;
             margin-top: 0.5rem;
+        }
+
+        .error-popup {
+            font-size: 0.6rem;
         }
     }
 </style>

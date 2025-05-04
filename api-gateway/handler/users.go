@@ -4,9 +4,11 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -450,6 +452,36 @@ func isValidImage(header *multipart.FileHeader) bool {
 	return contentType == "image/jpeg" || contentType == "image/png" || contentType == "image/jpg"
 }
 
+// VerifyRecaptchaResponse represents the response from Google's reCAPTCHA API
+type VerifyRecaptchaResponse struct {
+	Success     bool     `json:"success"`
+	ChallengeTS string   `json:"challenge_ts"`
+	Hostname    string   `json:"hostname"`
+	ErrorCodes  []string `json:"error-codes"`
+}
+
+// VerifyRecaptcha validates the reCAPTCHA token with Google's API
+func VerifyRecaptcha(secretKey, token string) (bool, error) {
+	resp, err := http.PostForm("https://www.google.com/recaptcha/api/siteverify", url.Values{
+		"secret":   {secretKey},
+		"response": {token},
+	})
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+
+	var result VerifyRecaptchaResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return false, err
+	}
+
+	if !result.Success {
+		return false, nil
+	}
+	return true, nil
+}
+
 // @Summary Login a user
 // @Description Authenticates a user with email and password. Sets access_token, refresh_token, user_id, and is_verified as HTTP-only cookies.
 // @Tags Users
@@ -474,6 +506,25 @@ func (uc *UsersClient) LoginHandler(config model.Config) gin.HandlerFunc {
 
 		uc.logger.Infof("Login request: email=%s", req.Email)
 
+		// Validate reCAPTCHA token
+		recaptchaSecretKey := "YOUR_RECAPTCHA_SECRET_KEY" // Replace with your reCAPTCHA secret key
+		if req.RecaptchaToken == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "reCAPTCHA token is required"})
+			return
+		}
+
+		isValid, err := VerifyRecaptcha(recaptchaSecretKey, req.RecaptchaToken)
+		if err != nil {
+			uc.logger.Errorf("reCAPTCHA verification failed: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to verify reCAPTCHA"})
+			return
+		}
+		if !isValid {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid reCAPTCHA token"})
+			return
+		}
+
+		// Proceed with user authentication
 		resp, err := uc.client.LoginUser(context.Background(), &req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
@@ -493,6 +544,7 @@ func (uc *UsersClient) LoginHandler(config model.Config) gin.HandlerFunc {
 			return
 		}
 
+		// Set cookies
 		c.SetCookie("access_token", resp.AccessToken, 3600, "/", "localhost", false, true)
 		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
 		c.SetCookie("is_verified", strconv.FormatBool(resp.IsVerified), 3600, "/", "localhost", false, true)
@@ -623,8 +675,8 @@ func (uc *UsersClient) CheckAvailabilityHandler() gin.HandlerFunc {
 		}
 
 		c.JSON(http.StatusOK, gin.H{
-			"email_available":    resp.EmailAvailable,
-			"username_available": resp.UsernameAvailable,
+			"emailAvailable":    resp.EmailAvailable,
+			"usernameAvailable": resp.UsernameAvailable,
 		})
 	}
 }
@@ -669,9 +721,9 @@ func (uc *UsersClient) GetSecurityQuestionHandler() gin.HandlerFunc {
 		}
 
 		c.JSON(http.StatusOK, gin.H{
-			"success":           resp.Success,
-			"security_question": resp.SecurityQuestion,
-			"message":           resp.Message,
+			"success":          resp.Success,
+			"securityQuestion": resp.SecurityQuestion,
+			"message":          resp.Message,
 		})
 	}
 }

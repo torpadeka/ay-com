@@ -17,6 +17,7 @@
     "@sveltejs/adapter-auto": "^6.0.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@tsconfig/svelte": "^5.0.4",
+    "@types/node": "^22.15.3",
     "eslint": "^9.25.1",
     "eslint-plugin-svelte": "^3.5.1",
     "globals": "^16.0.0",
@@ -30,6 +31,7 @@
     "vite": "^6.3.1"
   },
   "dependencies": {
+    "@beyowi/svelte-recaptcha-v2": "^0.0.4",
     "axios": "^1.9.0",
     "lucide-svelte": "^0.507.0",
     "path": "^0.12.7",

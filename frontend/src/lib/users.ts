@@ -9,12 +9,16 @@ export interface SessionData {
     isVerified: boolean;
 }
 
+export interface RegistrationAvailability {
+    emailAvailable: boolean;
+    usernameAvailable: boolean;
+}
+
 export async function getSessionData(): Promise<SessionData | null> {
     try {
         const response = await api.get("/session", {
             withCredentials: true,
         });
-        console.log("Response data:", response.data); // Debug log
         const { accessToken, refreshToken, userId, isVerified } = response.data;
         if (
             accessToken &&
@@ -22,13 +26,7 @@ export async function getSessionData(): Promise<SessionData | null> {
             userId &&
             typeof isVerified === "boolean"
         ) {
-            let sessionData: SessionData = {
-                accessToken,
-                refreshToken,
-                userId,
-                isVerified,
-            };
-            return sessionData;
+            return { accessToken, refreshToken, userId, isVerified };
         }
         return null;
     } catch (error) {
@@ -37,14 +35,33 @@ export async function getSessionData(): Promise<SessionData | null> {
                 "Failed to fetch session - Error:",
                 error.response?.data || error.message
             );
-            return null;
         }
+        return null;
     }
-    return null;
 }
 
-// Refresh the session using the refresh token
-async function refreshSession(): Promise<boolean> {
+export async function checkRegistrationAvailability(
+    email: String,
+    username: String
+): Promise<RegistrationAvailability | null> {
+    try {
+        const response = await api.post("/check-availability", {
+            email: email,
+            username: username,
+        });
+        if (response.status === 200) {
+            const { emailAvailable, usernameAvailable } = response.data;
+            return { emailAvailable, usernameAvailable };
+        } else {
+            return null;
+        }
+    } catch (error) {
+        console.error("Failed to check username/email availability:", error);
+        return null;
+    }
+}
+
+async function refreshSession(): Promise<SessionData | null> {
     try {
         const response = await api.post(
             "/refresh-token",
@@ -52,52 +69,53 @@ async function refreshSession(): Promise<boolean> {
             { withCredentials: true }
         );
         if (response.status === 200) {
-            return true; // Successfully refreshed
+            // Fetch updated session data after refresh
+            const session = await getSessionData();
+            if (!session) {
+                throw new Error("Failed to fetch session data after refresh");
+            }
+            return session;
         }
-        return false;
+        return null;
     } catch (error) {
         console.error("Failed to refresh session:", error);
-        return false;
+        return null;
     }
 }
 
-// Check if user is logged in by verifying the token, with refresh logic
-export async function isLoggedIn(): Promise<boolean> {
+async function makeAuthenticatedRequest<T>(
+    request: (accessToken: string) => Promise<T>
+): Promise<T> {
     let session = await getSessionData();
     if (!session) {
-        return false;
+        throw new Error("No session found. Please log in.");
     }
+
     let { accessToken } = session;
 
     try {
-        const response = await api.post(
-            "/verify-token",
-            { token: accessToken },
-            { headers: { Authorization: `Bearer ${accessToken}` } }
-        );
-        return response.status === 200;
+        return await request(accessToken);
     } catch (error: any) {
         if (error.response?.status === 401) {
             // Token might be expired; attempt to refresh
-            const refreshed = await refreshSession();
-            if (refreshed) {
-                // Fetch updated session data after refresh
-                session = await getSessionData();
-                if (!session) {
-                    return false;
-                }
-                accessToken = session.accessToken;
-                // Retry the verification with the new token
-                const retryResponse = await api.post(
-                    "/verify-token",
-                    { token: accessToken },
-                    { headers: { Authorization: `Bearer ${accessToken}` } }
+            const newSession = await refreshSession();
+            if (!newSession) {
+                throw new Error(
+                    "Failed to refresh token. Please log in again."
                 );
-                return retryResponse.status === 200;
+            }
+
+            // Retry the request with the new token
+            try {
+                return await request(newSession.accessToken);
+            } catch (retryError: any) {
+                throw new Error(
+                    retryError.response?.data?.error ||
+                        "Request failed after token refresh"
+                );
             }
         }
-        console.error("Token verification failed:", error);
-        return false;
+        throw new Error(error.response?.data?.error || "Request failed");
     }
 }
 
@@ -128,12 +146,13 @@ export async function registerUser(formData: FormData): Promise<void> {
 
 export async function loginUser(
     email: string,
-    password: string
+    password: string,
+    recaptchaToken: string
 ): Promise<void> {
     try {
         const response = await api.post(
             "/login",
-            { email, password },
+            { email, password, recaptchaToken },
             { withCredentials: true }
         );
 
@@ -146,13 +165,7 @@ export async function loginUser(
 }
 
 export async function getUserByToken(): Promise<GetUserByTokenResponse> {
-    let session = await getSessionData();
-    if (!session) {
-        throw new Error("No token found. Please log in.");
-    }
-    let { accessToken } = session;
-
-    try {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
         const response = await api.get("/user/token", {
             headers: {
                 Authorization: `Bearer ${accessToken}`,
@@ -188,61 +201,7 @@ export async function getUserByToken(): Promise<GetUserByTokenResponse> {
             isVerified: registrationVerified,
             registrationVerified,
         };
-    } catch (error: any) {
-        if (error.response?.status === 401) {
-            // Token might be expired; attempt to refresh
-            const refreshed = await refreshSession();
-            if (refreshed) {
-                session = await getSessionData();
-                if (!session) {
-                    throw new Error(
-                        "No token found after refresh. Please log in."
-                    );
-                }
-                accessToken = session.accessToken;
-                // Retry the request with the new token
-                const retryResponse = await api.get("/user/token", {
-                    headers: {
-                        Authorization: `Bearer ${accessToken}`,
-                    },
-                });
+    });
 
-                if (retryResponse.status !== 200) {
-                    throw new Error("Failed to fetch user data after refresh");
-                }
-
-                const {
-                    userId,
-                    name,
-                    username,
-                    email,
-                    profilePictureUrl,
-                    bannerUrl,
-                    bio,
-                    registrationVerified,
-                } = retryResponse.data;
-
-                return {
-                    userId: parseInt(userId, 10),
-                    name,
-                    username,
-                    email,
-                    profilePictureUrl,
-                    bannerUrl,
-                    bio: bio || "",
-                    isBanned: false,
-                    isPremium: false,
-                    isPrivate: false,
-                    isVerified: registrationVerified,
-                    registrationVerified,
-                };
-            }
-            throw new Error(
-                "Unauthorized: Invalid or expired token. Please log in again."
-            );
-        }
-        throw new Error(
-            error.response?.data?.error || "Failed to fetch user data"
-        );
-    }
+    return result;
 }

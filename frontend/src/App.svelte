@@ -12,9 +12,9 @@
     import LoginPage from "./pages/LoginPage.svelte";
     import RegisterPage from "./pages/RegisterPage.svelte";
     import VerifyRegistrationPage from "./pages/VerifyRegistrationPage.svelte";
-    import ForgottenAccountPage from "./pages/ForgottenAccountPage.svelte";
     import MainPage from "./pages/MainPage.svelte";
     import LandingPage from "./pages/LandingPage.svelte";
+    import ForgottenPasswordPage from "./pages/ForgottenPasswordPage.svelte";
 
     let isLoading = true;
     let sessionValue: SessionData | null = null;
@@ -69,7 +69,7 @@
         <Route path="/verify" component={VerifyRegistrationPage} />
         <Route path="/main" component={MainPage} />
         <Route path="/landing" component={LandingPage} />
-        <Route path="/forgot-password" component={ForgottenAccountPage} />
+        <Route path="/forgot-password" component={ForgottenPasswordPage} />
         <Route path="/" redirect="/login" />
     </Router>
 </main>

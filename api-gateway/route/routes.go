@@ -35,7 +35,6 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	r.GET("/swagger.yaml", handler.ServeSwagger(logger))
 
 	// Public User Routes
-	r.GET("/api/user/token", usersClient.GetUserHandler())
 	r.POST("/api/register", usersClient.RegisterHandler(config))
 	r.POST("/api/login", usersClient.LoginHandler(config))
 
@@ -57,6 +56,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	// Protected Routes
 	protected := r.Group("/api")
 	protected.Use(handler.Authenticate(config, logger))
+	protected.GET("/api/user/token", usersClient.GetUserHandler())
 	protected.POST("/predict_spam", handler.PredictSpam(config, logger, http.DefaultClient))
 
 	return r
