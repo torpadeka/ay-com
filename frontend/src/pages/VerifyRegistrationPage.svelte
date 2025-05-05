@@ -3,37 +3,40 @@
     import light_logo from "../assets/ay-light.png";
     import dark_logo from "../assets/ay-dark.png";
     import { navigate } from "svelte5-router";
-    import { theme, toggleTheme } from "../lib/stores";
-    import { ArrowBigLeft, SunMoon } from "lucide-svelte";
-    import api from "../lib/api";
-    import { getSessionData } from "../lib/users";
+    import { session, theme, toggleTheme } from "../lib/stores";
+    import { SunMoon } from "lucide-svelte";
+    import {
+        verifyUser,
+        resendVerificationCode,
+        getSessionData,
+    } from "../lib/users";
 
     let code: string = $state("");
     let error: string = $state("");
     let success: string = $state("");
     let loading: boolean = $state(false);
-    let userId: string = $state("");
 
-    onMount(async () => {
-        // Check if user is already verified or logged in
-        try {
-            const response = await getSessionData();
-            const accessToken = response?.accessToken;
-            const userId = response?.userId;
-            const isVerified = response?.isVerified;
+    // Access session data from the store
+    let sessionData = $state($session);
 
-            if (accessToken && userId) {
-                if (!isVerified) {
-                    navigate("/verify");
-                } else {
-                    navigate("/main");
-                }
-            }
-        } catch (err: unknown) {
-            error =
-                err instanceof Error ? err.message : "Failed to check session";
-            console.error(error);
+    onMount(() => {
+        // Check if session exists and user is already verified
+        if (!sessionData) {
+            error = "No session found. Please log in again.";
             navigate("/login");
+        } else if (sessionData.isVerified) {
+            navigate("/main");
+        }
+    });
+
+    // React to changes in session data
+    session.subscribe((value) => {
+        sessionData = value;
+        if (!sessionData) {
+            error = "No session found. Please log in again.";
+            navigate("/login");
+        } else if (sessionData.isVerified) {
+            navigate("/main");
         }
     });
 
@@ -45,7 +48,7 @@
             return;
         }
 
-        if (!userId) {
+        if (!sessionData?.userId) {
             error = "User session not found. Please log in again.";
             navigate("/login");
             return;
@@ -56,19 +59,22 @@
         success = "";
 
         try {
-            const response = await api.post("/api/verify", {
-                userId,
-                verificationCode: code,
-            });
-            if (response.data.success) {
-                success = response.data.message || "Verification successful!";
-                // Update session cookies with isVerified=true
-                await api.get("/session", { withCredentials: true });
-                setTimeout(() => navigate("/main"), 1500); // Redirect after a brief delay
+            const result = await verifyUser(sessionData.userId, code);
+            if (result.success) {
+                success = result.message || "Verification successful!";
+                const sessionData = await getSessionData();
+                console.log("Fetched session data:", sessionData);
+                if (sessionData) {
+                    session.set(sessionData);
+                    setTimeout(() => navigate("/main"), 1500);
+                } else {
+                    throw new Error(
+                        "Failed to retrieve session data after registration verification"
+                    );
+                }
             } else {
                 error =
-                    response.data.message ||
-                    "Verification failed. Please try again.";
+                    result.message || "Verification failed. Please try again.";
             }
         } catch (err: unknown) {
             error =
@@ -82,7 +88,7 @@
     }
 
     async function handleResendCode() {
-        if (!userId) {
+        if (!sessionData?.userId) {
             error = "User session not found. Please log in again.";
             navigate("/login");
             return;
@@ -93,15 +99,13 @@
         success = "";
 
         try {
-            const response = await api.post("/api/resend", { userId });
-            if (response.data.success) {
+            const result = await resendVerificationCode(sessionData.userId);
+            if (result.success) {
                 success =
-                    response.data.message ||
+                    result.message ||
                     "A new verification code has been sent to your email.";
             } else {
-                error =
-                    response.data.message ||
-                    "Failed to resend verification code.";
+                error = result.message || "Failed to resend verification code.";
             }
         } catch (err: unknown) {
             error =
@@ -145,7 +149,6 @@
                                 bind:value={code}
                                 placeholder="Enter your 6-digit code"
                                 maxlength="6"
-                                pattern="[0-9]{6}"
                                 required
                             />
                         </div>
@@ -170,10 +173,6 @@
                 {/if}
             </div>
         </form>
-        <p>
-            Back to login?
-            <button onclick={() => navigate("/login")}>Login</button>
-        </p>
     </div>
 </main>
 

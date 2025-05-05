@@ -2,12 +2,7 @@
     import "./styles/global.scss";
     import { onMount } from "svelte";
     import { Router, Route, navigate } from "svelte5-router";
-    import {
-        checkSession,
-        initializeTheme,
-        session,
-        theme,
-    } from "./lib/stores";
+    import { checkSession, session, theme } from "./lib/stores";
     import type { SessionData } from "./lib/users";
     import LoginPage from "./pages/LoginPage.svelte";
     import RegisterPage from "./pages/RegisterPage.svelte";
@@ -16,9 +11,8 @@
     import LandingPage from "./pages/LandingPage.svelte";
     import ForgottenPasswordPage from "./pages/ForgottenPasswordPage.svelte";
 
-    let isLoading = true;
-    let sessionValue: SessionData | null = null;
-    let appTheme: string = "";
+    let isLoading = $state(true);
+    let sessionValue: SessionData | null = $state(null);
 
     // Subscribe to session updates
     session.subscribe((value) => {
@@ -27,39 +21,53 @@
 
     // Subscribe to theme updates and apply to <html>
     theme.subscribe((value) => {
-        appTheme = value;
         document.documentElement.classList.remove("theme-light", "theme-dark");
         document.documentElement.classList.add(`theme-${value}`);
     });
-
-    // need to add check for if the user is authorized for non-guest pages
 
     onMount(async () => {
         await checkSession();
         isLoading = false;
 
         const currentPath = window.location.pathname;
-        const guestRoutes = ["/login", "/register", "/landing"];
+        const guestRoutes = [
+            "/login",
+            "/register",
+            "/landing",
+            "/forgot-password",
+        ];
 
+        // Handle navigation based on session state
         if (!sessionValue?.accessToken) {
             if (!guestRoutes.includes(currentPath)) {
                 navigate("/landing");
             }
         } else if (!sessionValue.isVerified) {
-            navigate("/verify");
+            if (currentPath !== "/verify") {
+                navigate("/verify");
+            }
+        } else if (guestRoutes.includes(currentPath)) {
+            navigate("/main");
         }
     });
 
-    $: if (!isLoading) {
-        const path = window.location.pathname;
-        if (path === "/") {
-            if (sessionValue?.accessToken) {
-                navigate("/main");
-            } else {
-                navigate("/landing");
+    // React to path changes and session updates
+    $effect(() => {
+        if (!isLoading) {
+            const path = window.location.pathname;
+            if (path === "/") {
+                if (sessionValue?.accessToken) {
+                    if (sessionValue.isVerified) {
+                        navigate("/main");
+                    } else {
+                        navigate("/verify");
+                    }
+                } else {
+                    navigate("/landing");
+                }
             }
         }
-    }
+    });
 </script>
 
 <main>
@@ -70,7 +78,7 @@
         <Route path="/main" component={MainPage} />
         <Route path="/landing" component={LandingPage} />
         <Route path="/forgot-password" component={ForgottenPasswordPage} />
-        <Route path="/" redirect="/login" />
+        <Route path="/" redirect="/landing" />
     </Router>
 </main>
 

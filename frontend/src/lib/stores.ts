@@ -1,11 +1,10 @@
 import { writable } from "svelte/store";
-import type { SessionData } from "./users";
+import { getSessionData, type SessionData } from "./users";
 
 // Session store
 export const session = writable<SessionData | null>(null);
 
 export async function checkSession() {
-    const { getSessionData } = await import("./users");
     const sessionData = await getSessionData();
     session.set(sessionData);
 }

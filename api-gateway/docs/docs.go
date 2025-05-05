@@ -253,7 +253,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Authenticates a user with email and password, returning an access token, refresh token, and verification status.",
+                "description": "Authenticates a user with email, password, and reCAPTCHA token. Sets access_token, refresh_token, user_id, and is_verified as HTTP-only cookies.",
                 "consumes": [
                     "application/json"
                 ],
@@ -266,7 +266,7 @@ const docTemplate = `{
                 "summary": "Login a user",
                 "parameters": [
                     {
-                        "description": "User login credentials (email and password)",
+                        "description": "User login credentials (email, password, and reCAPTCHA token)",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -277,30 +277,19 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns access token, refresh token, and verification status",
+                        "description": "message\": \"Login successful\"}",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "accessToken": {
-                                    "type": "string"
-                                },
-                                "isVerified": {
-                                    "type": "boolean"
-                                },
-                                "refreshToken": {
-                                    "type": "string"
-                                }
-                            }
+                            "type": "example"
                         }
                     },
                     "400": {
-                        "description": "Bad request - invalid input",
+                        "description": "Bad request - invalid input or missing reCAPTCHA token",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "401": {
-                        "description": "Unauthorized - invalid credentials",
+                        "description": "Unauthorized - invalid credentials or reCAPTCHA token",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -366,9 +355,35 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/refresh-token": {
+            "post": {
+                "description": "Refreshes the access token using the refresh token stored in an HTTP-only cookie.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Refresh access token",
+                "responses": {
+                    "200": {
+                        "description": "message\": \"Token refreshed successfully\"}",
+                        "schema": {
+                            "type": "example"
+                        }
+                    },
+                    "401": {
+                        "description": "error\": \"Invalid refresh token\"}",
+                        "schema": {
+                            "type": "example"
+                        }
+                    }
+                }
+            }
+        },
         "/api/register": {
             "post": {
-                "description": "Registers a new user with the provided details, including profile picture and banner image, and initiates email verification.",
+                "description": "Registers a new user with the provided details, including profile picture and banner image, and initiates email verification. Sets access_token, refresh_token, and user_id as HTTP-only cookies.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -460,12 +475,9 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Returns the user ID and access token",
+                        "description": "message\": \"Registration successful\"}",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "type": "example"
                         }
                     },
                     "400": {
@@ -544,6 +556,32 @@ const docTemplate = `{
                         "description": "Internal server error - failed to resend verification code",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/session": {
+            "get": {
+                "description": "Fetches the access token, refresh token, user ID, and verification status from HTTP-only cookies, and validates the session with the users-service. The client must include credentials (e.g., ` + "`" + `withCredentials: true` + "`" + ` in Axios) to send cookies.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Retrieve and validate session data",
+                "responses": {
+                    "200": {
+                        "description": "accessToken\": \"jwt.token.here\", \"refreshToken\": \"refresh.token.here\", \"userId\": \"123\", \"isVerified\": true}",
+                        "schema": {
+                            "type": "example"
+                        }
+                    },
+                    "401": {
+                        "description": "error\": \"Invalid session\"}",
+                        "schema": {
+                            "type": "example"
                         }
                     }
                 }
@@ -669,6 +707,77 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/google/callback": {
+            "get": {
+                "description": "Handles the callback from Google after user authentication",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Google OAuth2 callback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Authorization code from Google",
+                        "name": "code",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "State parameter for CSRF protection",
+                        "name": "state",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns user ID and access token",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/google/login": {
+            "get": {
+                "description": "Redirects the user to Google’s OAuth2 consent screen",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Initiate Google OAuth2 login",
+                "responses": {
+                    "302": {
+                        "description": "Redirects to Google login page",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/swagger.yaml": {
             "get": {
                 "description": "Serves the Swagger YAML file for API documentation",
@@ -755,13 +864,16 @@ const docTemplate = `{
                 },
                 "password": {
                     "type": "string"
+                },
+                "recaptcha_token": {
+                    "type": "string"
                 }
             }
         },
         "proto.ResendRequest": {
             "type": "object",
             "properties": {
-                "userId": {
+                "user_id": {
                     "type": "string"
                 }
             }
@@ -791,10 +903,10 @@ const docTemplate = `{
         "proto.VerifyRequest": {
             "type": "object",
             "properties": {
-                "userId": {
+                "user_id": {
                     "type": "string"
                 },
-                "verificationCode": {
+                "verification_code": {
                     "type": "string"
                 }
             }
@@ -809,7 +921,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{},
 	Title:            "AY.com API Gateway",
-	Description:      "This is the API Gateway for AY.com, proxying requests to microservices like spaym-detection.",
+	Description:      "This is the API Gateway for AY.com, proxying requests to microservices.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

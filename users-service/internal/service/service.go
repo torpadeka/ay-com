@@ -323,7 +323,7 @@ func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequ
 	}
 
 	s.logger.Info("User registered: " + req.Email)
-	return &proto.RegisterResponse{UserId: strconv.Itoa(id), AccessToken: accessTokenString, RefreshToken: refreshTokenString}, nil
+	return &proto.RegisterResponse{UserId: strconv.Itoa(id), AccessToken: accessTokenString, RefreshToken: refreshTokenString, IsVerified: false}, nil
 }
 
 func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (*proto.LoginResponse, error) {

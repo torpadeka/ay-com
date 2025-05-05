@@ -164,6 +164,68 @@ export async function loginUser(
     }
 }
 
+export async function verifyUser(
+    userId: string,
+    verificationCode: string
+): Promise<{ success: boolean; message?: string }> {
+    try {
+        const response = await api.post(
+            "/verify",
+            {
+                user_id: userId,
+                verification_code: verificationCode,
+            },
+            { withCredentials: true }
+        );
+        console.log("Verification response:", response); // Debug log
+
+        if (response.status === 200) {
+            const data = response.data;
+            // Handle different possible response structures
+            const success =
+                data.success !== undefined
+                    ? data.success
+                    : data.status === "success";
+            const message =
+                data.message || data.msg || "Verification processed";
+            return { success, message };
+        } else {
+            throw new Error("Verification failed");
+        }
+    } catch (error: any) {
+        console.error(
+            "Verification error:",
+            error.response?.data || error.message
+        ); // Debug log
+        throw new Error(
+            error.response?.data?.error ||
+                "An error occurred during verification"
+        );
+    }
+}
+
+export async function resendVerificationCode(
+    userId: string
+): Promise<{ success: boolean; message?: string }> {
+    try {
+        const response = await api.post("/resend", { user_id: userId });
+
+        if (response.status === 200) {
+            return {
+                success: response.data.success,
+                message: response.data.message,
+            };
+        } else {
+            throw new Error("Failed to resend verification code");
+        }
+    } catch (error: any) {
+        throw new Error(
+            error.response?.data?.error ||
+                "An error occurred while resending the code"
+        );
+    }
+}
+
 export async function getUserByToken(): Promise<GetUserByTokenResponse> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
         const response = await api.get("/user/token", {

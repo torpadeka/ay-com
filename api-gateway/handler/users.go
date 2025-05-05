@@ -273,7 +273,7 @@ func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 			if st, ok := status.FromError(err); ok {
 				switch st.Code() {
 				case codes.Unauthenticated:
-					c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid session"})
+					c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid	 session"})
 				default:
 					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
 				}
@@ -441,6 +441,7 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 		c.SetCookie("access_token", resp.AccessToken, 3600, "/", "localhost", false, true)
 		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
 		c.SetCookie("user_id", resp.UserId, 3600, "/", "localhost", false, true)
+		c.SetCookie("is_verified", strconv.FormatBool(resp.IsVerified), 3600, "/", "localhost", false, true)
 
 		c.JSON(http.StatusOK, gin.H{"message": "Registration successful"})
 		c.Redirect(http.StatusFound, config.FrontendURL)
@@ -452,7 +453,6 @@ func isValidImage(header *multipart.FileHeader) bool {
 	return contentType == "image/jpeg" || contentType == "image/png" || contentType == "image/jpg"
 }
 
-// VerifyRecaptchaResponse represents the response from Google's reCAPTCHA API
 type VerifyRecaptchaResponse struct {
 	Success     bool     `json:"success"`
 	ChallengeTS string   `json:"challenge_ts"`
@@ -460,8 +460,6 @@ type VerifyRecaptchaResponse struct {
 	ErrorCodes  []string `json:"error-codes"`
 }
 
-// VerifyRecaptcha validates the reCAPTCHA token with Google's API
-// VerifyRecaptcha validates the reCAPTCHA token with Google's API
 func (uc *UsersClient) VerifyRecaptcha(secretKey, token string) bool {
 	resp, err := http.PostForm("https://www.google.com/recaptcha/api/siteverify", url.Values{
 		"secret":   {secretKey},
@@ -583,6 +581,8 @@ func (uc *UsersClient) VerifyHandler() gin.HandlerFunc {
 			}
 			return
 		}
+
+		c.SetCookie("is_verified", "true", 3600, "/", "localhost", false, true)
 
 		c.JSON(http.StatusOK, gin.H{
 			"success": resp.Success,

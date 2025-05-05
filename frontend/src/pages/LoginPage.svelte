@@ -3,11 +3,11 @@
     import light_logo from "../assets/ay-light.png";
     import dark_logo from "../assets/ay-dark.png";
     import { navigate } from "svelte5-router";
-    import { theme, toggleTheme } from "../lib/stores";
+    import { session, theme, toggleTheme } from "../lib/stores";
     import { ArrowBigLeft, SunMoon } from "lucide-svelte";
     import api from "../lib/api";
     import { getSessionData, loginUser } from "../lib/users";
-    import { Recaptcha } from "@beyowi/svelte-recaptcha-v2";
+    import { Recaptcha, recaptcha } from "@beyowi/svelte-recaptcha-v2";
 
     const googleRecaptchaSiteKey = import.meta.env.VITE_CAPTCHA_SITE_KEY;
 
@@ -16,6 +16,7 @@
     let error: string = $state("");
     let loading: boolean = $state(false);
     let recaptchaToken: string = $state("");
+    let recaptchaReady: boolean = $state(false);
 
     onMount(() => {
         handleLoginAftermath();
@@ -23,10 +24,12 @@
 
     async function handleLoginAftermath() {
         try {
-            const response = await getSessionData();
-            const accessToken = response?.accessToken;
-            const userId = response?.userId;
-            const isVerified = response?.isVerified;
+            const sessionData = await getSessionData();
+            const accessToken = sessionData?.accessToken;
+            const userId = sessionData?.userId;
+            const isVerified = sessionData?.isVerified;
+
+            session.set(sessionData);
 
             if (accessToken && userId) {
                 if (!isVerified) {
@@ -75,6 +78,10 @@
                     ? err.message
                     : "An error occurred during login";
             console.error("Login error:", error);
+            if (recaptchaReady) {
+                recaptcha.reset();
+                recaptchaToken = "";
+            }
         } finally {
             loading = false;
         }
@@ -99,6 +106,10 @@
         recaptchaToken = "";
         error = "reCAPTCHA session expired. Please try again.";
         console.log("reCAPTCHA expired:", event);
+    }
+
+    function onCaptchaReady(event: CustomEvent) {
+        recaptchaReady = true;
     }
 </script>
 
@@ -164,8 +175,13 @@
                 on:success={onCaptchaSuccess}
                 on:error={onCaptchaError}
                 on:expired={onCaptchaExpire}
+                on:ready={onCaptchaReady}
             />
-            <button class="blue-button login-button" type="submit">
+            <button
+                class="blue-button login-button"
+                type="submit"
+                disabled={loading && !recaptchaReady}
+            >
                 Login
             </button>
             <button

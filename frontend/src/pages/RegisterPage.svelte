@@ -3,8 +3,12 @@
     import light_logo from "../assets/ay-light.png";
     import dark_logo from "../assets/ay-dark.png";
     import { navigate } from "svelte5-router";
-    import { checkRegistrationAvailability, registerUser } from "../lib/users";
-    import { theme, toggleTheme } from "../lib/stores";
+    import {
+        checkRegistrationAvailability,
+        getSessionData,
+        registerUser,
+    } from "../lib/users";
+    import { session, theme, toggleTheme } from "../lib/stores";
     import { ArrowBigLeft, SunMoon, X } from "lucide-svelte";
 
     // State for form data
@@ -115,7 +119,7 @@
 
     function validateAge(dateOfBirth: string): string {
         if (!dateOfBirth) {
-            return "Date of birth is ";
+            return "Date of birth is empty!";
         }
         const dob = new Date(dateOfBirth);
         const today = new Date();
@@ -154,8 +158,7 @@
             );
         if (formData.gender !== "")
             errors.gender = validateGender(formData.gender);
-        if (formData.dateOfBirth !== "")
-            errors.dateOfBirth = validateAge(formData.dateOfBirth);
+        errors.dateOfBirth = validateAge(formData.dateOfBirth);
         errors.profilePicture = formData.profilePicture
             ? ""
             : "Profile picture is empty";
@@ -226,12 +229,25 @@
 
         try {
             await registerUser(data);
-            setTimeout(() => navigate("/verify", { replace: true }), 1000);
+            await handleRegisterAftermath();
         } catch (error: any) {
             errorMessage = error.message || "Registration failed";
             console.error("Error:", error);
         } finally {
             loading = false;
+        }
+    }
+
+    async function handleRegisterAftermath() {
+        const sessionData = await getSessionData();
+        if (sessionData) {
+            // Update the session store with the retrieved session data
+            session.set(sessionData);
+            setTimeout(() => navigate("/verify", { replace: true }), 1000);
+        } else {
+            throw new Error(
+                "Failed to retrieve session data after registration"
+            );
         }
     }
 </script>
@@ -241,14 +257,17 @@
         <button
             class="button theme-button"
             aria-label="Theme"
-            onclick={toggleTheme}><SunMoon size={25} stroke-width={1} /></button
+            onclick={toggleTheme}
         >
+            <SunMoon size={25} stroke-width={1} />
+        </button>
         <button
             class="button landing-button"
             aria-label="Landing"
             onclick={() => navigate("/landing")}
-            ><ArrowBigLeft size={25} stroke-width={1} /></button
         >
+            <ArrowBigLeft size={25} stroke-width={1} />
+        </button>
         <div class="logo-container">
             {#if $theme === "dark"}
                 <img class="logo" src={dark_logo} alt="Dark Logo" />

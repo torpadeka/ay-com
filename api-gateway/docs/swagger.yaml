@@ -38,10 +38,12 @@ definitions:
         type: string
       password:
         type: string
+      recaptcha_token:
+        type: string
     type: object
   proto.ResendRequest:
     properties:
-      userId:
+      user_id:
         type: string
     type: object
   proto.ResetPasswordRequest:
@@ -60,16 +62,15 @@ definitions:
     type: object
   proto.VerifyRequest:
     properties:
-      userId:
+      user_id:
         type: string
-      verificationCode:
+      verification_code:
         type: string
     type: object
 host: localhost:8080
 info:
   contact: {}
-  description: This is the API Gateway for AY.com, proxying requests to microservices
-    like spaym-detection.
+  description: This is the API Gateway for AY.com, proxying requests to microservices.
   title: AY.com API Gateway
   version: "1.0"
 paths:
@@ -230,10 +231,10 @@ paths:
     post:
       consumes:
       - application/json
-      description: Authenticates a user with email and password, returning an access
-        token, refresh token, and verification status.
+      description: Authenticates a user with email, password, and reCAPTCHA token.
+        Sets access_token, refresh_token, user_id, and is_verified as HTTP-only cookies.
       parameters:
-      - description: User login credentials (email and password)
+      - description: User login credentials (email, password, and reCAPTCHA token)
         in: body
         name: request
         required: true
@@ -243,22 +244,15 @@ paths:
       - application/json
       responses:
         "200":
-          description: Returns access token, refresh token, and verification status
+          description: 'message": "Login successful"}'
           schema:
-            properties:
-              accessToken:
-                type: string
-              isVerified:
-                type: boolean
-              refreshToken:
-                type: string
-            type: object
+            type: example
         "400":
-          description: Bad request - invalid input
+          description: Bad request - invalid input or missing reCAPTCHA token
           schema:
             $ref: '#/definitions/model.ErrorResponse'
         "401":
-          description: Unauthorized - invalid credentials
+          description: Unauthorized - invalid credentials or reCAPTCHA token
           schema:
             $ref: '#/definitions/model.ErrorResponse'
         "404":
@@ -305,12 +299,31 @@ paths:
       summary: Predict if text is spam
       tags:
       - spam
+  /api/refresh-token:
+    post:
+      description: Refreshes the access token using the refresh token stored in an
+        HTTP-only cookie.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'message": "Token refreshed successfully"}'
+          schema:
+            type: example
+        "401":
+          description: 'error": "Invalid refresh token"}'
+          schema:
+            type: example
+      summary: Refresh access token
+      tags:
+      - Authentication
   /api/register:
     post:
       consumes:
       - multipart/form-data
       description: Registers a new user with the provided details, including profile
-        picture and banner image, and initiates email verification.
+        picture and banner image, and initiates email verification. Sets access_token,
+        refresh_token, and user_id as HTTP-only cookies.
       parameters:
       - description: User's full name
         in: formData
@@ -371,11 +384,9 @@ paths:
       - application/json
       responses:
         "200":
-          description: Returns the user ID and access token
+          description: 'message": "Registration successful"}'
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            type: example
         "400":
           description: Bad request - missing or invalid fields
           schema:
@@ -431,6 +442,27 @@ paths:
       summary: Resend verification code
       tags:
       - Users
+  /api/session:
+    get:
+      description: 'Fetches the access token, refresh token, user ID, and verification
+        status from HTTP-only cookies, and validates the session with the users-service.
+        The client must include credentials (e.g., `withCredentials: true` in Axios)
+        to send cookies.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'accessToken": "jwt.token.here", "refreshToken": "refresh.token.here",
+            "userId": "123", "isVerified": true}'
+          schema:
+            type: example
+        "401":
+          description: 'error": "Invalid session"}'
+          schema:
+            type: example
+      summary: Retrieve and validate session data
+      tags:
+      - Authentication
   /api/user/token:
     get:
       consumes:
@@ -510,6 +542,53 @@ paths:
       summary: Verify user registration
       tags:
       - Users
+  /auth/google/callback:
+    get:
+      description: Handles the callback from Google after user authentication
+      parameters:
+      - description: Authorization code from Google
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: State parameter for CSRF protection
+        in: query
+        name: state
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns user ID and access token
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Google OAuth2 callback
+      tags:
+      - Auth
+  /auth/google/login:
+    get:
+      description: Redirects the user to Google’s OAuth2 consent screen
+      produces:
+      - application/json
+      responses:
+        "302":
+          description: Redirects to Google login page
+          schema:
+            type: string
+      summary: Initiate Google OAuth2 login
+      tags:
+      - Auth
   /swagger.yaml:
     get:
       description: Serves the Swagger YAML file for API documentation
