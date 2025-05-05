@@ -33,6 +33,7 @@ func main() {
 		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 		GoogleRedirectURL:  os.Getenv("GOOGLE_REDIRECT_URL"),
 		FrontendURL:        os.Getenv("FRONTEND_URL"),
+		CaptchaSecretKey:   os.Getenv("CAPTCHA_SECRET_KEY"),
 	}
 
 	logger.Infof("Starting API Gateway...")

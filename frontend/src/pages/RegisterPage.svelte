@@ -156,14 +156,10 @@
             errors.gender = validateGender(formData.gender);
         if (formData.dateOfBirth !== "")
             errors.dateOfBirth = validateAge(formData.dateOfBirth);
-        if (formData.securityAnswer)
-            errors.securityAnswer = formData.securityAnswer
-                ? ""
-                : "Security answer is ";
         errors.profilePicture = formData.profilePicture
             ? ""
-            : "Profile picture is ";
-        errors.banner = formData.banner ? "" : "Banner picture is ";
+            : "Profile picture is empty";
+        errors.banner = formData.banner ? "" : "Banner picture is empty";
     }
 
     // Debounced function to check availability
@@ -230,10 +226,7 @@
 
         try {
             await registerUser(data);
-            setTimeout(
-                () => navigate("/verify-registration", { replace: true }),
-                1000
-            );
+            setTimeout(() => navigate("/verify", { replace: true }), 1000);
         } catch (error: any) {
             errorMessage = error.message || "Registration failed";
             console.error("Error:", error);
@@ -642,7 +635,7 @@
         display: flex;
         flex-direction: row;
         justify-content: center;
-        align-items: start;
+        align-items: center;
         gap: 10rem;
     }
 
@@ -708,7 +701,7 @@
     .error-popup {
         display: none;
         position: absolute;
-        left: 1.5rem;
+        right: 1.5rem;
         top: 50%;
         transform: translateY(-50%);
         background-color: #ff3333;
@@ -730,13 +723,13 @@
     input[type="email"],
     input[type="password"] {
         padding-top: 1rem;
-        padding-right: 2rem; /* Space for the error icon */
+        padding-right: 2rem;
     }
 
     select {
         padding-top: 10rem;
         width: 20rem;
-        padding-right: 2rem; /* Space for the error icon */
+        padding-right: 2rem;
     }
 
     input:focus,
@@ -782,7 +775,7 @@
 
     @media (min-width: v.$breakpoint-tablet) and (max-width: v.$breakpoint-desktop) {
         .register-form {
-            max-width: 350px;
+            max-width: 500px;
             padding: 1.5rem;
         }
 
@@ -809,16 +802,36 @@
         .error-popup {
             font-size: 0.7rem;
         }
+
+        .form-fields {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+        }
     }
 
     @media (max-width: v.$breakpoint-mobile) {
+        .form-fields {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+        }
+
         main {
             padding: 1rem 0;
         }
 
+        .banner-picture {
+            width: 14rem;
+            height: 6rem;
+        }
+
         .register-form {
-            max-width: 300px;
-            padding: 1rem;
+            max-width: 400px;
             gap: 1rem;
         }
 

@@ -6,41 +6,37 @@
     import { theme, toggleTheme } from "../lib/stores";
     import { ArrowBigLeft, SunMoon } from "lucide-svelte";
     import api from "../lib/api";
-    import { loginUser } from "../lib/users";
+    import { getSessionData, loginUser } from "../lib/users";
     import { Recaptcha } from "@beyowi/svelte-recaptcha-v2";
 
-    // Replace with your Google reCAPTCHA v2 site key
-    const googleRecaptchaSiteKey = "YOUR_RECAPTCHA_SITE_KEY";
+    const googleRecaptchaSiteKey = import.meta.env.VITE_CAPTCHA_SITE_KEY;
 
-    let email: string = "";
-    let password: string = "";
-    let error: string = "";
-    let loading: boolean = false;
-    let recaptchaToken: string | null = null;
+    let email: string = $state("");
+    let password: string = $state("");
+    let error: string = $state("");
+    let loading: boolean = $state(false);
+    let recaptchaToken: string = $state("");
 
     onMount(() => {
-        handleLoginAfterRedirect();
+        handleLoginAftermath();
     });
 
-    async function handleLoginAfterRedirect() {
+    async function handleLoginAftermath() {
         try {
-            const response = await api.get("/session", {
-                withCredentials: true,
-            });
-            const { accessToken, userId, isVerified } = response.data;
+            const response = await getSessionData();
+            const accessToken = response?.accessToken;
+            const userId = response?.userId;
+            const isVerified = response?.isVerified;
+
             if (accessToken && userId) {
                 if (!isVerified) {
                     navigate("/verify");
                 } else {
                     navigate("/main");
                 }
-            } else {
-                error = "No access token or user ID received from session";
-                console.error(error);
             }
         } catch (err: unknown) {
             if (err instanceof Error) {
-                error = "Failed to retrieve session: " + err.message;
                 console.error(error);
             }
         }
@@ -70,9 +66,8 @@
 
         loading = true;
         error = "";
-
         try {
-            await loginUser(email, password, recaptchaToken); // Pass recaptchaToken to backend
+            await loginUser(email, password, recaptchaToken!); // Pass recaptchaToken to backend
             // Server redirects to /; handleLoginAfterRedirect will handle navigation
         } catch (err: unknown) {
             error =
@@ -84,11 +79,11 @@
             loading = false;
         }
 
-        handleLoginAfterRedirect();
+        handleLoginAftermath();
     }
 
     // Handle reCAPTCHA success
-    function onCaptchaSuccess(event: CustomEvent) {
+    async function onCaptchaSuccess(event: CustomEvent) {
         recaptchaToken = event.detail.token;
         console.log("reCAPTCHA token received:", recaptchaToken);
     }
@@ -101,7 +96,7 @@
 
     // Handle reCAPTCHA expiration
     function onCaptchaExpire(event: CustomEvent) {
-        recaptchaToken = null;
+        recaptchaToken = "";
         error = "reCAPTCHA session expired. Please try again.";
         console.log("reCAPTCHA expired:", event);
     }
@@ -130,7 +125,7 @@
                 <img class="logo" src={light_logo} alt="Light Logo" />
             {/if}
         </div>
-        <form onsubmit={handleLogin} class="register-form">
+        <form onsubmit={handleLogin} class="login-form">
             <div class="login-title">Login</div>
             <div class="form-fields">
                 <div class="form-fields-column">
@@ -162,16 +157,20 @@
                     </div>
                 </div>
             </div>
-            <!-- reCAPTCHA v2 Widget -->
             <Recaptcha
                 sitekey={googleRecaptchaSiteKey}
+                badge={"top"}
+                size={"normal"}
                 on:success={onCaptchaSuccess}
                 on:error={onCaptchaError}
                 on:expired={onCaptchaExpire}
             />
+            <button class="blue-button login-button" type="submit">
+                Login
+            </button>
             <button
                 type="button"
-                class="google-button"
+                class="google-button button"
                 onclick={handleGoogleLogin}
                 disabled={loading}
             >
@@ -201,22 +200,21 @@
                 </svg>
                 Login with Google
             </button>
+            <button
+                class="button forgot-password-button"
+                onclick={() => navigate("/forgot-password")}
+                >Forgot Password?</button
+            >
+            <p>
+                Don't have an account?
+                <a href="/register">Sign Up</a>
+            </p>
             <div>
                 {#if error}
                     <p class="error">{error}</p>
                 {/if}
             </div>
         </form>
-        <p>
-            Don't have an account?
-            <button onclick={() => navigate("/register")}>Sign Up</button>
-        </p>
-        <p>
-            Forgot password?
-            <button onclick={() => navigate("/forgot-password")}
-                >Reset Password</button
-            >
-        </p>
     </div>
 </main>
 
@@ -267,7 +265,7 @@
         height: auto;
     }
 
-    .register-form {
+    .login-form {
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -322,12 +320,11 @@
         width: 100%;
     }
 
-    input {
+    input[type="email"],
+    input[type="password"] {
         padding-top: 1rem;
         padding-right: 2rem;
-        width: 100%;
     }
-
     input:focus {
         border-color: #00a6ff;
         outline: none;
@@ -338,15 +335,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
+        gap: 0.25rem;
         width: 15rem;
-        padding: 0.75rem;
-        background-color: #ffffff;
-        color: #000000;
-        border: 1px solid #d3d3d3;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 1.1rem;
     }
 
     .google-button:hover {
@@ -368,8 +358,16 @@
         margin-top: 1rem;
     }
 
+    .login-button {
+        width: 15rem;
+    }
+
+    .forgot-password-button {
+        width: 15rem;
+    }
+
     @media (min-width: v.$breakpoint-tablet) and (max-width: v.$breakpoint-desktop) {
-        .register-form {
+        .login-form {
             max-width: 350px;
             padding: 1.5rem;
         }
@@ -398,8 +396,8 @@
             padding: 1rem 0;
         }
 
-        .register-form {
-            max-width: 300px;
+        .login-form {
+            max-width: 400px;
             padding: 1rem;
             gap: 1rem;
         }

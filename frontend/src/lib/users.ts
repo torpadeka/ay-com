@@ -152,7 +152,7 @@ export async function loginUser(
     try {
         const response = await api.post(
             "/login",
-            { email, password, recaptchaToken },
+            { email, password, recaptcha_token: recaptchaToken },
             { withCredentials: true }
         );
 

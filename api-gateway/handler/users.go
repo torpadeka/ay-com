@@ -461,38 +461,42 @@ type VerifyRecaptchaResponse struct {
 }
 
 // VerifyRecaptcha validates the reCAPTCHA token with Google's API
-func VerifyRecaptcha(secretKey, token string) (bool, error) {
+// VerifyRecaptcha validates the reCAPTCHA token with Google's API
+func (uc *UsersClient) VerifyRecaptcha(secretKey, token string) bool {
 	resp, err := http.PostForm("https://www.google.com/recaptcha/api/siteverify", url.Values{
 		"secret":   {secretKey},
 		"response": {token},
 	})
 	if err != nil {
-		return false, err
+		uc.logger.Errorf("failed to send request to reCAPTCHA siteverify: %v", err)
+		return false
 	}
 	defer resp.Body.Close()
 
 	var result VerifyRecaptchaResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return false, err
+		uc.logger.Errorf("failed to decode reCAPTCHA response: %v", err)
+		return false
 	}
 
 	if !result.Success {
-		return false, nil
+		uc.logger.Errorf("reCAPTCHA verification failed: error-codes=%v", result.ErrorCodes)
+		return false
 	}
-	return true, nil
+	return true
 }
 
 // @Summary Login a user
-// @Description Authenticates a user with email and password. Sets access_token, refresh_token, user_id, and is_verified as HTTP-only cookies.
+// @Description Authenticates a user with email, password, and reCAPTCHA token. Sets access_token, refresh_token, user_id, and is_verified as HTTP-only cookies.
 // @Tags Users
 // @Security BearerAuth
 // @Accept json
 // @Produce json
-// @Param request body proto.LoginRequest true "User login credentials (email and password)"
+// @Param request body proto.LoginRequest true "User login credentials (email, password, and reCAPTCHA token)"
 // @Success 200 {object} map[string]string "Returns a success message"
 // @Success 200 {example} {"message": "Login successful"}
-// @Failure 400 {object} model.ErrorResponse "Bad request - invalid input"
-// @Failure 401 {object} model.ErrorResponse "Unauthorized - invalid credentials"
+// @Failure 400 {object} model.ErrorResponse "Bad request - invalid input or missing reCAPTCHA token"
+// @Failure 401 {object} model.ErrorResponse "Unauthorized - invalid credentials or reCAPTCHA token"
 // @Failure 404 {object} model.ErrorResponse "Not found - user does not exist"
 // @Failure 500 {object} model.ErrorResponse "Internal server error"
 // @Router /api/login [post]
@@ -507,18 +511,13 @@ func (uc *UsersClient) LoginHandler(config model.Config) gin.HandlerFunc {
 		uc.logger.Infof("Login request: email=%s", req.Email)
 
 		// Validate reCAPTCHA token
-		recaptchaSecretKey := "YOUR_RECAPTCHA_SECRET_KEY" // Replace with your reCAPTCHA secret key
+		recaptchaSecretKey := config.CaptchaSecretKey
 		if req.RecaptchaToken == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "reCAPTCHA token is required"})
 			return
 		}
 
-		isValid, err := VerifyRecaptcha(recaptchaSecretKey, req.RecaptchaToken)
-		if err != nil {
-			uc.logger.Errorf("reCAPTCHA verification failed: %v", err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to verify reCAPTCHA"})
-			return
-		}
+		isValid := uc.VerifyRecaptcha(recaptchaSecretKey, req.RecaptchaToken)
 		if !isValid {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid reCAPTCHA token"})
 			return

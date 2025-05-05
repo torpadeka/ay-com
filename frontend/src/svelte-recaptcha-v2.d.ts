@@ -1,16 +1,15 @@
+// types/svelte-recaptcha-v2.d.ts
 declare module "@beyowi/svelte-recaptcha-v2" {
-    import { SvelteComponent } from "svelte";
+    import { SvelteComponentTyped } from "svelte";
 
-    export class Recaptcha extends SvelteComponent {
-        $$prop_def: {
-            sitekey: string;
-            on: {
-                success: (event: CustomEvent<{ token: string }>) => void;
-                error: (event: CustomEvent<any>) => void;
-                expired: (event: CustomEvent<any>) => void;
-                ready: (event: CustomEvent<any>) => void;
-                close: (event: CustomEvent<any>) => void;
-            };
-        };
+    export class Recaptcha extends SvelteComponentTyped<{
+        sitekey: string;
+        badge?: "bottomright" | "bottomleft" | "inline" | "top";
+        size?: "invisible" | "normal" | "compact";
+    }> {
+        execute(): void;
     }
+
+    export const recaptcha: Recaptcha;
+    export const observer: Promise<CustomEvent>;
 }

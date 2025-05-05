@@ -61,6 +61,7 @@ services:
             - GOOGLE_CLIENT_SECRET=[REDACTED_CLIENT_SECRET]
             - GOOGLE_REDIRECT_URL=http://localhost:8080/api/google/callback
             - FRONTEND_URL=http://localhost:3000
+            - CAPTCHA_SECRET_KEY=6LeSlS4rAAAAANOPyK_gbm4wDnPjAtID688iIxxM
         depends_on:
             - redis
             - rabbitmq
@@ -139,6 +140,7 @@ services:
             - "3000:3000"
         environment:
             - VITE_API_BASE_URL=http://localhost:8080/api
+            - VITE_CAPTCHA_SITE_KEY=6LeSlS4rAAAAAFBdM7znWKnV2vTzNSoYeLbV_ig_
         depends_on:
             - redis
             - rabbitmq

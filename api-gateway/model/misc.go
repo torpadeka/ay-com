@@ -65,6 +65,7 @@ type Config struct {
 	GoogleClientSecret string
 	GoogleRedirectURL  string
 	FrontendURL        string
+	CaptchaSecretKey   string
 }
 
 type PredictionRequest struct {
