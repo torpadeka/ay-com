@@ -115,7 +115,7 @@ func (uc *UsersClient) GoogleCallbackHandler(config model.Config) gin.HandlerFun
 			return
 		}
 
-		person, err := peopleService.People.Get("people/me").PersonFields("names,emailAddresses,coverPhotos,genders,birthdays").Do()
+		person, err := peopleService.People.Get("people/me").PersonFields("names,emailAddresses,photos,genders,birthdays").Do()
 		if err != nil {
 			uc.logger.Errorf("Failed to get user info: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get user info"})
@@ -129,8 +129,9 @@ func (uc *UsersClient) GoogleCallbackHandler(config model.Config) gin.HandlerFun
 		if len(person.Names) > 0 {
 			name = person.Names[0].DisplayName
 		}
-		if len(person.CoverPhotos) > 0 {
-			profilePicture = person.CoverPhotos[0].Url
+		if len(person.Photos) > 0 {
+			profilePicture = person.Photos[0].Url
+			profilePicture = strings.Replace(profilePicture, "=s100", "=s400", 1)
 		}
 		if len(person.Genders) > 0 {
 			gender = person.Genders[0].Value

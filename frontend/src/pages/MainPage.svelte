@@ -1,17 +1,36 @@
 <script lang="ts">
     import light_logo from "../assets/ay-light.png";
     import dark_logo from "../assets/ay-dark.png";
-    import { Ellipsis, House, SunMoon } from "lucide-svelte";
+    import {
+        Bell,
+        Bookmark,
+        Ellipsis,
+        House,
+        Mail,
+        Search,
+        Settings,
+        SunMoon,
+        UserPen,
+        Users,
+    } from "lucide-svelte";
     import { theme, toggleTheme } from "../lib/stores";
     import { onMount } from "svelte";
     import type { GetUserByTokenResponse } from "../models/models";
     import { getUserByToken } from "../lib/users";
+    import HomePage from "./HomePage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
+    let displayName = $state<string>("");
 
     onMount(async () => {
         userData = await getUserByToken();
         console.log(userData?.profilePictureUrl);
+
+        if (userData.name.length > 15) {
+            displayName = userData.name.substring(0, 15) + "...";
+        } else {
+            displayName = userData.name;
+        }
     });
 </script>
 
@@ -38,35 +57,47 @@
                     <div>Home</div>
                 </button>
                 <button class="menu-button transparent-button">
-                    <House size={25} />
+                    <Search size={25} />
                     <div>Explore</div>
                 </button>
                 <button class="menu-button transparent-button">
-                    <House size={25} />
+                    <Bell size={25} />
                     <div>Notifications</div>
                 </button>
                 <button class="menu-button transparent-button">
-                    <House size={25} />
+                    <Mail size={25} />
                     <div>Messages</div>
                 </button>
                 <button class="menu-button transparent-button">
-                    <House size={25} />
+                    <Bookmark size={25} />
                     <div>Bookmarks</div>
                 </button>
                 <button class="menu-button transparent-button">
-                    <House size={25} />
+                    <Users size={25} />
                     <div>Communities</div>
                 </button>
                 <button class="menu-button transparent-button">
-                    <House size={25} />
+                    {#if $theme === "dark"}
+                        <img
+                            class="menu-bar-logo"
+                            src={dark_logo}
+                            alt="Dark Logo"
+                        />
+                    {:else}
+                        <img
+                            class="menu-bar-logo"
+                            src={light_logo}
+                            alt="Light Logo"
+                        />
+                    {/if}
                     <div>Premium</div>
                 </button>
                 <button class="menu-button transparent-button">
-                    <House size={25} />
+                    <UserPen size={25} />
                     <div>Profile</div>
                 </button>
                 <button class="menu-button transparent-button">
-                    <House size={25} />
+                    <Settings size={25} />
                     <div>Settings</div>
                 </button>
             </div>
@@ -79,9 +110,9 @@
                         class="profile-picture"
                     />
                     <div class="profile-names">
-                        <div class="full-name">{userData && userData.name}</div>
+                        <div class="full-name">{displayName}</div>
                         <div class="username pale-text">
-                            {userData && userData.username}
+                            {"@" + (userData && userData.username) || ""}
                         </div>
                     </div>
                 </div>
@@ -90,8 +121,25 @@
                 >
             </div>
         </div>
-        <div class="mid-bar"></div>
-        <div class="right-bar"></div>
+        <div class="mid-bar">
+            <HomePage />
+        </div>
+        <div class="right-bar">
+            <div class="search">
+                <input class="input-bar search-bar" type="text" />
+                <div id="search-icon">
+                    <Search size={20} />
+                </div>
+            </div>
+            <div class="premium-ad pale-border">
+                <div class="ad-title">Subscribe to Premium</div>
+                <div class="ad-desc">
+                    Subscribe to unlock exclusive AY.com features, and enhance
+                    your experience further!
+                </div>
+                <div class="ad-button blue-button">Subscribe</div>
+            </div>
+        </div>
     </div>
 </main>
 
@@ -102,7 +150,7 @@
         width: 100%;
         height: 100vh;
         display: flex;
-        flex-direction: column;
+        flex-direction: row;
         justify-content: center;
         align-items: center;
     }
@@ -119,18 +167,22 @@
     }
 
     .left-bar {
-        width: 16rem;
+        width: 18rem;
         height: 100vh;
-        outline: white;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         align-items: start;
+        padding-top: 1rem;
     }
 
     .logo {
         max-width: 3.5rem;
         height: auto;
+    }
+
+    .menu-bar-logo {
+        width: 1.55rem;
     }
 
     .menu-bar {
@@ -186,5 +238,56 @@
         height: 3rem;
         border-radius: 50%;
         background-color: black;
+    }
+
+    .right-bar {
+        width: 20rem;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: start;
+        align-items: start;
+        padding-top: 2rem;
+        padding-left: 1rem;
+    }
+
+    .search {
+        position: relative;
+        width: 100%;
+        height: 3rem;
+    }
+
+    .search-bar {
+        width: 100%;
+        padding: 0.5rem;
+        padding-left: 2rem;
+    }
+
+    .search-bar:focus {
+        border-color: #00a6ff;
+        outline: none;
+        box-shadow: 0 0 5px rgba(0, 166, 255, 0.5);
+    }
+
+    #search-icon {
+        position: absolute;
+        left: 0.5rem;
+        top: 12%;
+    }
+
+    .premium-ad {
+        width: 100%;
+        padding: 1rem 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 1rem;
+        border-radius: 1rem;
+    }
+
+    .ad-title {
+        font-size: 1.5rem;
+        font-weight: bold;
     }
 </style>

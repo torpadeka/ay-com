@@ -21,6 +21,10 @@
                 color: map.get($values, "color-pale");
             }
 
+            .pale-border {
+                border: 0.15rem solid map.get($values, "color-pale");
+            }
+
             .transparent-button {
                 background-color: map.get($values, "bg");
                 color: map.get($values, "text");
@@ -104,6 +108,18 @@
             .form-checkbox {
                 display: grid;
                 place-content: center;
+            }
+
+            .input-bar {
+                font-size: 1rem;
+                border: 1px solid map.get($values, "bg-invert");
+                background-color: map.get($values, "bg");
+                border-radius: 2rem;
+                color: map.get($values, "text");
+                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+                height: 2rem;
+                outline: none;
+                border: 0.15rem solid map.get($values, "color-pale");
             }
 
             // Tablet: 768px to 1023px
