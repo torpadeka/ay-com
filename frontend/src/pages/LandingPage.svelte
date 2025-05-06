@@ -66,7 +66,7 @@
         justify-content: center;
         align-items: center;
         height: 2.5rem;
-        position: absolute;
+        position: fixed;
         top: 2rem;
         right: 2rem;
     }

@@ -10,6 +10,7 @@
     import MainPage from "./pages/MainPage.svelte";
     import LandingPage from "./pages/LandingPage.svelte";
     import ForgottenPasswordPage from "./pages/ForgottenPasswordPage.svelte";
+    import CompleteDataPage from "./pages/CompleteDataPage.svelte";
 
     let isLoading = $state(true);
     let sessionValue: SessionData | null = $state(null);
@@ -28,30 +29,43 @@
     onMount(async () => {
         await checkSession();
         isLoading = false;
+    });
 
-        const currentPath = window.location.pathname;
-        const guestRoutes = [
-            "/login",
-            "/register",
-            "/landing",
-            "/forgot-password",
-        ];
+    // React to session changes and handle navigation
+    $effect(() => {
+        if (!isLoading && sessionValue !== undefined) {
+            const currentPath = window.location.pathname;
+            const guestRoutes = [
+                "/login",
+                "/register",
+                "/landing",
+                "/forgot-password",
+            ];
 
-        // Handle navigation based on session state
-        if (!sessionValue?.accessToken) {
-            if (!guestRoutes.includes(currentPath)) {
-                navigate("/landing");
+            if (!sessionValue?.accessToken) {
+                if (!guestRoutes.includes(currentPath)) {
+                    navigate("/landing");
+                }
+            } else if (!sessionValue.isVerified) {
+                if (currentPath !== "/verify") {
+                    navigate("/verify");
+                }
+            } else if (!sessionValue.dataComplete) {
+                if (currentPath !== "/complete-data") {
+                    navigate("/complete-data");
+                }
+            } else if (
+                guestRoutes.includes(currentPath) ||
+                currentPath === "/"
+            ) {
+                navigate("/main");
+            } else {
+                navigate("/main");
             }
-        } else if (!sessionValue.isVerified) {
-            if (currentPath !== "/verify") {
-                navigate("/verify");
-            }
-        } else if (guestRoutes.includes(currentPath)) {
-            navigate("/main");
         }
     });
 
-    // React to path changes and session updates
+    // Handle root path redirection
     $effect(() => {
         if (!isLoading) {
             const path = window.location.pathname;
@@ -75,9 +89,10 @@
         <Route path="/login" component={LoginPage} />
         <Route path="/register" component={RegisterPage} />
         <Route path="/verify" component={VerifyRegistrationPage} />
-        <Route path="/main" component={MainPage} />
         <Route path="/landing" component={LandingPage} />
         <Route path="/forgot-password" component={ForgottenPasswordPage} />
+        <Route path="/complete-data" component={CompleteDataPage} />
+        <Route path="/main" component={MainPage} />
         <Route path="/" redirect="/landing" />
     </Router>
 </main>

@@ -610,7 +610,7 @@
         justify-content: center;
         align-items: center;
         height: 2.5rem;
-        position: absolute;
+        position: fixed;
         top: 2rem;
         right: 2rem;
     }
@@ -621,7 +621,7 @@
         justify-content: center;
         align-items: center;
         height: 2.5rem;
-        position: absolute;
+        position: fixed;
         top: 2rem;
         left: 2rem;
     }
@@ -644,10 +644,11 @@
         justify-content: center;
         align-items: center;
         gap: 1rem;
-        width: 100%;
+        width: 70rem;
         padding: 2rem;
         border-radius: 1rem;
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 4rem;
     }
 
     .form-fields {
@@ -747,7 +748,7 @@
 
     select {
         padding-top: 10rem;
-        width: 20rem;
+        width: 20rem; 
         padding-right: 2rem;
     }
 

@@ -230,7 +230,6 @@ func (uc *UsersClient) RefreshTokenHandler() gin.HandlerFunc {
 // @Router /api/session [get]
 func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-
 		accessToken, err := c.Cookie("access_token")
 		uc.logger.Debug(accessToken)
 		if err != nil {
@@ -293,6 +292,7 @@ func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 			"refreshToken": refreshToken,
 			"userId":       userId,
 			"isVerified":   isVerified,
+			"dataComplete": resp.DataComplete,
 		})
 	}
 }
@@ -442,6 +442,7 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
 		c.SetCookie("user_id", resp.UserId, 3600, "/", "localhost", false, true)
 		c.SetCookie("is_verified", strconv.FormatBool(resp.IsVerified), 3600, "/", "localhost", false, true)
+		c.SetCookie("data_complete", "true", 3600, "/", "localhost", false, true)
 
 		c.JSON(http.StatusOK, gin.H{"message": "Registration successful"})
 		c.Redirect(http.StatusFound, config.FrontendURL)
@@ -546,6 +547,7 @@ func (uc *UsersClient) LoginHandler(config model.Config) gin.HandlerFunc {
 		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
 		c.SetCookie("is_verified", strconv.FormatBool(resp.IsVerified), 3600, "/", "localhost", false, true)
 		c.SetCookie("user_id", resp.UserId, 3600, "/", "localhost", false, true)
+		c.SetCookie("data_complete", strconv.FormatBool(resp.DataComplete), 3600, "/", "localhost", false, true)
 
 		c.JSON(http.StatusOK, gin.H{"message": "Login successful"})
 		c.Redirect(http.StatusFound, config.FrontendURL)
@@ -872,5 +874,86 @@ func (uc *UsersClient) GetUserHandler() gin.HandlerFunc {
 			"registrationVerified": resp.RegistrationVerified,
 			"deactivated":          resp.Deactivated,
 		})
+	}
+}
+
+func (uc *UsersClient) CompleteGoogleUserDataHandler(config model.Config) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {
+			uc.logger.Errorf("Failed to parse multipart form: %v", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form"})
+			return
+		}
+
+		userId := c.Request.FormValue("user_id")
+		email := c.Request.FormValue("email")
+		password := c.Request.FormValue("password")
+		securityQuestion := c.Request.FormValue("security_question")
+		securityAnswer := c.Request.FormValue("security_answer")
+
+		if password == "" || securityQuestion == "" || securityAnswer == "" {
+			uc.logger.Error("Missing required fields in data completion form")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Missing required fields"})
+			return
+		}
+
+		banner, bannerHeader, err := c.Request.FormFile("banner")
+		if err != nil {
+			uc.logger.Errorf("Failed to get banner image: %v", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image is required"})
+			return
+		}
+		defer banner.Close()
+
+		if !isValidImage(bannerHeader) {
+			uc.logger.Error("Invalid banner image format")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image must be an image (jpg, png, jpeg)"})
+			return
+		}
+		if bannerHeader.Size > 5*1024*1024 {
+			uc.logger.Error("Banner image too large")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image must be under 5MB"})
+			return
+		}
+
+		bannerURL, err := uc.supabase.UploadFile(c, banner, bannerHeader.Filename, email)
+		if err != nil {
+			uc.logger.Errorf("Failed to upload banner image: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload banner image"})
+			return
+		}
+
+		req := &proto.CompleteGoogleUserDataRequest{
+			UserId:           userId,
+			Email:            email,
+			Password:         password,
+			SecurityQuestion: securityQuestion,
+			SecurityAnswer:   securityAnswer,
+			BannerUrl:        bannerURL,
+		}
+
+		uc.logger.Infof("Completing data request: email=%s", email)
+
+		_, err = uc.client.CompleteGoogleUserData(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.InvalidArgument:
+					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+				case codes.AlreadyExists:
+					c.JSON(http.StatusConflict, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.SetCookie("data_complete", "true", 3600, "/", "localhost", false, true)
+
+		c.JSON(http.StatusOK, gin.H{"message": "Data Completion successful"})
+		c.Redirect(http.StatusFound, config.FrontendURL)
 	}
 }

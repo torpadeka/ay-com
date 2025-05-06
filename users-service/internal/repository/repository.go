@@ -62,7 +62,7 @@ func (r *UserRepository) UpdateUser(ctx context.Context, user *model.User) error
 	return r.db.WithContext(ctx).
 		Model(&model.User{}).
 		Where("id = ?", user.ID).
-		Update("registration_verified", user.RegistrationVerified).Error
+		Updates(user).Error
 }
 
 func (r *UserRepository) CreateVerificationCode(ctx context.Context, verificationCode *model.VerificationCode) error {

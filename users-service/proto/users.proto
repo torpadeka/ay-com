@@ -15,6 +15,7 @@ service UsersService {
     rpc GoogleLogin(GoogleLoginRequest) returns (GoogleLoginResponse) {}
     rpc VerifySession(VerifySessionRequest) returns (VerifySessionResponse);
     rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+    rpc CompleteGoogleUserData(CompleteGoogleUserDataRequest) returns (CompleteGoogleUserDataResponse);
 }
 
 message GoogleLoginRequest {
@@ -65,6 +66,7 @@ message LoginResponse {
     string refresh_token = 2;
     bool is_verified = 3;
     string user_id = 4;
+    bool data_complete = 5;
 }
 
 message GetUserByTokenRequest {
@@ -154,6 +156,7 @@ message VerifySessionRequest {
 
 message VerifySessionResponse {
     bool is_valid = 1;
+    bool data_complete = 2;
 }
 
 message RefreshTokenRequest {
@@ -162,4 +165,17 @@ message RefreshTokenRequest {
 
 message RefreshTokenResponse {
     string access_token = 1;
+}
+
+message CompleteGoogleUserDataRequest {
+    string user_id = 1;
+    string email = 2;
+    string banner_url = 3;
+    string password = 4;
+    string security_question = 5;
+    string security_answer = 6;
+}
+
+message CompleteGoogleUserDataResponse {
+    bool success = 1;
 }

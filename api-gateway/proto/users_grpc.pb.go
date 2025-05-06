@@ -31,6 +31,7 @@ const (
 	UsersService_GoogleLogin_FullMethodName            = "/users.UsersService/GoogleLogin"
 	UsersService_VerifySession_FullMethodName          = "/users.UsersService/VerifySession"
 	UsersService_RefreshToken_FullMethodName           = "/users.UsersService/RefreshToken"
+	UsersService_CompleteGoogleUserData_FullMethodName = "/users.UsersService/CompleteGoogleUserData"
 )
 
 // UsersServiceClient is the client API for UsersService service.
@@ -49,6 +50,7 @@ type UsersServiceClient interface {
 	GoogleLogin(ctx context.Context, in *GoogleLoginRequest, opts ...grpc.CallOption) (*GoogleLoginResponse, error)
 	VerifySession(ctx context.Context, in *VerifySessionRequest, opts ...grpc.CallOption) (*VerifySessionResponse, error)
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenResponse, error)
+	CompleteGoogleUserData(ctx context.Context, in *CompleteGoogleUserDataRequest, opts ...grpc.CallOption) (*CompleteGoogleUserDataResponse, error)
 }
 
 type usersServiceClient struct {
@@ -179,6 +181,16 @@ func (c *usersServiceClient) RefreshToken(ctx context.Context, in *RefreshTokenR
 	return out, nil
 }
 
+func (c *usersServiceClient) CompleteGoogleUserData(ctx context.Context, in *CompleteGoogleUserDataRequest, opts ...grpc.CallOption) (*CompleteGoogleUserDataResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompleteGoogleUserDataResponse)
+	err := c.cc.Invoke(ctx, UsersService_CompleteGoogleUserData_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UsersServiceServer is the server API for UsersService service.
 // All implementations must embed UnimplementedUsersServiceServer
 // for forward compatibility.
@@ -195,6 +207,7 @@ type UsersServiceServer interface {
 	GoogleLogin(context.Context, *GoogleLoginRequest) (*GoogleLoginResponse, error)
 	VerifySession(context.Context, *VerifySessionRequest) (*VerifySessionResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
+	CompleteGoogleUserData(context.Context, *CompleteGoogleUserDataRequest) (*CompleteGoogleUserDataResponse, error)
 	mustEmbedUnimplementedUsersServiceServer()
 }
 
@@ -240,6 +253,9 @@ func (UnimplementedUsersServiceServer) VerifySession(context.Context, *VerifySes
 }
 func (UnimplementedUsersServiceServer) RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RefreshToken not implemented")
+}
+func (UnimplementedUsersServiceServer) CompleteGoogleUserData(context.Context, *CompleteGoogleUserDataRequest) (*CompleteGoogleUserDataResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CompleteGoogleUserData not implemented")
 }
 func (UnimplementedUsersServiceServer) mustEmbedUnimplementedUsersServiceServer() {}
 func (UnimplementedUsersServiceServer) testEmbeddedByValue()                      {}
@@ -478,6 +494,24 @@ func _UsersService_RefreshToken_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UsersService_CompleteGoogleUserData_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompleteGoogleUserDataRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UsersServiceServer).CompleteGoogleUserData(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UsersService_CompleteGoogleUserData_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UsersServiceServer).CompleteGoogleUserData(ctx, req.(*CompleteGoogleUserDataRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UsersService_ServiceDesc is the grpc.ServiceDesc for UsersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -532,6 +566,10 @@ var UsersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RefreshToken",
 			Handler:    _UsersService_RefreshToken_Handler,
+		},
+		{
+			MethodName: "CompleteGoogleUserData",
+			Handler:    _UsersService_CompleteGoogleUserData_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

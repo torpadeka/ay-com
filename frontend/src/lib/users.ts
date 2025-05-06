@@ -7,6 +7,7 @@ export interface SessionData {
     refreshToken: string;
     userId: string;
     isVerified: boolean;
+    dataComplete: boolean;
 }
 
 export interface RegistrationAvailability {
@@ -19,14 +20,22 @@ export async function getSessionData(): Promise<SessionData | null> {
         const response = await api.get("/session", {
             withCredentials: true,
         });
-        const { accessToken, refreshToken, userId, isVerified } = response.data;
+        const { accessToken, refreshToken, userId, isVerified, dataComplete } =
+            response.data;
         if (
             accessToken &&
             refreshToken &&
             userId &&
-            typeof isVerified === "boolean"
+            typeof isVerified === "boolean" &&
+            typeof dataComplete === "boolean"
         ) {
-            return { accessToken, refreshToken, userId, isVerified };
+            return {
+                accessToken,
+                refreshToken,
+                userId,
+                isVerified,
+                dataComplete,
+            };
         }
         return null;
     } catch (error) {
@@ -41,8 +50,8 @@ export async function getSessionData(): Promise<SessionData | null> {
 }
 
 export async function checkRegistrationAvailability(
-    email: String,
-    username: String
+    email: string,
+    username: string
 ): Promise<RegistrationAvailability | null> {
     try {
         const response = await api.post("/check-availability", {
@@ -88,7 +97,7 @@ async function makeAuthenticatedRequest<T>(
 ): Promise<T> {
     let session = await getSessionData();
     if (!session) {
-        throw new Error("No session found. Please log in.");
+        throw new Error("No session found when making authenticated request!");
     }
 
     let { accessToken } = session;
@@ -228,6 +237,7 @@ export async function resendVerificationCode(
 
 export async function getUserByToken(): Promise<GetUserByTokenResponse> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
+        console.log("Getting user by token, access token:", accessToken);
         const response = await api.get("/user/token", {
             headers: {
                 Authorization: `Bearer ${accessToken}`,
@@ -266,4 +276,32 @@ export async function getUserByToken(): Promise<GetUserByTokenResponse> {
     });
 
     return result;
+}
+
+export async function completeGoogleUserData(
+    formData: FormData
+): Promise<void> {
+    try {
+        const result = await makeAuthenticatedRequest(async (accessToken) => {
+            const response = await api.post(
+                "/complete-google-user-data",
+                formData,
+                {
+                    headers: {
+                        "Content-Type": "multipart/form-data",
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Data completion failed");
+            }
+        });
+    } catch (error: any) {
+        throw new Error(
+            error.response?.data?.error || "Data completion failed"
+        );
+    }
 }

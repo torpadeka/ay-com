@@ -5,7 +5,6 @@
     import { navigate } from "svelte5-router";
     import { session, theme, toggleTheme } from "../lib/stores";
     import { ArrowBigLeft, SunMoon } from "lucide-svelte";
-    import api from "../lib/api";
     import { getSessionData, loginUser } from "../lib/users";
     import { Recaptcha, recaptcha } from "@beyowi/svelte-recaptcha-v2";
 
@@ -28,12 +27,15 @@
             const accessToken = sessionData?.accessToken;
             const userId = sessionData?.userId;
             const isVerified = sessionData?.isVerified;
+            const dataComplete = sessionData?.dataComplete;
 
             session.set(sessionData);
 
             if (accessToken && userId) {
                 if (!isVerified) {
                     navigate("/verify");
+                } else if (!dataComplete) {
+                    navigate("/complete-data");
                 } else {
                     navigate("/main");
                 }
@@ -253,7 +255,7 @@
         justify-content: center;
         align-items: center;
         height: 2.5rem;
-        position: absolute;
+        position: fixed;
         top: 2rem;
         right: 2rem;
     }
@@ -264,7 +266,7 @@
         justify-content: center;
         align-items: center;
         height: 2.5rem;
-        position: absolute;
+        position: fixed;
         top: 2rem;
         left: 2rem;
     }

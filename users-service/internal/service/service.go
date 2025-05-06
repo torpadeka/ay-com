@@ -1,4 +1,3 @@
-// users-service/service/users_service.go
 package service
 
 import (
@@ -368,7 +367,13 @@ func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (
 	}
 
 	s.logger.Info("User logged in: " + req.Email)
-	return &proto.LoginResponse{AccessToken: accessTokenString, RefreshToken: refreshTokenString, IsVerified: user.RegistrationVerified, UserId: strconv.Itoa(user.ID)}, nil
+
+	dataComplete := true
+
+	if user.BannerURL == "" || user.SecurityQuestion == "" || user.SecurityAnswerHash == "" || user.PasswordHash == "" {
+		dataComplete = false
+	}
+	return &proto.LoginResponse{AccessToken: accessTokenString, RefreshToken: refreshTokenString, IsVerified: user.RegistrationVerified, UserId: strconv.Itoa(user.ID), DataComplete: dataComplete}, nil
 }
 
 func (s *UsersService) VerifyUser(ctx context.Context, req *proto.VerifyRequest) (*proto.VerifyResponse, error) {
@@ -796,13 +801,19 @@ func (s *UsersService) VerifySession(ctx context.Context, req *proto.VerifySessi
 		return nil, status.Errorf(codes.NotFound, "Failed to convert user ID to string")
 	}
 
-	if _, err := s.repo.GetUserByID(ctx, id); err != nil {
+	dataComplete := true
+
+	if user, err := s.repo.GetUserByID(ctx, id); err != nil {
 		return nil, status.Errorf(codes.NotFound, "User not found")
+	} else {
+		if user.BannerURL == "" || user.SecurityQuestion == "" || user.SecurityAnswerHash == "" || user.PasswordHash == "" {
+			dataComplete = false
+		}
 	}
 
 	s.logger.Debug("Verified!")
 
-	return &proto.VerifySessionResponse{IsValid: true}, nil
+	return &proto.VerifySessionResponse{IsValid: true, DataComplete: dataComplete}, nil
 }
 
 func (s *UsersService) RefreshToken(ctx context.Context, req *proto.RefreshTokenRequest) (*proto.RefreshTokenResponse, error) {
@@ -839,4 +850,49 @@ func (s *UsersService) RefreshToken(ctx context.Context, req *proto.RefreshToken
 	}
 
 	return &proto.RefreshTokenResponse{AccessToken: accessToken}, nil
+}
+
+func (s *UsersService) CompleteGoogleUserData(ctx context.Context, req *proto.CompleteGoogleUserDataRequest) (*proto.CompleteGoogleUserDataResponse, error) {
+	if req.BannerUrl == "" || req.Password == "" || req.SecurityQuestion == "" || req.SecurityAnswer == "" {
+		s.logger.Error("Missing required fields in CompleteGoogleUserDataRequest")
+		return nil, status.Error(codes.InvalidArgument, "Missing required fields")
+	}
+
+	// Hash password with salt
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		s.logger.Error("Failed to hash password: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to hash password")
+	}
+
+	// Hash security answer
+	securityAnswerHash, err := bcrypt.GenerateFromPassword([]byte(req.SecurityAnswer), bcrypt.DefaultCost)
+	if err != nil {
+		s.logger.Error("Failed to hash security answer: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to hash security answer")
+	}
+
+	userId, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		s.logger.Error("Failed to convert id: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to convert id")
+	}
+
+	user, err := s.repo.GetUserByID(ctx, userId)
+
+	if err != nil {
+		s.logger.Error("User not found: " + err.Error())
+		return nil, status.Error(codes.Internal, "User not found!")
+	}
+
+	user.BannerURL = req.BannerUrl
+	user.PasswordHash = string(passwordHash)
+	user.SecurityQuestion = req.SecurityQuestion
+	user.SecurityAnswerHash = string(securityAnswerHash)
+
+	s.repo.UpdateUser(ctx, user)
+
+	return &proto.CompleteGoogleUserDataResponse{
+		Success: true,
+	}, nil
 }
