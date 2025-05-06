@@ -1,11 +1,11 @@
 export interface GetUserByTokenResponse {
     userId: number;
-    name: String;
-    username: String;
-    email: String;
-    profilePictureUrl: String;
-    bannerUrl: String;
-    bio: String;
+    name: string;
+    username: string;
+    email: string;
+    profilePictureUrl: string;
+    bannerUrl: string;
+    bio: string;
     isBanned: Boolean;
     isPremium: Boolean;
     isPrivate: Boolean;

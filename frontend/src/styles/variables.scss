@@ -4,14 +4,16 @@ $themes: (
         text-invert: #ffffff,
         bg: #ffffff,
         bg-invert: #000000,
-        special-button: #00a6ff,
+        bg-highlight: #efefef,
+        color-pale: #898989,
     ),
     dark: (
         text: #ffffff,
         text-invert: #000000,
         bg: #000000,
         bg-invert: #ffffff,
-        special-button: #00a6ff,
+        bg-highlight: #171717,
+        color-pale: #898989,
     ),
 );
 

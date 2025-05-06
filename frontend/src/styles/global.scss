@@ -17,6 +17,25 @@
                 line-height: 1.5;
             }
 
+            .pale-text {
+                color: map.get($values, "color-pale");
+            }
+
+            .transparent-button {
+                background-color: map.get($values, "bg");
+                color: map.get($values, "text");
+                border: none;
+                padding: 0.5rem 1rem;
+                border-radius: 2rem;
+                cursor: pointer;
+                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            }
+
+            .transparent-button:hover {
+                background-color: map.get($values, "bg-highlight");
+                transition: cubic-bezier(0.075, 0.82, 0.165, 1) 1s;
+            }
+
             .button {
                 background-color: map.get($values, "bg-invert");
                 color: map.get($values, "text-invert");
@@ -34,7 +53,7 @@
             }
 
             .blue-button {
-                background-color: map.get($values, "special-button");
+                background-color: #00a6ff;
                 color: white;
                 border: none;
                 padding: 0.5rem 1rem;

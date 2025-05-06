@@ -155,10 +155,14 @@
                     </div>
                 </div>
             </div>
-            <button type="submit" disabled={loading}>Verify</button>
+            <button
+                class="blue-button form-button"
+                type="submit"
+                disabled={loading}>Verify</button
+            >
             <button
                 type="button"
-                class="resend-button"
+                class="button form-button"
                 onclick={handleResendCode}
                 disabled={loading}
             >
@@ -222,7 +226,6 @@
         padding: 2rem;
         border-radius: 1rem;
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        background-color: #fff;
     }
 
     .verify-title {
@@ -262,7 +265,6 @@
         left: 1rem;
         top: 0.25rem;
         z-index: 1;
-        color: #333;
     }
 
     .input-wrapper {
@@ -270,19 +272,16 @@
         width: 100%;
     }
 
-    input {
-        padding: 0.5rem;
-        width: 100%;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        background-color: #fff;
-        font-size: 1rem;
-        box-sizing: border-box;
+    .form-button {
+        width: 10rem;
+    }
+
+    input[type="text"] {
+        padding-top: 1rem;
+        padding-right: 2rem;
     }
 
     .form-input {
-        padding-top: 1rem;
-        padding-right: 2rem;
         width: 100%;
         border: 2px solid #555;
         border-radius: 6px;
@@ -297,30 +296,6 @@
         border-color: #00a6ff;
         outline: none;
         box-shadow: 0 0 5px rgba(0, 166, 255, 0.5);
-    }
-
-    .resend-button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        width: 15rem;
-        padding: 0.75rem;
-        background-color: #f0f0f0;
-        color: #333;
-        border: 1px solid #d3d3d3;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 1.1rem;
-    }
-
-    .resend-button:hover {
-        background-color: #e0e0e0;
-    }
-
-    .resend-button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
     }
 
     .error {
@@ -351,12 +326,11 @@
         }
 
         label {
-            font-size: 0.9rem;
+            font-size: 0.7rem;
         }
 
-        .resend-button {
-            font-size: 1rem;
-            padding: 0.6rem;
+        .verify-form {
+            width: 50rem;
         }
     }
 
@@ -366,7 +340,7 @@
         }
 
         .verify-form {
-            max-width: 300px;
+            max-width: 25rem;
             padding: 1rem;
             gap: 1rem;
         }
@@ -386,11 +360,6 @@
 
         label {
             font-size: 0.8rem;
-        }
-
-        .resend-button {
-            font-size: 0.9rem;
-            padding: 0.5rem;
         }
 
         .error,

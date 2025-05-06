@@ -19,7 +19,7 @@
     session.subscribe((value) => {
         sessionValue = value;
     });
-
+    
     // Subscribe to theme updates and apply to <html>
     theme.subscribe((value) => {
         document.documentElement.classList.remove("theme-light", "theme-dark");
