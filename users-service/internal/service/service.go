@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"crypto/rand"
-	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -160,6 +159,13 @@ func (s *UsersService) GoogleLogin(ctx context.Context, req *proto.GoogleLoginRe
 		return nil, status.Errorf(codes.Internal, "Failed to generate refresh token: %v", err)
 	}
 
+	s.logger.Debugf("Storing refresh token with the token: %s", refreshTokenString)
+	// Store the refresh token in the database
+	if err := s.repo.CreateRefreshToken(ctx, user.ID, refreshTokenString, time.Now().Add(time.Hour*24*7)); err != nil {
+		s.logger.Errorf("Failed to store refresh token: %v", err)
+		return nil, status.Errorf(codes.Internal, "Failed to store refresh token: %v", err)
+	}
+
 	return &proto.GoogleLoginResponse{
 		UserId:       strconv.Itoa(user.ID),
 		AccessToken:  accessTokenString,
@@ -314,11 +320,13 @@ func (s *UsersService) RegisterUser(ctx context.Context, req *proto.RegisterRequ
 	refreshTokenString, err := refreshToken.SignedString([]byte(s.jwtSecret))
 
 	if err != nil {
-
 		s.logger.Error("Failed to generate refresh token: " + err.Error())
-
 		return nil, status.Error(codes.Internal, "Failed to generate refresh token")
+	}
 
+	if err := s.repo.CreateRefreshToken(ctx, id, refreshTokenString, time.Now().Add(time.Hour*24*7)); err != nil {
+		s.logger.Error("Failed to store refresh token: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to store refresh token")
 	}
 
 	s.logger.Info("User registered: " + req.Email)
@@ -364,6 +372,11 @@ func (s *UsersService) LoginUser(ctx context.Context, req *proto.LoginRequest) (
 
 		return nil, status.Error(codes.Internal, "Failed to generate refresh token")
 
+	}
+
+	if err := s.repo.CreateRefreshToken(ctx, user.ID, refreshTokenString, time.Now().Add(time.Hour*24*7)); err != nil {
+		s.logger.Error("Failed to store refresh token: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to store refresh token")
 	}
 
 	s.logger.Info("User logged in: " + req.Email)
@@ -775,7 +788,21 @@ func (s *UsersService) GetUserByToken(ctx context.Context, req *proto.GetUserByT
 
 func (s *UsersService) VerifySession(ctx context.Context, req *proto.VerifySessionRequest) (*proto.VerifySessionResponse, error) {
 	s.logger.Debug("Verifying Session...")
+
+	// Validate request parameters
+	if req.AccessToken == "" {
+		s.logger.Error("Access token is empty")
+		return nil, status.Errorf(codes.InvalidArgument, "access token is required")
+	}
+	if req.UserId == "" {
+		s.logger.Error("User ID is empty")
+		return nil, status.Errorf(codes.InvalidArgument, "user ID is required")
+	}
+
+	s.logger.Debugf("Received AccessToken: %s, UserId: %s", req.AccessToken, req.UserId)
+
 	// Validate the access token
+	s.logger.Debug("Parsing access token...")
 	token, err := jwt.Parse(req.AccessToken, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -783,73 +810,125 @@ func (s *UsersService) VerifySession(ctx context.Context, req *proto.VerifySessi
 		return []byte(s.jwtSecret), nil
 	})
 	if err != nil {
-		return nil, status.Errorf(codes.Unauthenticated, "Invalid token: %v", err)
+		s.logger.Errorf("Failed to parse access token: %v", err)
+		return nil, status.Errorf(codes.Unauthenticated, "invalid token: %v", err)
 	}
 
 	if !token.Valid {
-		return nil, status.Errorf(codes.Unauthenticated, "Invalid token")
+		s.logger.Error("Access token is invalid")
+		return nil, status.Errorf(codes.Unauthenticated, "invalid token")
 	}
 
 	// Extract user ID from token claims
+	s.logger.Debug("Extracting user ID from token claims...")
 	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok || claims["sub"] != req.UserId {
-		return nil, status.Errorf(codes.Unauthenticated, "Token does not match user ID")
+	if !ok {
+		s.logger.Error("Invalid token claims")
+		return nil, status.Errorf(codes.Unauthenticated, "invalid token claims")
+	}
+	sub, ok := claims["sub"].(string)
+	if !ok {
+		s.logger.Errorf("Invalid user ID in token claims: claims=%v", claims)
+		return nil, status.Errorf(codes.Unauthenticated, "invalid user ID in token")
 	}
 
+	// Compare user ID from token with request
+	if sub != req.UserId {
+		s.logger.Errorf("Token user ID (%s) does not match request user ID (%s)", sub, req.UserId)
+		return nil, status.Errorf(codes.Unauthenticated, "token does not match user ID")
+	}
+
+	// Convert user ID to integer
+	s.logger.Debug("Converting user ID to integer...")
 	id, err := strconv.Atoi(req.UserId)
 	if err != nil {
-		return nil, status.Errorf(codes.NotFound, "Failed to convert user ID to string")
+		s.logger.Errorf("Failed to convert user ID to integer: %v", err)
+		return nil, status.Errorf(codes.InvalidArgument, "failed to convert user ID: %v", err)
 	}
 
-	dataComplete := true
-
-	if user, err := s.repo.GetUserByID(ctx, id); err != nil {
-		return nil, status.Errorf(codes.NotFound, "User not found")
-	} else {
-		if user.BannerURL == "" || user.SecurityQuestion == "" || user.SecurityAnswerHash == "" || user.PasswordHash == "" {
-			dataComplete = false
+	// Fetch user from database
+	s.logger.Debugf("Fetching user with ID %d from database...", id)
+	user, err := s.repo.GetUserByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Errorf("User not found for ID %d", id)
+			return nil, status.Errorf(codes.NotFound, "user not found")
 		}
+		s.logger.Errorf("Failed to fetch user from database: %v", err)
+		return nil, status.Errorf(codes.Internal, "failed to fetch user: %v", err)
+	}
+
+	// Determine if user data is complete
+	dataComplete := true
+	if user.BannerURL == "" || user.SecurityQuestion == "" || user.SecurityAnswerHash == "" || user.PasswordHash == "" {
+		dataComplete = false
 	}
 
 	s.logger.Debug("Verified!")
-
-	return &proto.VerifySessionResponse{IsValid: true, DataComplete: dataComplete}, nil
+	return &proto.VerifySessionResponse{
+		IsValid:      true,
+		DataComplete: dataComplete,
+	}, nil
 }
 
 func (s *UsersService) RefreshToken(ctx context.Context, req *proto.RefreshTokenRequest) (*proto.RefreshTokenResponse, error) {
+	s.logger.Debug("Refreshing Token...")
+
 	refreshToken := req.RefreshToken
 	if refreshToken == "" {
+		s.logger.Debug("Refresh token is empty, returning invalid argument error")
 		return nil, status.Errorf(codes.InvalidArgument, "refresh token is required")
 	}
 
+	s.logger.Debug("Fetching refresh token record...")
 	refreshTokenRecord, err := s.repo.GetRefreshToken(ctx, refreshToken)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
+			s.logger.Debug("Refresh token not found in database")
 			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired refresh token")
 		}
+		s.logger.Errorf("Database error while fetching refresh token: %s", err)
 		return nil, status.Errorf(codes.Internal, "database error: %v", err)
 	}
+	s.logger.Debugf("Refresh token record fetched successfully: %s", refreshTokenRecord.Token)
 
+	s.logger.Debug("Generating new access token...")
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub": refreshTokenRecord.UserID,
+		"sub": fmt.Sprintf("%d", refreshTokenRecord.UserID), // Explicitly format as string
 		"exp": time.Now().Add(time.Hour).Unix(),
 	})
-	accessToken, err := token.SignedString(s.jwtSecret)
+
+	// Since s.jwtSecret is a string, convert it directly to []byte
+	key := []byte(s.jwtSecret)
+	accessToken, err := token.SignedString(key)
 	if err != nil {
+		s.logger.Errorf("Failed to generate access token: %s", err)
 		return nil, status.Errorf(codes.Internal, "failed to generate access token: %v", err)
 	}
+	s.logger.Debugf("Access token generated successfully: %s", accessToken)
 
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to generate refresh token: %v", err)
+	s.logger.Debug("Generating new refresh token...")
+	// Generate refresh token
+	newRefreshToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": strconv.Itoa(refreshTokenRecord.UserID),
+		"exp": time.Now().Add(time.Hour * 24 * 7).Unix(),
+	})
+	newRefreshTokenString, err := newRefreshToken.SignedString([]byte(s.jwtSecret))
+	if err != nil {
+		s.logger.Errorf("Failed to generate refresh token: %v", err)
+		return nil, status.Errorf(codes.Internal, "Failed to generate refresh token: %v", err)
 	}
-	newRefreshToken := base64.URLEncoding.EncodeToString(b)
 
-	if err := s.repo.UpdateRefreshToken(ctx, refreshToken, newRefreshToken, time.Now().Add(24*7*time.Hour)); err != nil {
+	s.logger.Debugf("Updating refresh token with the token: %s", newRefreshTokenString)
+
+	if err := s.repo.UpdateRefreshToken(ctx, refreshToken, newRefreshTokenString, time.Now().Add(24*7*time.Hour)); err != nil {
+		s.logger.Errorf("Failed to update refresh token in database: %s", err)
 		return nil, status.Errorf(codes.Internal, "failed to update refresh token: %v", err)
 	}
+	s.logger.Debug("Refresh token updated successfully")
 
-	return &proto.RefreshTokenResponse{AccessToken: accessToken}, nil
+	s.logger.Debug("Refreshed Successfully!")
+	return &proto.RefreshTokenResponse{AccessToken: accessToken, RefreshToken: newRefreshTokenString}, nil
 }
 
 func (s *UsersService) CompleteGoogleUserData(ctx context.Context, req *proto.CompleteGoogleUserDataRequest) (*proto.CompleteGoogleUserDataResponse, error) {

@@ -109,14 +109,21 @@ func (r *UserRepository) CreateGoogleAuth(ctx context.Context, googleAuth *model
 func (r *UserRepository) GetRefreshToken(ctx context.Context, token string) (*model.RefreshToken, error) {
 	var refreshToken model.RefreshToken
 	if err := r.db.WithContext(ctx).
-		Where("token = ? AND expiry > ?", token, time.Now()).
+		Where("token = ? AND expires_at > ?", token, time.Now()).
 		First(&refreshToken).Error; err != nil {
 		return nil, err
 	}
 	return &refreshToken, nil
 }
 
-func (r *UserRepository) CreateRefreshToken(ctx context.Context, refreshToken *model.RefreshToken) error {
+func (r *UserRepository) CreateRefreshToken(ctx context.Context, userID int, token string, expiresAt time.Time) error {
+	refreshToken := &model.RefreshToken{
+		UserID:    userID,
+		Token:     token,
+		ExpiresAt: expiresAt,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
 	return r.db.WithContext(ctx).Create(refreshToken).Error
 }
 
@@ -125,7 +132,7 @@ func (r *UserRepository) UpdateRefreshToken(ctx context.Context, token string, n
 		Model(&model.RefreshToken{}).
 		Where("token = ?", token).
 		Updates(map[string]interface{}{
-			"token":  newToken,
-			"expiry": expiry,
+			"token":      newToken,
+			"expires_at": expiry,
 		}).Error
 }

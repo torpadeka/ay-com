@@ -65,12 +65,13 @@ func (uc *UsersClient) SetupGoogleOauth(config model.Config) {
 	}
 }
 
-// @Summary Initiate Google OAuth2 login
-// @Description Redirects the user to Google’s OAuth2 consent screen
-// @Tags Auth
-// @Produce json
-// @Success 302 {string} redirect "Redirects to Google login page"
-// @Router /auth/google/login [get]
+// @Summary      Initiate Google OAuth2 login
+// @Description  Redirects the user to Google's OAuth2 consent screen for authentication.
+// @Tags         Auth
+// @Produce      json
+// @Success      302  {string}  string  "Redirects to Google login page"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /auth/google/login [get]
 func (uc *UsersClient) GoogleLoginHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Generate a random state for CSRF protection
@@ -80,16 +81,16 @@ func (uc *UsersClient) GoogleLoginHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary Google OAuth2 callback
-// @Description Handles the callback from Google after user authentication
-// @Tags Auth
-// @Produce json
-// @Param code query string true "Authorization code from Google"
-// @Param state query string true "State parameter for CSRF protection"
-// @Success 200 {object} map[string]string "Returns user ID and access token"
-// @Failure 400 {object} model.ErrorResponse "Bad request"
-// @Failure 500 {object} model.ErrorResponse "Internal server error"
-// @Router /auth/google/callback [get]
+// @Summary      Google OAuth2 callback
+// @Description  Handles the callback from Google after user authentication, exchanges the authorization code for a token, retrieves user info, and logs the user in by setting authentication cookies.
+// @Tags         Auth
+// @Produce      json
+// @Param        code   query  string  true  "Authorization code from Google"
+// @Param        state  query  string  true  "State parameter for CSRF protection"
+// @Success      302  {string}  string  "Redirects to frontend login page"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid OAuth state"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error - failed to process Google login"
+// @Router       /auth/google/callback [get]
 func (uc *UsersClient) GoogleCallbackHandler(config model.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		state := c.Query("state")
@@ -178,15 +179,16 @@ func generateStateOauthCookie(c *gin.Context) string {
 	return state
 }
 
-// @Summary Refresh access token
-// @Description Refreshes the access token using the refresh token stored in an HTTP-only cookie.
-// @Tags Authentication
-// @Produce json
-// @Success 200 {object} map[string]string "Returns a success message; new access token is set in cookie"
-// @Success 200 {example} {"message": "Token refreshed successfully"}
-// @Failure 401 {object} map[string]string "Unauthorized error if refresh token is missing or invalid"
-// @Failure 401 {example} {"error": "Invalid refresh token"}
-// @Router /api/refresh-token [post]
+// @Summary      Refresh access token
+// @Description  Refreshes the access token using the refresh token stored in an HTTP-only cookie. The client must include credentials (e.g., `withCredentials: true` in Axios) to send cookies.
+// @Tags         Authentication
+// @Produce      json
+// @Success      200  {object}  object{message=string}  "Returns a success message; new access token is set in cookie"
+// @Success      200  {example}  {"message": "Token refreshed successfully"}
+// @Failure      401  {object}  model.ErrorResponse  "Unauthorized - refresh token missing or invalid"
+// @Failure      401  {example}  {"error": "Invalid refresh token"}
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/refresh-token [post]
 func (uc *UsersClient) RefreshTokenHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		refreshToken, err := c.Cookie("refresh_token")
@@ -216,19 +218,21 @@ func (uc *UsersClient) RefreshTokenHandler() gin.HandlerFunc {
 
 		// Set new access token in cookie
 		c.SetCookie("access_token", resp.AccessToken, 3600, "/", "localhost", false, true)
+		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
 		c.JSON(http.StatusOK, gin.H{"message": "Token refreshed successfully"})
 	}
 }
 
-// @Summary Retrieve and validate session data
-// @Description Fetches the access token, refresh token, user ID, and verification status from HTTP-only cookies, and validates the session with the users-service. The client must include credentials (e.g., `withCredentials: true` in Axios) to send cookies.
-// @Tags Authentication
-// @Produce json
-// @Success 200 {object} map[string]interface{} "Session data containing accessToken, refreshToken, userId, and isVerified"
-// @Success 200 {example} {"accessToken": "jwt.token.here", "refreshToken": "refresh.token.here", "userId": "123", "isVerified": true}
-// @Failure 401 {object} map[string]string "Unauthorized error if cookies are missing or session is invalid"
-// @Failure 401 {example} {"error": "Invalid session"}
-// @Router /api/session [get]
+// @Summary      Retrieve and validate session data
+// @Description  Fetches the access token, refresh token, user ID, and verification status from HTTP-only cookies, and validates the session with the users-service. The client must include credentials (e.g., `withCredentials: true` in Axios) to send cookies.
+// @Tags         Authentication
+// @Produce      json
+// @Success      200  {object}  object{accessToken=string,refreshToken=string,userId=string,isVerified=bool,dataComplete=bool}  "Session data"
+// @Success      200  {example}  {"accessToken": "jwt.token.here", "refreshToken": "refresh.token.here", "userId": "123", "isVerified": true, "dataComplete": true}
+// @Failure      401  {object}  model.ErrorResponse  "Unauthorized - cookies missing or session invalid"
+// @Failure      401  {example}  {"error": "Invalid session"}
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/session [get]
 func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		accessToken, err := c.Cookie("access_token")
@@ -273,7 +277,7 @@ func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 			if st, ok := status.FromError(err); ok {
 				switch st.Code() {
 				case codes.Unauthenticated:
-					c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid	 session"})
+					c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid session"})
 				default:
 					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
 				}
@@ -298,28 +302,28 @@ func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary Register a new user
-// @Description Registers a new user with the provided details, including profile picture and banner image, and initiates email verification. Sets access_token, refresh_token, and user_id as HTTP-only cookies.
-// @Tags Users
-// @Accept multipart/form-data
-// @Produce json
-// @Param name formData string true "User's full name"
-// @Param username formData string true "User's unique username"
-// @Param email formData string true "User's email address"
-// @Param password formData string true "User's password"
-// @Param gender formData string true "User's gender (e.g., male, female)"
-// @Param date_of_birth formData string true "User's date of birth in YYYY-MM-DD format"
-// @Param security_question formData string true "Security question for password recovery"
-// @Param security_answer formData string true "Answer to the security question"
-// @Param newsletter_subscribed formData string true "Whether the user subscribes to the newsletter (true/false)"
-// @Param profile_picture formData file true "Profile picture image (jpg, png, jpeg, max 5MB)"
-// @Param banner formData file true "Banner image (jpg, png, jpeg, max 5MB)"
-// @Success 200 {object} map[string]string "Returns a success message"
-// @Success 200 {example} {"message": "Registration successful"}
-// @Failure 400 {object} model.ErrorResponse "Bad request - missing or invalid fields"
-// @Failure 409 {object} model.ErrorResponse "Conflict - email or username already exists"
-// @Failure 500 {object} model.ErrorResponse "Internal server error - failed to process registration"
-// @Router /api/register [post]
+// @Summary      Register a new user
+// @Description  Registers a new user with the provided details, including profile picture and banner image, and initiates email verification. Sets access_token, refresh_token, user_id, is_verified, and data_complete as HTTP-only cookies.
+// @Tags         Users
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        name                  formData  string  true  "User's full name"
+// @Param        username              formData  string  true  "User's unique username"
+// @Param        email                 formData  string  true  "User's email address"
+// @Param        password              formData  string  true  "User's password"
+// @Param        gender                formData  string  true  "User's gender (e.g., male, female)"
+// @Param        date_of_birth         formData  string  true  "User's date of birth in YYYY-MM-DD format"
+// @Param        security_question     formData  string  true  "Security question for password recovery"
+// @Param        security_answer       formData  string  true  "Answer to the security question"
+// @Param        newsletter_subscribed formData  string  true  "Whether the user subscribes to the newsletter (true/false)"
+// @Param        profile_picture       formData  file    true  "Profile picture image (jpg, png, jpeg, max 5MB)"
+// @Param        banner                formData  file    true  "Banner image (jpg, png, jpeg, max 5MB)"
+// @Success      200  {object}  object{message=string}  "Registration successful"
+// @Success      200  {example}  {"message": "Registration successful"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing or invalid fields"
+// @Failure      409  {object}  model.ErrorResponse  "Conflict - email or username already exists"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/register [post]
 func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {
@@ -486,20 +490,20 @@ func (uc *UsersClient) VerifyRecaptcha(secretKey, token string) bool {
 	return true
 }
 
-// @Summary Login a user
-// @Description Authenticates a user with email, password, and reCAPTCHA token. Sets access_token, refresh_token, user_id, and is_verified as HTTP-only cookies.
-// @Tags Users
-// @Security BearerAuth
-// @Accept json
-// @Produce json
-// @Param request body proto.LoginRequest true "User login credentials (email, password, and reCAPTCHA token)"
-// @Success 200 {object} map[string]string "Returns a success message"
-// @Success 200 {example} {"message": "Login successful"}
-// @Failure 400 {object} model.ErrorResponse "Bad request - invalid input or missing reCAPTCHA token"
-// @Failure 401 {object} model.ErrorResponse "Unauthorized - invalid credentials or reCAPTCHA token"
-// @Failure 404 {object} model.ErrorResponse "Not found - user does not exist"
-// @Failure 500 {object} model.ErrorResponse "Internal server error"
-// @Router /api/login [post]
+// @Summary      Login a user
+// @Description  Authenticates a user with email, password, and reCAPTCHA token. Sets access_token, refresh_token, user_id, is_verified, and data_complete as HTTP-only cookies.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.LoginRequest  true  "User login credentials (email, password, and reCAPTCHA token)"
+// @Success      200  {object}  object{message=string}  "Login successful"
+// @Success      200  {example}  {"message": "Login successful"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input or missing reCAPTCHA token"
+// @Failure      401  {object}  model.ErrorResponse  "Unauthorized - invalid credentials or reCAPTCHA token"
+// @Failure      403  {object}  model.ErrorResponse  "Forbidden - user not verified"
+// @Failure      404  {object}  model.ErrorResponse  "Not found - user does not exist"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/login [post]
 func (uc *UsersClient) LoginHandler(config model.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req proto.LoginRequest
@@ -555,16 +559,17 @@ func (uc *UsersClient) LoginHandler(config model.Config) gin.HandlerFunc {
 	}
 }
 
-// @Summary Verify user registration
-// @Description Verifies a user's registration using the provided user ID and verification code sent to their email.
-// @Tags Users
-// @Accept json
-// @Produce json
-// @Param request body proto.VerifyRequest true "User verification details (userId and verificationCode)"
-// @Success 200 {object} object{success=bool,message=string} "Verification result"
-// @Failure 400 {object} model.ErrorResponse "Bad request - invalid input"
-// @Failure 500 {object} model.ErrorResponse "Internal server error - failed to verify user"
-// @Router /api/verify [post]
+// @Summary      Verify user registration
+// @Description  Verifies a user's registration using the provided user ID and verification code sent to their email. Updates the is_verified cookie on success.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.VerifyRequest  true  "User verification details (userId and verificationCode)"
+// @Success      200  {object}  object{success=bool,message=string}  "Verification result"
+// @Success      200  {example}  {"success": true, "message": "User verified successfully"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/verify [post]
 func (uc *UsersClient) VerifyHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req proto.VerifyRequest
@@ -594,17 +599,18 @@ func (uc *UsersClient) VerifyHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary Resend verification code
-// @Description Resends a new verification code to the user's email for the given user ID if the user is not yet verified.
-// @Tags Users
-// @Accept json
-// @Produce json
-// @Param request body proto.ResendRequest true "User ID to resend verification code (userId)"
-// @Success 200 {object} object{success=bool,message=string} "Resend result"
-// @Failure 400 {object} model.ErrorResponse "Bad request - invalid user ID"
-// @Failure 404 {object} model.ErrorResponse "Not found - user does not exist"
-// @Failure 500 {object} model.ErrorResponse "Internal server error - failed to resend verification code"
-// @Router /api/resend [post]
+// @Summary      Resend verification code
+// @Description  Resends a new verification code to the user's email for the given user ID if the user is not yet verified.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.ResendRequest  true  "User ID to resend verification code (userId)"
+// @Success      200  {object}  object{success=bool,message=string}  "Resend result"
+// @Success      200  {example}  {"success": true, "message": "Verification code resent successfully"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid user ID"
+// @Failure      404  {object}  model.ErrorResponse  "Not found - user does not exist"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/resend [post]
 func (uc *UsersClient) ResendVerificationCodeHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req proto.ResendRequest
@@ -639,16 +645,17 @@ func (uc *UsersClient) ResendVerificationCodeHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary Check email and username availability
-// @Description Checks if the provided email and/or username are available for registration.
-// @Tags Users
-// @Accept json
-// @Produce json
-// @Param request body proto.CheckAvailabilityRequest true "Email and/or username to check (email and/or username)"
-// @Success 200 {object} object{email_available=string,username_available=string} "Availability result"
-// @Failure 400 {object} model.ErrorResponse "Bad request - invalid input or neither email nor username provided"
-// @Failure 500 {object} model.ErrorResponse "Internal server error - failed to check availability"
-// @Router /api/check-availability [post]
+// @Summary      Check email and username availability
+// @Description  Checks if the provided email and/or username are available for registration.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.CheckAvailabilityRequest  true  "Email and/or username to check (email and/or username)"
+// @Success      200  {object}  object{emailAvailable=bool,usernameAvailable=bool}  "Availability result"
+// @Success      200  {example}  {"emailAvailable": true, "usernameAvailable": false}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - neither email nor username provided"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/check-availability [post]
 func (uc *UsersClient) CheckAvailabilityHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req proto.CheckAvailabilityRequest
@@ -683,17 +690,18 @@ func (uc *UsersClient) CheckAvailabilityHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary Get security question by email
-// @Description Retrieves the security question for a user by their email for password reset purposes.
-// @Tags Users
-// @Accept json
-// @Produce json
-// @Param request body proto.GetSecurityQuestionRequest true "Email to retrieve security question (email)"
-// @Success 200 {object} object{success=bool,security_question=string,message=string} "Security question result"
-// @Failure 400 {object} model.ErrorResponse "Bad request - invalid input"
-// @Failure 412 {object} model.ErrorResponse "Precondition failed - security question not set"
-// @Failure 500 {object} model.ErrorResponse "Internal server error - failed to retrieve security question"
-// @Router /api/forgot-password/security-question [post]
+// @Summary      Get security question by email
+// @Description  Retrieves the security question for a user by their email for password reset purposes.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.GetSecurityQuestionRequest  true  "Email to retrieve security question (email)"
+// @Success      200  {object}  object{success=bool,securityQuestion=string,message=string}  "Security question result"
+// @Success      200  {example}  {"success": true, "securityQuestion": "What is your favorite color?", "message": "Security question retrieved successfully"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input"
+// @Failure      412  {object}  model.ErrorResponse  "Precondition failed - security question not set"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/forgot-password/security-question [post]
 func (uc *UsersClient) GetSecurityQuestionHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req proto.GetSecurityQuestionRequest
@@ -730,17 +738,18 @@ func (uc *UsersClient) GetSecurityQuestionHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary Validate security answer
-// @Description Validates the user's security answer for password reset, ensuring it matches the stored answer.
-// @Tags Users
-// @Accept json
-// @Produce json
-// @Param request body proto.ValidateSecurityAnswerRequest true "Email and security answer to validate (email and answer)"
-// @Success 200 {object} object{success=bool,message=string} "Validation result"
-// @Failure 400 {object} model.ErrorResponse "Bad request - invalid input"
-// @Failure 412 {object} model.ErrorResponse "Precondition failed - security answer not set"
-// @Failure 500 {object} model.ErrorResponse "Internal server error - failed to validate security answer"
-// @Router /api/forgot-password/validate-answer [post]
+// @Summary      Validate security answer
+// @Description  Validates the user's security answer for password reset, ensuring it matches the stored answer.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.ValidateSecurityAnswerRequest  true  "Email and security answer to validate (email and answer)"
+// @Success      200  {object}  object{success=bool,message=string}  "Validation result"
+// @Success      200  {example}  {"success": true, "message": "Security answer validated successfully"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input"
+// @Failure      412  {object}  model.ErrorResponse  "Precondition failed - security answer not set"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/forgot-password/validate-answer [post]
 func (uc *UsersClient) ValidateSecurityAnswerHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req proto.ValidateSecurityAnswerRequest
@@ -776,16 +785,17 @@ func (uc *UsersClient) ValidateSecurityAnswerHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary Reset user password
-// @Description Resets the user's password after successful security answer validation.
-// @Tags Users
-// @Accept json
-// @Produce json
-// @Param request body proto.ResetPasswordRequest true "Email and new password to reset (email and newPassword)"
-// @Success 200 {object} object{success=bool,message=string} "Reset result"
-// @Failure 400 {object} model.ErrorResponse "Bad request - invalid input or new password matches old password"
-// @Failure 500 {object} model.ErrorResponse "Internal server error - failed to reset password"
-// @Router /api/forgot-password/reset [post]
+// @Summary      Reset user password
+// @Description  Resets the user's password after successful security answer validation.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.ResetPasswordRequest  true  "Email and new password to reset (email and newPassword)"
+// @Success      200  {object}  object{success=bool,message=string}  "Reset result"
+// @Success      200  {example}  {"success": true, "message": "Password reset successfully"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input or new password matches old password"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/forgot-password/reset [post]
 func (uc *UsersClient) ResetPasswordHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req proto.ResetPasswordRequest
@@ -819,16 +829,17 @@ func (uc *UsersClient) ResetPasswordHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary Get user details by token
-// @Description Retrieves the details of the authenticated user using the provided JWT token.
-// @Tags Users
-// @Security BearerAuth
-// @Accept json
-// @Produce json
-// @Success 200 {object} object{userId=string,name=string,username=string,email=string,profilePictureUrl=string,bannerUrl=string,bio=string,registrationVerified=bool} "Returns the user's details"
-// @Failure 401 {object} model.ErrorResponse "Unauthorized - invalid or missing token"
-// @Failure 500 {object} model.ErrorResponse "Internal server error - failed to retrieve user details"
-// @Router /api/user/token [get]
+// @Summary      Get user details by token
+// @Description  Retrieves the details of the authenticated user using the provided JWT token in the Authorization header.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Success      200  {object}  object{userId=string,name=string,username=string,email=string,profilePictureUrl=string,bannerUrl=string,bio=string,isBanned=bool,isPremium=bool,isPrivate=bool,isVerified=bool,registrationVerified=bool,deactivated=bool}  "User details"
+// @Success      200  {example}  {"userId": "123", "name": "John Doe", "username": "johndoe", "email": "john@example.com", "profilePictureUrl": "http://example.com/profile.jpg", "bannerUrl": "http://example.com/banner.jpg", "bio": "Hello!", "isBanned": false, "isPremium": false, "isPrivate": false, "isVerified": true, "registrationVerified": true, "deactivated": false}
+// @Failure      401  {object}  model.ErrorResponse  "Unauthorized - invalid or missing token"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/user/token [get]
 func (uc *UsersClient) GetUserHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
@@ -878,6 +889,23 @@ func (uc *UsersClient) GetUserHandler() gin.HandlerFunc {
 	}
 }
 
+// @Summary      Complete Google user data
+// @Description  Completes the registration data for a user authenticated via Google by providing additional details like password, security question, and banner image. Sets data_complete cookie on success.
+// @Tags         Users
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        user_id           formData  string  true  "User ID"
+// @Param        email             formData  string  true  "User's email address"
+// @Param        password          formData  string  true  "User's password"
+// @Param        security_question formData  string  true  "Security question for password recovery"
+// @Param        security_answer   formData  string  true  "Answer to the security question"
+// @Param        banner            formData  file    true  "Banner image (jpg, png, jpeg, max 5MB)"
+// @Success      200  {object}  object{message=string}  "Data completion successful"
+// @Success      200  {example}  {"message": "Data Completion successful"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing or invalid fields"
+// @Failure      409  {object}  model.ErrorResponse  "Conflict - email already exists"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/complete-google-user-data [post]
 func (uc *UsersClient) CompleteGoogleUserDataHandler(config model.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {

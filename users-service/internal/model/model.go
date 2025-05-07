@@ -28,11 +28,12 @@ type User struct {
 }
 
 type RefreshToken struct {
-	Token     string    `gorm:"primaryKey;size:255"`
-	UserID    int       `gorm:"not null"`
-	User      User      `gorm:"foreignKey:UserID"`
-	Expiry    time.Time `gorm:"not null"`
-	CreatedAt time.Time `gorm:"default:current_timestamp"`
+	ID        uint      `gorm:"primaryKey"`
+	UserID    int       `gorm:"index"`
+	Token     string    `gorm:"unique;not null"`
+	ExpiresAt time.Time `gorm:"not null"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type VerificationCode struct {

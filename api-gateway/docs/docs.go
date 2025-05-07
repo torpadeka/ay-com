@@ -41,27 +41,104 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Availability result",
+                        "description": "emailAvailable\": true, \"usernameAvailable\": false}",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "email_available": {
-                                    "type": "string"
-                                },
-                                "username_available": {
-                                    "type": "string"
-                                }
-                            }
+                            "type": "example"
                         }
                     },
                     "400": {
-                        "description": "Bad request - invalid input or neither email nor username provided",
+                        "description": "Bad request - neither email nor username provided",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error - failed to check availability",
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/complete-google-user-data": {
+            "post": {
+                "description": "Completes the registration data for a user authenticated via Google by providing additional details like password, security question, and banner image. Sets data_complete cookie on success.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Complete Google user data",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "user_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "User's email address",
+                        "name": "email",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "User's password",
+                        "name": "password",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Security question for password recovery",
+                        "name": "security_question",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Answer to the security question",
+                        "name": "security_answer",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Banner image (jpg, png, jpeg, max 5MB)",
+                        "name": "banner",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "message\": \"Data Completion successful\"}",
+                        "schema": {
+                            "type": "example"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing or invalid fields",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict - email already exists",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -95,17 +172,9 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Reset result",
+                        "description": "success\": true, \"message\": \"Password reset successfully\"}",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "message": {
-                                    "type": "string"
-                                },
-                                "success": {
-                                    "type": "boolean"
-                                }
-                            }
+                            "type": "example"
                         }
                     },
                     "400": {
@@ -115,7 +184,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error - failed to reset password",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -149,20 +218,9 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Security question result",
+                        "description": "success\": true, \"securityQuestion\": \"What is your favorite color?\", \"message\": \"Security question retrieved successfully\"}",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "message": {
-                                    "type": "string"
-                                },
-                                "security_question": {
-                                    "type": "string"
-                                },
-                                "success": {
-                                    "type": "boolean"
-                                }
-                            }
+                            "type": "example"
                         }
                     },
                     "400": {
@@ -178,7 +236,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error - failed to retrieve security question",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -212,17 +270,9 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Validation result",
+                        "description": "success\": true, \"message\": \"Security answer validated successfully\"}",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "message": {
-                                    "type": "string"
-                                },
-                                "success": {
-                                    "type": "boolean"
-                                }
-                            }
+                            "type": "example"
                         }
                     },
                     "400": {
@@ -238,7 +288,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error - failed to validate security answer",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -248,12 +298,7 @@ const docTemplate = `{
         },
         "/api/login": {
             "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Authenticates a user with email, password, and reCAPTCHA token. Sets access_token, refresh_token, user_id, and is_verified as HTTP-only cookies.",
+                "description": "Authenticates a user with email, password, and reCAPTCHA token. Sets access_token, refresh_token, user_id, is_verified, and data_complete as HTTP-only cookies.",
                 "consumes": [
                     "application/json"
                 ],
@@ -290,6 +335,12 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized - invalid credentials or reCAPTCHA token",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - user not verified",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -357,7 +408,7 @@ const docTemplate = `{
         },
         "/api/refresh-token": {
             "post": {
-                "description": "Refreshes the access token using the refresh token stored in an HTTP-only cookie.",
+                "description": "Refreshes the access token using the refresh token stored in an HTTP-only cookie. The client must include credentials (e.g., ` + "`" + `withCredentials: true` + "`" + ` in Axios) to send cookies.",
                 "produces": [
                     "application/json"
                 ],
@@ -377,13 +428,19 @@ const docTemplate = `{
                         "schema": {
                             "type": "example"
                         }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
                     }
                 }
             }
         },
         "/api/register": {
             "post": {
-                "description": "Registers a new user with the provided details, including profile picture and banner image, and initiates email verification. Sets access_token, refresh_token, and user_id as HTTP-only cookies.",
+                "description": "Registers a new user with the provided details, including profile picture and banner image, and initiates email verification. Sets access_token, refresh_token, user_id, is_verified, and data_complete as HTTP-only cookies.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -493,7 +550,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error - failed to process registration",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -527,17 +584,9 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Resend result",
+                        "description": "success\": true, \"message\": \"Verification code resent successfully\"}",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "message": {
-                                    "type": "string"
-                                },
-                                "success": {
-                                    "type": "boolean"
-                                }
-                            }
+                            "type": "example"
                         }
                     },
                     "400": {
@@ -553,7 +602,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error - failed to resend verification code",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -573,7 +622,7 @@ const docTemplate = `{
                 "summary": "Retrieve and validate session data",
                 "responses": {
                     "200": {
-                        "description": "accessToken\": \"jwt.token.here\", \"refreshToken\": \"refresh.token.here\", \"userId\": \"123\", \"isVerified\": true}",
+                        "description": "accessToken\": \"jwt.token.here\", \"refreshToken\": \"refresh.token.here\", \"userId\": \"123\", \"isVerified\": true, \"dataComplete\": true}",
                         "schema": {
                             "type": "example"
                         }
@@ -582,6 +631,12 @@ const docTemplate = `{
                         "description": "error\": \"Invalid session\"}",
                         "schema": {
                             "type": "example"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }
@@ -594,7 +649,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieves the details of the authenticated user using the provided JWT token.",
+                "description": "Retrieves the details of the authenticated user using the provided JWT token in the Authorization header.",
                 "consumes": [
                     "application/json"
                 ],
@@ -607,35 +662,9 @@ const docTemplate = `{
                 "summary": "Get user details by token",
                 "responses": {
                     "200": {
-                        "description": "Returns the user's details",
+                        "description": "userId\": \"123\", \"name\": \"John Doe\", \"username\": \"johndoe\", \"email\": \"john@example.com\", \"profilePictureUrl\": \"http://example.com/profile.jpg\", \"bannerUrl\": \"http://example.com/banner.jpg\", \"bio\": \"Hello!\", \"isBanned\": false, \"isPremium\": false, \"isPrivate\": false, \"isVerified\": true, \"registrationVerified\": true, \"deactivated\": false}",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "bannerUrl": {
-                                    "type": "string"
-                                },
-                                "bio": {
-                                    "type": "string"
-                                },
-                                "email": {
-                                    "type": "string"
-                                },
-                                "name": {
-                                    "type": "string"
-                                },
-                                "profilePictureUrl": {
-                                    "type": "string"
-                                },
-                                "registrationVerified": {
-                                    "type": "boolean"
-                                },
-                                "userId": {
-                                    "type": "string"
-                                },
-                                "username": {
-                                    "type": "string"
-                                }
-                            }
+                            "type": "example"
                         }
                     },
                     "401": {
@@ -645,7 +674,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error - failed to retrieve user details",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -655,7 +684,7 @@ const docTemplate = `{
         },
         "/api/verify": {
             "post": {
-                "description": "Verifies a user's registration using the provided user ID and verification code sent to their email.",
+                "description": "Verifies a user's registration using the provided user ID and verification code sent to their email. Updates the is_verified cookie on success.",
                 "consumes": [
                     "application/json"
                 ],
@@ -679,17 +708,9 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Verification result",
+                        "description": "success\": true, \"message\": \"User verified successfully\"}",
                         "schema": {
-                            "type": "object",
-                            "properties": {
-                                "message": {
-                                    "type": "string"
-                                },
-                                "success": {
-                                    "type": "boolean"
-                                }
-                            }
+                            "type": "example"
                         }
                     },
                     "400": {
@@ -699,7 +720,7 @@ const docTemplate = `{
                         }
                     },
                     "500": {
-                        "description": "Internal server error - failed to verify user",
+                        "description": "Internal server error",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -709,7 +730,7 @@ const docTemplate = `{
         },
         "/auth/google/callback": {
             "get": {
-                "description": "Handles the callback from Google after user authentication",
+                "description": "Handles the callback from Google after user authentication, exchanges the authorization code for a token, retrieves user info, and logs the user in by setting authentication cookies.",
                 "produces": [
                     "application/json"
                 ],
@@ -734,23 +755,20 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "Returns user ID and access token",
+                    "302": {
+                        "description": "Redirects to frontend login page",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "type": "string"
                         }
                     },
                     "400": {
-                        "description": "Bad request",
+                        "description": "Bad request - invalid OAuth state",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Internal server error",
+                        "description": "Internal server error - failed to process Google login",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -760,7 +778,7 @@ const docTemplate = `{
         },
         "/auth/google/login": {
             "get": {
-                "description": "Redirects the user to Google’s OAuth2 consent screen",
+                "description": "Redirects the user to Google's OAuth2 consent screen for authentication.",
                 "produces": [
                     "application/json"
                 ],
@@ -773,6 +791,12 @@ const docTemplate = `{
                         "description": "Redirects to Google login page",
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
                         }
                     }
                 }

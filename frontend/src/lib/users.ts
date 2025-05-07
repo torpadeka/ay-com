@@ -1,6 +1,8 @@
 import { AxiosError } from "axios";
 import api from "./api";
 import type { GetUserByTokenResponse } from "src/models/models";
+import { session } from "./stores";
+import { navigate } from "svelte5-router";
 
 export interface SessionData {
     accessToken: string;
@@ -49,6 +51,55 @@ export async function getSessionData(): Promise<SessionData | null> {
     }
 }
 
+export async function startSessionRefresh() {
+    const refreshInterval = 30 * 60 * 1000; // 30 minutes in milliseconds
+    let intervalId: NodeJS.Timeout | null = null;
+
+    const refreshToken = async () => {
+        // Check if the app has a valid session with a refresh token
+        const currentSession = await getSessionData();
+        if (!currentSession || !currentSession.refreshToken) {
+            console.log(
+                "No valid session or refresh token found, skipping refresh."
+            );
+            return;
+        }
+
+        console.log("Attempting to refresh token...");
+        try {
+            const response = await api.post(
+                "/refresh-token",
+                {},
+                { withCredentials: true }
+            );
+            if (response.status === 200) {
+                console.log("Token refreshed successfully:", response.data);
+                const sessionData = await getSessionData();
+
+                session.set(sessionData);
+            } else {
+                throw new Error(
+                    `Refresh failed with status ${response.status}`
+                );
+            }
+        } catch (error: any) {
+            console.error("Refresh token error:", error);
+            if (error.response?.status === 401) {
+                console.log(
+                    "Unauthorized - stopping refresh and clearing session."
+                );
+                if (intervalId) {
+                    clearInterval(intervalId);
+                }
+                session.set(null);
+            }
+        }
+    };
+
+    intervalId = setInterval(refreshToken, refreshInterval);
+    return intervalId;
+}
+
 export async function checkRegistrationAvailability(
     email: string,
     username: string
@@ -71,7 +122,20 @@ export async function checkRegistrationAvailability(
 }
 
 async function refreshSession(): Promise<SessionData | null> {
+    // Check if the app has a valid session with a refresh token
+    const currentSession = await getSessionData();
+    if (!currentSession || !currentSession.refreshToken) {
+        console.log(
+            "No valid session or refresh token found, skipping refresh."
+        );
+        return null;
+    }
+
     try {
+        console.log(
+            "Attempting to refresh session with access token:",
+            currentSession.accessToken
+        );
         const response = await api.post(
             "/refresh-token",
             {},
@@ -83,8 +147,13 @@ async function refreshSession(): Promise<SessionData | null> {
             if (!session) {
                 throw new Error("Failed to fetch session data after refresh");
             }
+            console.log("Session refreshed successfully:", session);
             return session;
         }
+        console.warn(
+            "Refresh token request succeeded but returned unexpected status:",
+            response.status
+        );
         return null;
     } catch (error) {
         console.error("Failed to refresh session:", error);
@@ -106,23 +175,14 @@ async function makeAuthenticatedRequest<T>(
         return await request(accessToken);
     } catch (error: any) {
         if (error.response?.status === 401) {
-            // Token might be expired; attempt to refresh
+            console.log("Access token expired, attempting to refresh...");
             const newSession = await refreshSession();
             if (!newSession) {
                 throw new Error(
                     "Failed to refresh token. Please log in again."
                 );
             }
-
-            // Retry the request with the new token
-            try {
-                return await request(newSession.accessToken);
-            } catch (retryError: any) {
-                throw new Error(
-                    retryError.response?.data?.error ||
-                        "Request failed after token refresh"
-                );
-            }
+            return await request(newSession.accessToken);
         }
         throw new Error(error.response?.data?.error || "Request failed");
     }

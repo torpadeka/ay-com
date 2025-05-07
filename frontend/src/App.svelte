@@ -3,7 +3,7 @@
     import { onMount } from "svelte";
     import { Router, Route, navigate } from "svelte5-router";
     import { checkSession, session, theme } from "./lib/stores";
-    import type { SessionData } from "./lib/users";
+    import { startSessionRefresh, type SessionData } from "./lib/users";
     import LoginPage from "./pages/LoginPage.svelte";
     import RegisterPage from "./pages/RegisterPage.svelte";
     import VerifyRegistrationPage from "./pages/VerifyRegistrationPage.svelte";
@@ -19,7 +19,7 @@
     session.subscribe((value) => {
         sessionValue = value;
     });
-    
+
     // Subscribe to theme updates and apply to <html>
     theme.subscribe((value) => {
         document.documentElement.classList.remove("theme-light", "theme-dark");
@@ -27,7 +27,14 @@
     });
 
     onMount(async () => {
+        console.log("Checking session...");
         await checkSession();
+        console.log("Starting session refresh...");
+        const refreshIntervalId = await startSessionRefresh();
+        console.log(
+            "Session refresh started with interval ID:",
+            refreshIntervalId
+        );
         isLoading = false;
     });
 

@@ -17,12 +17,38 @@
                 line-height: 1.5;
             }
 
+            .hide-scrollbar {
+                -ms-overflow-style: none; /* Internet Explorer 10+ */
+                scrollbar-width: none; /* Firefox */
+            }
+
+            .hide-scrollbar::-webkit-scrollbar {
+                display: none; /* Safari and Chrome */
+            }
+
+            .themed-hover:hover {
+                background-color: map.get($values, "bg-highlight");
+                transition: cubic-bezier(0.075, 0.82, 0.165, 1) 1s;
+            }
+
+            .themed-background {
+                background-color: map.get($values, "bg");
+            }
+
+            .themed-text {
+                color: map.get($values, "bg-invert");
+            }
+
+            .themed-text-invert {
+                color: map.get($values, "text");
+            }
+
             .pale-text {
                 color: map.get($values, "color-pale");
             }
 
             .pale-border {
-                border: 0.15rem solid map.get($values, "color-pale");
+                border: 1px solid rgb(47, 51, 54);
             }
 
             .transparent-button {
@@ -38,6 +64,10 @@
             .transparent-button:hover {
                 background-color: map.get($values, "bg-highlight");
                 transition: cubic-bezier(0.075, 0.82, 0.165, 1) 1s;
+            }
+
+            .blue-text {
+                color: #00a6ff;
             }
 
             .button {
@@ -112,14 +142,13 @@
 
             .input-bar {
                 font-size: 1rem;
-                border: 1px solid map.get($values, "bg-invert");
                 background-color: map.get($values, "bg");
                 border-radius: 2rem;
                 color: map.get($values, "text");
                 font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
                 height: 2rem;
                 outline: none;
-                border: 0.15rem solid map.get($values, "color-pale");
+                border: 1px solid rgb(47, 51, 54);
             }
 
             // Tablet: 768px to 1023px

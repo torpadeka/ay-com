@@ -225,7 +225,10 @@
             >
             <p>
                 Don't have an account?
-                <a href="/register">Sign Up</a>
+                <button
+                    class="sign-up-button themed-text"
+                    onclick={() => navigate("/register")}><u>Sign Up</u></button
+                >
             </p>
             <div>
                 {#if error}
@@ -293,6 +296,7 @@
         padding: 2rem;
         border-radius: 1rem;
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 4rem;
     }
 
     .login-title {
@@ -382,6 +386,14 @@
 
     .forgot-password-button {
         width: 15rem;
+    }
+
+    .sign-up-button {
+        border: none;
+        outline: none;
+        background: none;
+        font-size: 1rem;
+        cursor: pointer;
     }
 
     @media (min-width: v.$breakpoint-tablet) and (max-width: v.$breakpoint-desktop) {

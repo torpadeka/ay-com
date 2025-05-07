@@ -1,0 +1,232 @@
+syntax = "proto3";
+
+package threads;
+
+option go_package = "github.com/torpadeka/ay-com/threads-service/proto";
+
+service ThreadService {
+  rpc CreateThread(CreateThreadRequest) returns (CreateThreadResponse);
+  rpc CreateReply(CreateReplyRequest) returns (CreateReplyResponse);
+  rpc CreateRepost(CreateRepostRequest) returns (CreateRepostResponse);
+  rpc GetThread(GetThreadRequest) returns (GetThreadResponse);
+  rpc GetThreads(GetThreadsRequest) returns (GetThreadsResponse);
+  rpc GetReplies(GetRepliesRequest) returns (GetRepliesResponse);
+  rpc GetThreadMedia(GetThreadMediaRequest) returns (GetThreadMediaResponse);
+  rpc LikeThread(LikeThreadRequest) returns (LikeThreadResponse);
+  rpc UnlikeThread(UnlikeThreadRequest) returns (UnlikeThreadResponse);
+  rpc BookmarkThread(BookmarkThreadRequest) returns (BookmarkThreadResponse);
+  rpc UnbookmarkThread(UnbookmarkThreadRequest) returns (UnbookmarkThreadResponse);
+  rpc DeleteThread(DeleteThreadRequest) returns (DeleteThreadResponse);
+  rpc PinThread(PinThreadRequest) returns (PinThreadResponse);
+  rpc UnpinThread(UnpinThreadRequest) returns (UnpinThreadResponse);
+  rpc SendThreadInMessage(SendThreadInMessageRequest) returns (SendThreadInMessageResponse);
+}
+
+message CreateThreadRequest {
+  string user_id = 1; // ID of the user creating the thread
+  string content = 2; // Thread content (with mentions/hashtags)
+  Poll poll = 3; // Optional poll for the thread
+  repeated File files = 4; // List of files (images, GIFs, videos)
+  string scheduled_at = 5; // ISO 8601 timestamp for scheduling (optional)
+  repeated string categories = 6; // List of categories for the thread
+  ReplyPolicy reply_policy = 7; // Who can reply to the thread
+}
+
+message CreateThreadResponse {
+  string thread_id = 1; // ID of the created thread
+  bool scheduled = 2; // Whether the thread is scheduled
+}
+
+message Poll {
+  string question = 1;
+  repeated string options = 2; // List of poll options (e.g., ["Yes", "No", "Maybe"])
+}
+
+message File {
+  string file_url = 1; // Supabase URL to the file
+  FileType file_type = 2; // Type of file
+  int32 order_index = 3; // Order of the file in the thread's media grid
+}
+
+enum FileType {
+  IMAGE = 0;
+  GIF = 1;
+  VIDEO = 2;
+}
+
+enum ReplyPolicy {
+  EVERYONE = 0;
+  ACCOUNTS_YOU_FOLLOW = 1;
+  VERIFIED_ACCOUNTS = 2;
+}
+
+// Messages for Replies
+
+message CreateReplyRequest {
+  string user_id = 1; // ID of the user replying
+  string parent_thread_id = 2; // ID of the thread being replied to
+  string content = 3; // Reply content
+  repeated File files = 4; // Optional files in the reply
+  repeated string categories = 5; // Optional categories for the reply
+}
+
+message CreateReplyResponse {
+  string thread_id = 1; // ID of the created reply thread
+}
+
+// Messages for Reposts
+
+message CreateRepostRequest {
+  string user_id = 1; // ID of the user reposting
+  string original_thread_id = 2; // ID of the thread being reposted
+  string repost_text = 3; // Optional text added during repost
+}
+
+message CreateRepostResponse {
+  string thread_id = 1; // ID of the created repost thread
+}
+
+// Messages for Fetching Threads
+
+message GetThreadRequest {
+  string thread_id = 1; // ID of the thread to fetch
+}
+
+message GetThreadResponse {
+  Thread thread = 1; // The requested thread
+}
+
+message GetThreadsRequest {
+  string user_id = 1; // ID of the requesting user (for context, e.g., Following tab)
+  string tab = 2; // "ForYou", "Following", "Explore", etc.
+  string search_query = 3; // Optional search query (for Explore Page)
+  repeated string filters = 4; // Filters (e.g., "PeopleYouFollow", "VerifiedAccountsOnly")
+  repeated string categories = 5; // Category filters
+  int32 page = 6; // Pagination: page number
+  int32 page_size = 7; // Pagination: threads per page
+  string sort_by = 8; // "Likes", "CreationTime", etc.
+  string sort_order = 9; // "ASC", "DESC"
+}
+
+message GetThreadsResponse {
+  repeated Thread threads = 1; // List of threads
+  int32 total_count = 2; // Total number of threads for pagination
+}
+
+message GetRepliesRequest {
+  string thread_id = 1; // ID of the thread to fetch replies for
+  int32 page = 2; // Pagination: page number
+  int32 page_size = 3; // Pagination: replies per page
+}
+
+message GetRepliesResponse {
+  repeated Thread replies = 1; // List of reply threads
+  int32 total_count = 2; // Total number of replies for pagination
+}
+
+message Thread {
+  string id = 1; // Thread ID
+  string user_id = 2; // ID of the user who created the thread
+  string content = 3; // Thread content
+  Poll poll = 4; // Optional poll
+  repeated File files = 5; // List of attached files
+  string created_at = 6; // ISO 8601 timestamp
+  bool is_advertisement = 7; // True if posted by an admin
+  string reply_to_thread_id = 8; // ID of the parent thread (if a reply)
+  string repost_of_thread_id = 9; // ID of the original thread (if a repost)
+  string repost_text = 10; // Optional repost text
+  repeated string categories = 11; // List of categories
+  ReplyPolicy reply_policy = 12; // Who can reply
+  int32 like_count = 13;
+  int32 repost_count = 14;
+  int32 bookmark_count = 15;
+  bool is_pinned = 16; // Whether the thread is pinned to the user's profile
+  bool is_liked = 17; // Whether the requesting user has liked the thread
+  bool is_reposted = 18; // Whether the requesting user has reposted the thread
+  bool is_bookmarked = 19; // Whether the requesting user has bookmarked the thread
+}
+
+// Messages for Fetching Thread Media
+
+message GetThreadMediaRequest {
+  string thread_id = 1; // ID of the thread to fetch media for
+}
+
+message GetThreadMediaResponse {
+  repeated File files = 1; // List of media files
+}
+
+// Messages for Thread Interactions
+
+message LikeThreadRequest {
+  string user_id = 1;
+  string thread_id = 2;
+}
+
+message LikeThreadResponse {
+  bool success = 1;
+}
+
+message UnlikeThreadRequest {
+  string user_id = 1;
+  string thread_id = 2;
+}
+
+message UnlikeThreadResponse {
+  bool success = 1;
+}
+
+message BookmarkThreadRequest {
+  string user_id = 1;
+  string thread_id = 2;
+}
+
+message BookmarkThreadResponse {
+  bool success = 1;
+}
+
+message UnbookmarkThreadRequest {
+  string user_id = 1;
+  string thread_id = 2;
+}
+
+message UnbookmarkThreadResponse {
+  bool success = 1;
+}
+
+message DeleteThreadRequest {
+  string user_id = 1;
+  string thread_id = 2;
+}
+
+message DeleteThreadResponse {
+  bool success = 1;
+}
+
+message PinThreadRequest {
+  string user_id = 1;
+  string thread_id = 2;
+}
+
+message PinThreadResponse {
+  bool success = 1;
+}
+
+message UnpinThreadRequest {
+  string user_id = 1;
+  string thread_id = 2;
+}
+
+message UnpinThreadResponse {
+  bool success = 1;
+}
+
+message SendThreadInMessageRequest {
+  string user_id = 1; // ID of the user sending the thread
+  string thread_id = 2; // ID of the thread to send
+  string recipient_id = 3; // ID of the recipient user or group
+}
+
+message SendThreadInMessageResponse {
+  bool success = 1;
+}
