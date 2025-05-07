@@ -49,7 +49,7 @@ func main() {
 	rabbitURL := fmt.Sprintf("amqp://%s:%s@%s:%s/", "guest", "guest", rabbitmqHost, rabbitmqPort)
 
 	// Initialize repository and service
-	repo := repository.NewThreadRepository(dbConn)
+	repo := repository.NewThreadRepository(dbConn, logger)
 	svc, svcErr := service.NewThreadsService(repo, logger, rabbitURL, "thread_queue")
 
 	// Start gRPC server

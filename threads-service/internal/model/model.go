@@ -6,35 +6,67 @@ import (
 	"gorm.io/gorm"
 )
 
+// ReplyPolicyEnum defines the possible values for the reply_policy enum.
+type ReplyPolicyEnum string
+
+const (
+	ReplyPolicyEnumEveryone          ReplyPolicyEnum = "Everyone"
+	ReplyPolicyEnumAccountsYouFollow ReplyPolicyEnum = "AccountsYouFollow"
+	ReplyPolicyEnumVerifiedAccounts  ReplyPolicyEnum = "VerifiedAccounts"
+)
+
+// FileTypeEnum defines the possible values for the file_type enum.
+type FileTypeEnum string
+
+const (
+	FileTypeEnumImage FileTypeEnum = "image"
+	FileTypeEnumGIF   FileTypeEnum = "gif"
+	FileTypeEnumVideo FileTypeEnum = "video"
+)
+
 type Thread struct {
 	gorm.Model
-	UserID           int    `gorm:"not null"`
-	Content          string `gorm:"type:text"`
+	UserID           int
+	Content          string
 	ScheduledAt      *time.Time
-	IsAdvertisement  bool   `gorm:"default:false"`
-	ReplyToThreadID  *int   `gorm:"default:null"`
-	RepostOfThreadID *int   `gorm:"default:null"`
-	RepostText       string `gorm:"type:text;default:null"`
-	Categories       string `gorm:"type:text"`
-	ReplyPolicy      string `gorm:"type:reply_policy_enum;default:'Everyone'"` // Use the defined enum type
-	LikeCount        int    `gorm:"default:0"`
-	RepostCount      int    `gorm:"default:0"`
-	BookmarkCount    int    `gorm:"default:0"`
-	IsPinned         bool   `gorm:"default:false"`
+	IsAdvertisement  bool
+	ReplyToThreadID  *int
+	RepostOfThreadID *int
+	RepostText       string
+	Categories       string
+	ReplyPolicy      ReplyPolicyEnum
+	LikeCount        int
+	RepostCount      int
+	BookmarkCount    int
+	IsPinned         bool
+	PollData         Poll   `gorm:"foreignKey:ThreadID"`
+	FilesData        []File `gorm:"foreignKey:ThreadID"`
 }
 
 type Poll struct {
 	gorm.Model
-	ThreadID int `gorm:"not null;unique"` // One poll per thread
+	ThreadID int
 	Question string
-	Options  string `gorm:"type:text"` // JSON or comma-separated list of options
-	Votes    string `gorm:"type:text"` // JSON or comma-separated vote counts per option
+	Options  string
+	Votes    string
 }
 
 type File struct {
 	gorm.Model
-	ThreadID   int    `gorm:"not null"`
-	FileURL    string `gorm:"not null"`                     // Supabase URL to the file
-	FileType   string `gorm:"type:file_type_enum;not null"` // Use the defined enum type
-	OrderIndex int    `gorm:"not null"`                     // Order of file in the thread's media grid
+	ThreadID   int
+	FileURL    string
+	FileType   string `gorm:"type:file_type_enum;not null"`
+	OrderIndex int
+}
+
+type Like struct {
+	gorm.Model
+	UserID   int `gorm:"index:idx_user_thread,unique"`
+	ThreadID int `gorm:"index:idx_user_thread,unique"`
+}
+
+type Bookmark struct {
+	gorm.Model
+	UserID   int `gorm:"index:idx_user_thread,unique"`
+	ThreadID int `gorm:"index:idx_user_thread,unique"`
 }

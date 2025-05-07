@@ -72,7 +72,6 @@ services:
         environment:
             - POSTGRES_USER=user
             - POSTGRES_PASSWORD=password
-            - POSTGRES_DB=aycom-db
         command: -p 5432
         ports:
             - "5432:5432"
@@ -88,7 +87,7 @@ services:
                     "-U",
                     "user",
                     "-d",
-                    "aycom-db",
+                    "users",
                 ]
             interval: 5s
             timeout: 5s
@@ -120,7 +119,7 @@ services:
             - LOG_LEVEL=debug
             - ENV=deployment
             - JWT_SECRET=49a6bf59df9d012bfd4bb6bee9c00c58eecd1d022e37db2af8a5ed9005412ac0
-            - DATABASE_URL=postgres://user:password@aycom-db:5432/aycom-db?sslmode=disable
+            - DATABASE_URL=postgres://user:password@aycom-db:5432/users?sslmode=disable
             - RABBITMQ_HOST=rabbitmq
             - RABBITMQ_PORT=5672
             - PORT=5001
