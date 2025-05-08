@@ -386,14 +386,14 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 			return
 		}
 
-		profilePictureURL, err := uc.supabase.UploadFile(c, profilePicture, profileHeader.Filename, email)
+		profilePictureURL, err := uc.supabase.UploadUserFile(c, profilePicture, profileHeader.Filename, email)
 		if err != nil {
 			uc.logger.Errorf("Failed to upload profile picture: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload profile picture"})
 			return
 		}
 
-		bannerURL, err := uc.supabase.UploadFile(c, banner, bannerHeader.Filename, email)
+		bannerURL, err := uc.supabase.UploadUserFile(c, banner, bannerHeader.Filename, email)
 		if err != nil {
 			uc.logger.Errorf("Failed to upload banner image: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload banner image"})
@@ -945,7 +945,7 @@ func (uc *UsersClient) CompleteGoogleUserDataHandler(config model.Config) gin.Ha
 			return
 		}
 
-		bannerURL, err := uc.supabase.UploadFile(c, banner, bannerHeader.Filename, email)
+		bannerURL, err := uc.supabase.UploadUserFile(c, banner, bannerHeader.Filename, email)
 		if err != nil {
 			uc.logger.Errorf("Failed to upload banner image: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload banner image"})

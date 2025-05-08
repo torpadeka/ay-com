@@ -21,55 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type FileType int32
-
-const (
-	FileType_IMAGE FileType = 0
-	FileType_GIF   FileType = 1
-	FileType_VIDEO FileType = 2
-)
-
-// Enum value maps for FileType.
-var (
-	FileType_name = map[int32]string{
-		0: "IMAGE",
-		1: "GIF",
-		2: "VIDEO",
-	}
-	FileType_value = map[string]int32{
-		"IMAGE": 0,
-		"GIF":   1,
-		"VIDEO": 2,
-	}
-)
-
-func (x FileType) Enum() *FileType {
-	p := new(FileType)
-	*p = x
-	return p
-}
-
-func (x FileType) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (FileType) Descriptor() protoreflect.EnumDescriptor {
-	return file_threads_service_proto_threads_proto_enumTypes[0].Descriptor()
-}
-
-func (FileType) Type() protoreflect.EnumType {
-	return &file_threads_service_proto_threads_proto_enumTypes[0]
-}
-
-func (x FileType) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use FileType.Descriptor instead.
-func (FileType) EnumDescriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{0}
-}
-
 type ReplyPolicy int32
 
 const (
@@ -103,11 +54,11 @@ func (x ReplyPolicy) String() string {
 }
 
 func (ReplyPolicy) Descriptor() protoreflect.EnumDescriptor {
-	return file_threads_service_proto_threads_proto_enumTypes[1].Descriptor()
+	return file_threads_service_proto_threads_proto_enumTypes[0].Descriptor()
 }
 
 func (ReplyPolicy) Type() protoreflect.EnumType {
-	return &file_threads_service_proto_threads_proto_enumTypes[1]
+	return &file_threads_service_proto_threads_proto_enumTypes[0]
 }
 
 func (x ReplyPolicy) Number() protoreflect.EnumNumber {
@@ -116,164 +67,21 @@ func (x ReplyPolicy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ReplyPolicy.Descriptor instead.
 func (ReplyPolicy) EnumDescriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{1}
-}
-
-type CreateThreadRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                                          // ID of the user creating the thread
-	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`                                                      // Thread content (with mentions/hashtags)
-	Poll          *Poll                  `protobuf:"bytes,3,opt,name=poll,proto3" json:"poll,omitempty"`                                                            // Optional poll for the thread
-	Files         []*File                `protobuf:"bytes,4,rep,name=files,proto3" json:"files,omitempty"`                                                          // List of files (images, GIFs, videos)
-	ScheduledAt   string                 `protobuf:"bytes,5,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`                           // ISO 8601 timestamp for scheduling (optional)
-	Categories    []string               `protobuf:"bytes,6,rep,name=categories,proto3" json:"categories,omitempty"`                                                // List of categories for the thread
-	ReplyPolicy   ReplyPolicy            `protobuf:"varint,7,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"` // Who can reply to the thread
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateThreadRequest) Reset() {
-	*x = CreateThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateThreadRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateThreadRequest) ProtoMessage() {}
-
-func (x *CreateThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateThreadRequest.ProtoReflect.Descriptor instead.
-func (*CreateThreadRequest) Descriptor() ([]byte, []int) {
 	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *CreateThreadRequest) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-func (x *CreateThreadRequest) GetContent() string {
-	if x != nil {
-		return x.Content
-	}
-	return ""
-}
-
-func (x *CreateThreadRequest) GetPoll() *Poll {
-	if x != nil {
-		return x.Poll
-	}
-	return nil
-}
-
-func (x *CreateThreadRequest) GetFiles() []*File {
-	if x != nil {
-		return x.Files
-	}
-	return nil
-}
-
-func (x *CreateThreadRequest) GetScheduledAt() string {
-	if x != nil {
-		return x.ScheduledAt
-	}
-	return ""
-}
-
-func (x *CreateThreadRequest) GetCategories() []string {
-	if x != nil {
-		return x.Categories
-	}
-	return nil
-}
-
-func (x *CreateThreadRequest) GetReplyPolicy() ReplyPolicy {
-	if x != nil {
-		return x.ReplyPolicy
-	}
-	return ReplyPolicy_EVERYONE
-}
-
-type CreateThreadResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // ID of the created thread
-	Scheduled     bool                   `protobuf:"varint,2,opt,name=scheduled,proto3" json:"scheduled,omitempty"`              // Whether the thread is scheduled
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateThreadResponse) Reset() {
-	*x = CreateThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateThreadResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateThreadResponse) ProtoMessage() {}
-
-func (x *CreateThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateThreadResponse.ProtoReflect.Descriptor instead.
-func (*CreateThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *CreateThreadResponse) GetThreadId() string {
-	if x != nil {
-		return x.ThreadId
-	}
-	return ""
-}
-
-func (x *CreateThreadResponse) GetScheduled() bool {
-	if x != nil {
-		return x.Scheduled
-	}
-	return false
 }
 
 type Poll struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Question      string                 `protobuf:"bytes,1,opt,name=question,proto3" json:"question,omitempty"`
-	Options       []string               `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"` // List of poll options (e.g., ["Yes", "No", "Maybe"])
+	Options       []string               `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"`     // List of poll options
+	Votes         []int32                `protobuf:"varint,3,rep,packed,name=votes,proto3" json:"votes,omitempty"` // Optional: Track votes (if supported)
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Poll) Reset() {
 	*x = Poll{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[2]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -285,7 +93,7 @@ func (x *Poll) String() string {
 func (*Poll) ProtoMessage() {}
 
 func (x *Poll) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[2]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -298,7 +106,7 @@ func (x *Poll) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Poll.ProtoReflect.Descriptor instead.
 func (*Poll) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{2}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Poll) GetQuestion() string {
@@ -315,678 +123,44 @@ func (x *Poll) GetOptions() []string {
 	return nil
 }
 
-type File struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FileUrl       string                 `protobuf:"bytes,1,opt,name=file_url,json=fileUrl,proto3" json:"file_url,omitempty"`                           // Supabase URL to the file
-	FileType      FileType               `protobuf:"varint,2,opt,name=file_type,json=fileType,proto3,enum=threads.FileType" json:"file_type,omitempty"` // Type of file
-	OrderIndex    int32                  `protobuf:"varint,3,opt,name=order_index,json=orderIndex,proto3" json:"order_index,omitempty"`                 // Order of the file in the thread's media grid
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *File) Reset() {
-	*x = File{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *File) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*File) ProtoMessage() {}
-
-func (x *File) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[3]
+func (x *Poll) GetVotes() []int32 {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use File.ProtoReflect.Descriptor instead.
-func (*File) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *File) GetFileUrl() string {
-	if x != nil {
-		return x.FileUrl
-	}
-	return ""
-}
-
-func (x *File) GetFileType() FileType {
-	if x != nil {
-		return x.FileType
-	}
-	return FileType_IMAGE
-}
-
-func (x *File) GetOrderIndex() int32 {
-	if x != nil {
-		return x.OrderIndex
-	}
-	return 0
-}
-
-type CreateReplyRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	UserId         string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                           // ID of the user replying
-	ParentThreadId string                 `protobuf:"bytes,2,opt,name=parent_thread_id,json=parentThreadId,proto3" json:"parent_thread_id,omitempty"` // ID of the thread being replied to
-	Content        string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`                                       // Reply content
-	Files          []*File                `protobuf:"bytes,4,rep,name=files,proto3" json:"files,omitempty"`                                           // Optional files in the reply
-	Categories     []string               `protobuf:"bytes,5,rep,name=categories,proto3" json:"categories,omitempty"`                                 // Optional categories for the reply
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *CreateReplyRequest) Reset() {
-	*x = CreateReplyRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateReplyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateReplyRequest) ProtoMessage() {}
-
-func (x *CreateReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateReplyRequest.ProtoReflect.Descriptor instead.
-func (*CreateReplyRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *CreateReplyRequest) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-func (x *CreateReplyRequest) GetParentThreadId() string {
-	if x != nil {
-		return x.ParentThreadId
-	}
-	return ""
-}
-
-func (x *CreateReplyRequest) GetContent() string {
-	if x != nil {
-		return x.Content
-	}
-	return ""
-}
-
-func (x *CreateReplyRequest) GetFiles() []*File {
-	if x != nil {
-		return x.Files
+		return x.Votes
 	}
 	return nil
-}
-
-func (x *CreateReplyRequest) GetCategories() []string {
-	if x != nil {
-		return x.Categories
-	}
-	return nil
-}
-
-type CreateReplyResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // ID of the created reply thread
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateReplyResponse) Reset() {
-	*x = CreateReplyResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateReplyResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateReplyResponse) ProtoMessage() {}
-
-func (x *CreateReplyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateReplyResponse.ProtoReflect.Descriptor instead.
-func (*CreateReplyResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *CreateReplyResponse) GetThreadId() string {
-	if x != nil {
-		return x.ThreadId
-	}
-	return ""
-}
-
-type CreateRepostRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	UserId           string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                                 // ID of the user reposting
-	OriginalThreadId string                 `protobuf:"bytes,2,opt,name=original_thread_id,json=originalThreadId,proto3" json:"original_thread_id,omitempty"` // ID of the thread being reposted
-	RepostText       string                 `protobuf:"bytes,3,opt,name=repost_text,json=repostText,proto3" json:"repost_text,omitempty"`                     // Optional text added during repost
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *CreateRepostRequest) Reset() {
-	*x = CreateRepostRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateRepostRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateRepostRequest) ProtoMessage() {}
-
-func (x *CreateRepostRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateRepostRequest.ProtoReflect.Descriptor instead.
-func (*CreateRepostRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *CreateRepostRequest) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-func (x *CreateRepostRequest) GetOriginalThreadId() string {
-	if x != nil {
-		return x.OriginalThreadId
-	}
-	return ""
-}
-
-func (x *CreateRepostRequest) GetRepostText() string {
-	if x != nil {
-		return x.RepostText
-	}
-	return ""
-}
-
-type CreateRepostResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // ID of the created repost thread
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateRepostResponse) Reset() {
-	*x = CreateRepostResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateRepostResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateRepostResponse) ProtoMessage() {}
-
-func (x *CreateRepostResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateRepostResponse.ProtoReflect.Descriptor instead.
-func (*CreateRepostResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *CreateRepostResponse) GetThreadId() string {
-	if x != nil {
-		return x.ThreadId
-	}
-	return ""
-}
-
-type GetThreadRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // ID of the thread to fetch
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetThreadRequest) Reset() {
-	*x = GetThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetThreadRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetThreadRequest) ProtoMessage() {}
-
-func (x *GetThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetThreadRequest.ProtoReflect.Descriptor instead.
-func (*GetThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *GetThreadRequest) GetThreadId() string {
-	if x != nil {
-		return x.ThreadId
-	}
-	return ""
-}
-
-type GetThreadResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Thread        *Thread                `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"` // The requested thread
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetThreadResponse) Reset() {
-	*x = GetThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetThreadResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetThreadResponse) ProtoMessage() {}
-
-func (x *GetThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetThreadResponse.ProtoReflect.Descriptor instead.
-func (*GetThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *GetThreadResponse) GetThread() *Thread {
-	if x != nil {
-		return x.Thread
-	}
-	return nil
-}
-
-type GetThreadsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                // ID of the requesting user (for context, e.g., Following tab)
-	Tab           string                 `protobuf:"bytes,2,opt,name=tab,proto3" json:"tab,omitempty"`                                    // "ForYou", "Following", "Explore", etc.
-	SearchQuery   string                 `protobuf:"bytes,3,opt,name=search_query,json=searchQuery,proto3" json:"search_query,omitempty"` // Optional search query (for Explore Page)
-	Filters       []string               `protobuf:"bytes,4,rep,name=filters,proto3" json:"filters,omitempty"`                            // Filters (e.g., "PeopleYouFollow", "VerifiedAccountsOnly")
-	Categories    []string               `protobuf:"bytes,5,rep,name=categories,proto3" json:"categories,omitempty"`                      // Category filters
-	Page          int32                  `protobuf:"varint,6,opt,name=page,proto3" json:"page,omitempty"`                                 // Pagination: page number
-	PageSize      int32                  `protobuf:"varint,7,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`         // Pagination: threads per page
-	SortBy        string                 `protobuf:"bytes,8,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`                // "Likes", "CreationTime", etc.
-	SortOrder     string                 `protobuf:"bytes,9,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`       // "ASC", "DESC"
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetThreadsRequest) Reset() {
-	*x = GetThreadsRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetThreadsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetThreadsRequest) ProtoMessage() {}
-
-func (x *GetThreadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetThreadsRequest.ProtoReflect.Descriptor instead.
-func (*GetThreadsRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *GetThreadsRequest) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-func (x *GetThreadsRequest) GetTab() string {
-	if x != nil {
-		return x.Tab
-	}
-	return ""
-}
-
-func (x *GetThreadsRequest) GetSearchQuery() string {
-	if x != nil {
-		return x.SearchQuery
-	}
-	return ""
-}
-
-func (x *GetThreadsRequest) GetFilters() []string {
-	if x != nil {
-		return x.Filters
-	}
-	return nil
-}
-
-func (x *GetThreadsRequest) GetCategories() []string {
-	if x != nil {
-		return x.Categories
-	}
-	return nil
-}
-
-func (x *GetThreadsRequest) GetPage() int32 {
-	if x != nil {
-		return x.Page
-	}
-	return 0
-}
-
-func (x *GetThreadsRequest) GetPageSize() int32 {
-	if x != nil {
-		return x.PageSize
-	}
-	return 0
-}
-
-func (x *GetThreadsRequest) GetSortBy() string {
-	if x != nil {
-		return x.SortBy
-	}
-	return ""
-}
-
-func (x *GetThreadsRequest) GetSortOrder() string {
-	if x != nil {
-		return x.SortOrder
-	}
-	return ""
-}
-
-type GetThreadsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Threads       []*Thread              `protobuf:"bytes,1,rep,name=threads,proto3" json:"threads,omitempty"`                          // List of threads
-	TotalCount    int32                  `protobuf:"varint,2,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"` // Total number of threads for pagination
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetThreadsResponse) Reset() {
-	*x = GetThreadsResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetThreadsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetThreadsResponse) ProtoMessage() {}
-
-func (x *GetThreadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetThreadsResponse.ProtoReflect.Descriptor instead.
-func (*GetThreadsResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *GetThreadsResponse) GetThreads() []*Thread {
-	if x != nil {
-		return x.Threads
-	}
-	return nil
-}
-
-func (x *GetThreadsResponse) GetTotalCount() int32 {
-	if x != nil {
-		return x.TotalCount
-	}
-	return 0
-}
-
-type GetRepliesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`  // ID of the thread to fetch replies for
-	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`                         // Pagination: page number
-	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"` // Pagination: replies per page
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetRepliesRequest) Reset() {
-	*x = GetRepliesRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetRepliesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetRepliesRequest) ProtoMessage() {}
-
-func (x *GetRepliesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetRepliesRequest.ProtoReflect.Descriptor instead.
-func (*GetRepliesRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *GetRepliesRequest) GetThreadId() string {
-	if x != nil {
-		return x.ThreadId
-	}
-	return ""
-}
-
-func (x *GetRepliesRequest) GetPage() int32 {
-	if x != nil {
-		return x.Page
-	}
-	return 0
-}
-
-func (x *GetRepliesRequest) GetPageSize() int32 {
-	if x != nil {
-		return x.PageSize
-	}
-	return 0
-}
-
-type GetRepliesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Replies       []*Thread              `protobuf:"bytes,1,rep,name=replies,proto3" json:"replies,omitempty"`                          // List of reply threads
-	TotalCount    int32                  `protobuf:"varint,2,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"` // Total number of replies for pagination
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetRepliesResponse) Reset() {
-	*x = GetRepliesResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetRepliesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetRepliesResponse) ProtoMessage() {}
-
-func (x *GetRepliesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetRepliesResponse.ProtoReflect.Descriptor instead.
-func (*GetRepliesResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *GetRepliesResponse) GetReplies() []*Thread {
-	if x != nil {
-		return x.Replies
-	}
-	return nil
-}
-
-func (x *GetRepliesResponse) GetTotalCount() int32 {
-	if x != nil {
-		return x.TotalCount
-	}
-	return 0
 }
 
 type Thread struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
-	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`                                                                 // Thread ID
-	UserId           string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                                           // ID of the user who created the thread
-	Content          string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`                                                       // Thread content
-	Poll             *Poll                  `protobuf:"bytes,4,opt,name=poll,proto3" json:"poll,omitempty"`                                                             // Optional poll
-	Files            []*File                `protobuf:"bytes,5,rep,name=files,proto3" json:"files,omitempty"`                                                           // List of attached files
-	CreatedAt        string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`                                  // ISO 8601 timestamp
-	IsAdvertisement  bool                   `protobuf:"varint,7,opt,name=is_advertisement,json=isAdvertisement,proto3" json:"is_advertisement,omitempty"`               // True if posted by an admin
-	ReplyToThreadId  string                 `protobuf:"bytes,8,opt,name=reply_to_thread_id,json=replyToThreadId,proto3" json:"reply_to_thread_id,omitempty"`            // ID of the parent thread (if a reply)
-	RepostOfThreadId string                 `protobuf:"bytes,9,opt,name=repost_of_thread_id,json=repostOfThreadId,proto3" json:"repost_of_thread_id,omitempty"`         // ID of the original thread (if a repost)
-	RepostText       string                 `protobuf:"bytes,10,opt,name=repost_text,json=repostText,proto3" json:"repost_text,omitempty"`                              // Optional repost text
-	Categories       []string               `protobuf:"bytes,11,rep,name=categories,proto3" json:"categories,omitempty"`                                                // List of categories
-	ReplyPolicy      ReplyPolicy            `protobuf:"varint,12,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"` // Who can reply
-	LikeCount        int32                  `protobuf:"varint,13,opt,name=like_count,json=likeCount,proto3" json:"like_count,omitempty"`
-	RepostCount      int32                  `protobuf:"varint,14,opt,name=repost_count,json=repostCount,proto3" json:"repost_count,omitempty"`
-	BookmarkCount    int32                  `protobuf:"varint,15,opt,name=bookmark_count,json=bookmarkCount,proto3" json:"bookmark_count,omitempty"`
-	IsPinned         bool                   `protobuf:"varint,16,opt,name=is_pinned,json=isPinned,proto3" json:"is_pinned,omitempty"`             // Whether the thread is pinned to the user's profile
-	IsLiked          bool                   `protobuf:"varint,17,opt,name=is_liked,json=isLiked,proto3" json:"is_liked,omitempty"`                // Whether the requesting user has liked the thread
-	IsReposted       bool                   `protobuf:"varint,18,opt,name=is_reposted,json=isReposted,proto3" json:"is_reposted,omitempty"`       // Whether the requesting user has reposted the thread
-	IsBookmarked     bool                   `protobuf:"varint,19,opt,name=is_bookmarked,json=isBookmarked,proto3" json:"is_bookmarked,omitempty"` // Whether the requesting user has bookmarked the thread
+	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId           string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Content          string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	Poll             *Poll                  `protobuf:"bytes,4,opt,name=poll,proto3" json:"poll,omitempty"`
+	FileUrls         []string               `protobuf:"bytes,5,rep,name=file_urls,json=fileUrls,proto3" json:"file_urls,omitempty"`    // Updated: List of file URLs instead of File
+	CreatedAt        string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"` // ISO 8601 timestamp
+	UpdatedAt        string                 `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"` // ISO 8601 timestamp (optional)
+	IsAdvertisement  bool                   `protobuf:"varint,8,opt,name=is_advertisement,json=isAdvertisement,proto3" json:"is_advertisement,omitempty"`
+	ReplyToThreadId  string                 `protobuf:"bytes,9,opt,name=reply_to_thread_id,json=replyToThreadId,proto3" json:"reply_to_thread_id,omitempty"`     // Nullable
+	RepostOfThreadId string                 `protobuf:"bytes,10,opt,name=repost_of_thread_id,json=repostOfThreadId,proto3" json:"repost_of_thread_id,omitempty"` // Nullable
+	RepostText       string                 `protobuf:"bytes,11,opt,name=repost_text,json=repostText,proto3" json:"repost_text,omitempty"`                       // Optional
+	Categories       []string               `protobuf:"bytes,12,rep,name=categories,proto3" json:"categories,omitempty"`
+	ReplyPolicy      ReplyPolicy            `protobuf:"varint,13,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"`
+	LikeCount        int32                  `protobuf:"varint,14,opt,name=like_count,json=likeCount,proto3" json:"like_count,omitempty"`
+	RepostCount      int32                  `protobuf:"varint,15,opt,name=repost_count,json=repostCount,proto3" json:"repost_count,omitempty"`
+	BookmarkCount    int32                  `protobuf:"varint,16,opt,name=bookmark_count,json=bookmarkCount,proto3" json:"bookmark_count,omitempty"`
+	IsPinned         bool                   `protobuf:"varint,17,opt,name=is_pinned,json=isPinned,proto3" json:"is_pinned,omitempty"`
+	IsLiked          bool                   `protobuf:"varint,18,opt,name=is_liked,json=isLiked,proto3" json:"is_liked,omitempty"`                // Whether the requesting user has liked
+	IsBookmarked     bool                   `protobuf:"varint,19,opt,name=is_bookmarked,json=isBookmarked,proto3" json:"is_bookmarked,omitempty"` // Whether the requesting user has bookmarked
+	IsDeleted        bool                   `protobuf:"varint,20,opt,name=is_deleted,json=isDeleted,proto3" json:"is_deleted,omitempty"`          // Soft delete flag (optional)
+	ScheduledAt      string                 `protobuf:"bytes,21,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`     // ISO 8601 timestamp for scheduled posts (optional)
+	ExpiredAt        string                 `protobuf:"bytes,22,opt,name=expired_at,json=expiredAt,proto3" json:"expired_at,omitempty"`           // ISO 8601 timestamp for expiration (optional)
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Thread) Reset() {
 	*x = Thread{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[14]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -998,7 +172,7 @@ func (x *Thread) String() string {
 func (*Thread) ProtoMessage() {}
 
 func (x *Thread) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[14]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1011,7 +185,7 @@ func (x *Thread) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Thread.ProtoReflect.Descriptor instead.
 func (*Thread) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{14}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Thread) GetId() string {
@@ -1042,9 +216,9 @@ func (x *Thread) GetPoll() *Poll {
 	return nil
 }
 
-func (x *Thread) GetFiles() []*File {
+func (x *Thread) GetFileUrls() []string {
 	if x != nil {
-		return x.Files
+		return x.FileUrls
 	}
 	return nil
 }
@@ -1052,6 +226,13 @@ func (x *Thread) GetFiles() []*File {
 func (x *Thread) GetCreatedAt() string {
 	if x != nil {
 		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *Thread) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
 	}
 	return ""
 }
@@ -1133,13 +314,6 @@ func (x *Thread) GetIsLiked() bool {
 	return false
 }
 
-func (x *Thread) GetIsReposted() bool {
-	if x != nil {
-		return x.IsReposted
-	}
-	return false
-}
-
 func (x *Thread) GetIsBookmarked() bool {
 	if x != nil {
 		return x.IsBookmarked
@@ -1147,16 +321,917 @@ func (x *Thread) GetIsBookmarked() bool {
 	return false
 }
 
+func (x *Thread) GetIsDeleted() bool {
+	if x != nil {
+		return x.IsDeleted
+	}
+	return false
+}
+
+func (x *Thread) GetScheduledAt() string {
+	if x != nil {
+		return x.ScheduledAt
+	}
+	return ""
+}
+
+func (x *Thread) GetExpiredAt() string {
+	if x != nil {
+		return x.ExpiredAt
+	}
+	return ""
+}
+
+type CreateThreadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	Poll          *Poll                  `protobuf:"bytes,3,opt,name=poll,proto3" json:"poll,omitempty"`                                  // Optional
+	FileUrls      []string               `protobuf:"bytes,4,rep,name=file_urls,json=fileUrls,proto3" json:"file_urls,omitempty"`          // Updated: List of file URLs instead of File
+	ScheduledAt   string                 `protobuf:"bytes,5,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"` // ISO 8601 (optional)
+	Categories    []string               `protobuf:"bytes,6,rep,name=categories,proto3" json:"categories,omitempty"`                      // Optional
+	ReplyPolicy   ReplyPolicy            `protobuf:"varint,7,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateThreadRequest) Reset() {
+	*x = CreateThreadRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateThreadRequest) ProtoMessage() {}
+
+func (x *CreateThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateThreadRequest.ProtoReflect.Descriptor instead.
+func (*CreateThreadRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CreateThreadRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreateThreadRequest) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *CreateThreadRequest) GetPoll() *Poll {
+	if x != nil {
+		return x.Poll
+	}
+	return nil
+}
+
+func (x *CreateThreadRequest) GetFileUrls() []string {
+	if x != nil {
+		return x.FileUrls
+	}
+	return nil
+}
+
+func (x *CreateThreadRequest) GetScheduledAt() string {
+	if x != nil {
+		return x.ScheduledAt
+	}
+	return ""
+}
+
+func (x *CreateThreadRequest) GetCategories() []string {
+	if x != nil {
+		return x.Categories
+	}
+	return nil
+}
+
+func (x *CreateThreadRequest) GetReplyPolicy() ReplyPolicy {
+	if x != nil {
+		return x.ReplyPolicy
+	}
+	return ReplyPolicy_EVERYONE
+}
+
+type CreateThreadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	Scheduled     bool                   `protobuf:"varint,2,opt,name=scheduled,proto3" json:"scheduled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateThreadResponse) Reset() {
+	*x = CreateThreadResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateThreadResponse) ProtoMessage() {}
+
+func (x *CreateThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateThreadResponse.ProtoReflect.Descriptor instead.
+func (*CreateThreadResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *CreateThreadResponse) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *CreateThreadResponse) GetScheduled() bool {
+	if x != nil {
+		return x.Scheduled
+	}
+	return false
+}
+
+type UpdateThreadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Content       string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`                                                      // Optional: New content
+	Poll          *Poll                  `protobuf:"bytes,4,opt,name=poll,proto3" json:"poll,omitempty"`                                                            // Optional: Updated poll
+	FileUrls      []string               `protobuf:"bytes,5,rep,name=file_urls,json=fileUrls,proto3" json:"file_urls,omitempty"`                                    // Updated: List of file URLs instead of File
+	Categories    []string               `protobuf:"bytes,6,rep,name=categories,proto3" json:"categories,omitempty"`                                                // Optional: Updated categories
+	ReplyPolicy   ReplyPolicy            `protobuf:"varint,7,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"` // Optional: Updated reply policy
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateThreadRequest) Reset() {
+	*x = UpdateThreadRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateThreadRequest) ProtoMessage() {}
+
+func (x *UpdateThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateThreadRequest.ProtoReflect.Descriptor instead.
+func (*UpdateThreadRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpdateThreadRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *UpdateThreadRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UpdateThreadRequest) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *UpdateThreadRequest) GetPoll() *Poll {
+	if x != nil {
+		return x.Poll
+	}
+	return nil
+}
+
+func (x *UpdateThreadRequest) GetFileUrls() []string {
+	if x != nil {
+		return x.FileUrls
+	}
+	return nil
+}
+
+func (x *UpdateThreadRequest) GetCategories() []string {
+	if x != nil {
+		return x.Categories
+	}
+	return nil
+}
+
+func (x *UpdateThreadRequest) GetReplyPolicy() ReplyPolicy {
+	if x != nil {
+		return x.ReplyPolicy
+	}
+	return ReplyPolicy_EVERYONE
+}
+
+type UpdateThreadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateThreadResponse) Reset() {
+	*x = UpdateThreadResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateThreadResponse) ProtoMessage() {}
+
+func (x *UpdateThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateThreadResponse.ProtoReflect.Descriptor instead.
+func (*UpdateThreadResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UpdateThreadResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+type CreateReplyRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	UserId         string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ParentThreadId string                 `protobuf:"bytes,2,opt,name=parent_thread_id,json=parentThreadId,proto3" json:"parent_thread_id,omitempty"`
+	Content        string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	FileUrls       []string               `protobuf:"bytes,4,rep,name=file_urls,json=fileUrls,proto3" json:"file_urls,omitempty"` // Updated: List of file URLs instead of File
+	Categories     []string               `protobuf:"bytes,5,rep,name=categories,proto3" json:"categories,omitempty"`             // Optional
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CreateReplyRequest) Reset() {
+	*x = CreateReplyRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateReplyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateReplyRequest) ProtoMessage() {}
+
+func (x *CreateReplyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateReplyRequest.ProtoReflect.Descriptor instead.
+func (*CreateReplyRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CreateReplyRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreateReplyRequest) GetParentThreadId() string {
+	if x != nil {
+		return x.ParentThreadId
+	}
+	return ""
+}
+
+func (x *CreateReplyRequest) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *CreateReplyRequest) GetFileUrls() []string {
+	if x != nil {
+		return x.FileUrls
+	}
+	return nil
+}
+
+func (x *CreateReplyRequest) GetCategories() []string {
+	if x != nil {
+		return x.Categories
+	}
+	return nil
+}
+
+type CreateReplyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateReplyResponse) Reset() {
+	*x = CreateReplyResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateReplyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateReplyResponse) ProtoMessage() {}
+
+func (x *CreateReplyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateReplyResponse.ProtoReflect.Descriptor instead.
+func (*CreateReplyResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreateReplyResponse) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+type CreateRepostRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	UserId           string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	OriginalThreadId string                 `protobuf:"bytes,2,opt,name=original_thread_id,json=originalThreadId,proto3" json:"original_thread_id,omitempty"`
+	RepostText       string                 `protobuf:"bytes,3,opt,name=repost_text,json=repostText,proto3" json:"repost_text,omitempty"` // Optional
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *CreateRepostRequest) Reset() {
+	*x = CreateRepostRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateRepostRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateRepostRequest) ProtoMessage() {}
+
+func (x *CreateRepostRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateRepostRequest.ProtoReflect.Descriptor instead.
+func (*CreateRepostRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CreateRepostRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreateRepostRequest) GetOriginalThreadId() string {
+	if x != nil {
+		return x.OriginalThreadId
+	}
+	return ""
+}
+
+func (x *CreateRepostRequest) GetRepostText() string {
+	if x != nil {
+		return x.RepostText
+	}
+	return ""
+}
+
+type CreateRepostResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateRepostResponse) Reset() {
+	*x = CreateRepostResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateRepostResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateRepostResponse) ProtoMessage() {}
+
+func (x *CreateRepostResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateRepostResponse.ProtoReflect.Descriptor instead.
+func (*CreateRepostResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CreateRepostResponse) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+type GetThreadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetThreadRequest) Reset() {
+	*x = GetThreadRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetThreadRequest) ProtoMessage() {}
+
+func (x *GetThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetThreadRequest.ProtoReflect.Descriptor instead.
+func (*GetThreadRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetThreadRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+type GetThreadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *Thread                `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetThreadResponse) Reset() {
+	*x = GetThreadResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetThreadResponse) ProtoMessage() {}
+
+func (x *GetThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetThreadResponse.ProtoReflect.Descriptor instead.
+func (*GetThreadResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetThreadResponse) GetThread() *Thread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+type GetThreadsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Tab           string                 `protobuf:"bytes,2,opt,name=tab,proto3" json:"tab,omitempty"`
+	SearchQuery   string                 `protobuf:"bytes,3,opt,name=search_query,json=searchQuery,proto3" json:"search_query,omitempty"`
+	Filters       []string               `protobuf:"bytes,4,rep,name=filters,proto3" json:"filters,omitempty"`
+	Categories    []string               `protobuf:"bytes,5,rep,name=categories,proto3" json:"categories,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,6,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"` // Cursor for pagination (replaces page)
+	PageSize      int32                  `protobuf:"varint,7,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	SortBy        string                 `protobuf:"bytes,8,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`
+	SortOrder     string                 `protobuf:"bytes,9,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetThreadsRequest) Reset() {
+	*x = GetThreadsRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetThreadsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetThreadsRequest) ProtoMessage() {}
+
+func (x *GetThreadsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetThreadsRequest.ProtoReflect.Descriptor instead.
+func (*GetThreadsRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetThreadsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *GetThreadsRequest) GetTab() string {
+	if x != nil {
+		return x.Tab
+	}
+	return ""
+}
+
+func (x *GetThreadsRequest) GetSearchQuery() string {
+	if x != nil {
+		return x.SearchQuery
+	}
+	return ""
+}
+
+func (x *GetThreadsRequest) GetFilters() []string {
+	if x != nil {
+		return x.Filters
+	}
+	return nil
+}
+
+func (x *GetThreadsRequest) GetCategories() []string {
+	if x != nil {
+		return x.Categories
+	}
+	return nil
+}
+
+func (x *GetThreadsRequest) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *GetThreadsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *GetThreadsRequest) GetSortBy() string {
+	if x != nil {
+		return x.SortBy
+	}
+	return ""
+}
+
+func (x *GetThreadsRequest) GetSortOrder() string {
+	if x != nil {
+		return x.SortOrder
+	}
+	return ""
+}
+
+type GetThreadsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Threads       []*Thread              `protobuf:"bytes,1,rep,name=threads,proto3" json:"threads,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"` // Token for the next page (empty if no more threads)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetThreadsResponse) Reset() {
+	*x = GetThreadsResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetThreadsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetThreadsResponse) ProtoMessage() {}
+
+func (x *GetThreadsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetThreadsResponse.ProtoReflect.Descriptor instead.
+func (*GetThreadsResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetThreadsResponse) GetThreads() []*Thread {
+	if x != nil {
+		return x.Threads
+	}
+	return nil
+}
+
+func (x *GetThreadsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+type GetRepliesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	SortBy        string                 `protobuf:"bytes,4,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`          // Optional: e.g., "CreatedAt"
+	SortOrder     string                 `protobuf:"bytes,5,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"` // Optional: "ASC", "DESC"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRepliesRequest) Reset() {
+	*x = GetRepliesRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRepliesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRepliesRequest) ProtoMessage() {}
+
+func (x *GetRepliesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRepliesRequest.ProtoReflect.Descriptor instead.
+func (*GetRepliesRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetRepliesRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *GetRepliesRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *GetRepliesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *GetRepliesRequest) GetSortBy() string {
+	if x != nil {
+		return x.SortBy
+	}
+	return ""
+}
+
+func (x *GetRepliesRequest) GetSortOrder() string {
+	if x != nil {
+		return x.SortOrder
+	}
+	return ""
+}
+
+type GetRepliesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Replies       []*Thread              `protobuf:"bytes,1,rep,name=replies,proto3" json:"replies,omitempty"`
+	TotalCount    int32                  `protobuf:"varint,2,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRepliesResponse) Reset() {
+	*x = GetRepliesResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRepliesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRepliesResponse) ProtoMessage() {}
+
+func (x *GetRepliesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRepliesResponse.ProtoReflect.Descriptor instead.
+func (*GetRepliesResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetRepliesResponse) GetReplies() []*Thread {
+	if x != nil {
+		return x.Replies
+	}
+	return nil
+}
+
+func (x *GetRepliesResponse) GetTotalCount() int32 {
+	if x != nil {
+		return x.TotalCount
+	}
+	return 0
+}
+
 type GetThreadMediaRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // ID of the thread to fetch media for
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetThreadMediaRequest) Reset() {
 	*x = GetThreadMediaRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[15]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1168,7 +1243,7 @@ func (x *GetThreadMediaRequest) String() string {
 func (*GetThreadMediaRequest) ProtoMessage() {}
 
 func (x *GetThreadMediaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[15]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1181,7 +1256,7 @@ func (x *GetThreadMediaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadMediaRequest.ProtoReflect.Descriptor instead.
 func (*GetThreadMediaRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{15}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetThreadMediaRequest) GetThreadId() string {
@@ -1193,14 +1268,14 @@ func (x *GetThreadMediaRequest) GetThreadId() string {
 
 type GetThreadMediaResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Files         []*File                `protobuf:"bytes,1,rep,name=files,proto3" json:"files,omitempty"` // List of media files
+	FileUrls      []string               `protobuf:"bytes,1,rep,name=file_urls,json=fileUrls,proto3" json:"file_urls,omitempty"` // Updated: List of file URLs instead of File
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetThreadMediaResponse) Reset() {
 	*x = GetThreadMediaResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[16]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1212,7 +1287,7 @@ func (x *GetThreadMediaResponse) String() string {
 func (*GetThreadMediaResponse) ProtoMessage() {}
 
 func (x *GetThreadMediaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[16]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1225,12 +1300,12 @@ func (x *GetThreadMediaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadMediaResponse.ProtoReflect.Descriptor instead.
 func (*GetThreadMediaResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{16}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{17}
 }
 
-func (x *GetThreadMediaResponse) GetFiles() []*File {
+func (x *GetThreadMediaResponse) GetFileUrls() []string {
 	if x != nil {
-		return x.Files
+		return x.FileUrls
 	}
 	return nil
 }
@@ -1245,7 +1320,7 @@ type LikeThreadRequest struct {
 
 func (x *LikeThreadRequest) Reset() {
 	*x = LikeThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[17]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1257,7 +1332,7 @@ func (x *LikeThreadRequest) String() string {
 func (*LikeThreadRequest) ProtoMessage() {}
 
 func (x *LikeThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[17]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1270,7 +1345,7 @@ func (x *LikeThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LikeThreadRequest.ProtoReflect.Descriptor instead.
 func (*LikeThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{17}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *LikeThreadRequest) GetUserId() string {
@@ -1296,7 +1371,7 @@ type LikeThreadResponse struct {
 
 func (x *LikeThreadResponse) Reset() {
 	*x = LikeThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[18]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1308,7 +1383,7 @@ func (x *LikeThreadResponse) String() string {
 func (*LikeThreadResponse) ProtoMessage() {}
 
 func (x *LikeThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[18]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1321,7 +1396,7 @@ func (x *LikeThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LikeThreadResponse.ProtoReflect.Descriptor instead.
 func (*LikeThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{18}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LikeThreadResponse) GetSuccess() bool {
@@ -1341,7 +1416,7 @@ type UnlikeThreadRequest struct {
 
 func (x *UnlikeThreadRequest) Reset() {
 	*x = UnlikeThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[19]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1353,7 +1428,7 @@ func (x *UnlikeThreadRequest) String() string {
 func (*UnlikeThreadRequest) ProtoMessage() {}
 
 func (x *UnlikeThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[19]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1366,7 +1441,7 @@ func (x *UnlikeThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlikeThreadRequest.ProtoReflect.Descriptor instead.
 func (*UnlikeThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{19}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UnlikeThreadRequest) GetUserId() string {
@@ -1392,7 +1467,7 @@ type UnlikeThreadResponse struct {
 
 func (x *UnlikeThreadResponse) Reset() {
 	*x = UnlikeThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[20]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1404,7 +1479,7 @@ func (x *UnlikeThreadResponse) String() string {
 func (*UnlikeThreadResponse) ProtoMessage() {}
 
 func (x *UnlikeThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[20]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1417,7 +1492,7 @@ func (x *UnlikeThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlikeThreadResponse.ProtoReflect.Descriptor instead.
 func (*UnlikeThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{20}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UnlikeThreadResponse) GetSuccess() bool {
@@ -1437,7 +1512,7 @@ type BookmarkThreadRequest struct {
 
 func (x *BookmarkThreadRequest) Reset() {
 	*x = BookmarkThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[21]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1449,7 +1524,7 @@ func (x *BookmarkThreadRequest) String() string {
 func (*BookmarkThreadRequest) ProtoMessage() {}
 
 func (x *BookmarkThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[21]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1462,7 +1537,7 @@ func (x *BookmarkThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookmarkThreadRequest.ProtoReflect.Descriptor instead.
 func (*BookmarkThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{21}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *BookmarkThreadRequest) GetUserId() string {
@@ -1488,7 +1563,7 @@ type BookmarkThreadResponse struct {
 
 func (x *BookmarkThreadResponse) Reset() {
 	*x = BookmarkThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[22]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1500,7 +1575,7 @@ func (x *BookmarkThreadResponse) String() string {
 func (*BookmarkThreadResponse) ProtoMessage() {}
 
 func (x *BookmarkThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[22]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1513,7 +1588,7 @@ func (x *BookmarkThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookmarkThreadResponse.ProtoReflect.Descriptor instead.
 func (*BookmarkThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{22}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *BookmarkThreadResponse) GetSuccess() bool {
@@ -1533,7 +1608,7 @@ type UnbookmarkThreadRequest struct {
 
 func (x *UnbookmarkThreadRequest) Reset() {
 	*x = UnbookmarkThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[23]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1545,7 +1620,7 @@ func (x *UnbookmarkThreadRequest) String() string {
 func (*UnbookmarkThreadRequest) ProtoMessage() {}
 
 func (x *UnbookmarkThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[23]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1558,7 +1633,7 @@ func (x *UnbookmarkThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnbookmarkThreadRequest.ProtoReflect.Descriptor instead.
 func (*UnbookmarkThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{23}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *UnbookmarkThreadRequest) GetUserId() string {
@@ -1584,7 +1659,7 @@ type UnbookmarkThreadResponse struct {
 
 func (x *UnbookmarkThreadResponse) Reset() {
 	*x = UnbookmarkThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[24]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1596,7 +1671,7 @@ func (x *UnbookmarkThreadResponse) String() string {
 func (*UnbookmarkThreadResponse) ProtoMessage() {}
 
 func (x *UnbookmarkThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[24]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1609,7 +1684,7 @@ func (x *UnbookmarkThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnbookmarkThreadResponse.ProtoReflect.Descriptor instead.
 func (*UnbookmarkThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{24}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *UnbookmarkThreadResponse) GetSuccess() bool {
@@ -1629,7 +1704,7 @@ type DeleteThreadRequest struct {
 
 func (x *DeleteThreadRequest) Reset() {
 	*x = DeleteThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[25]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1641,7 +1716,7 @@ func (x *DeleteThreadRequest) String() string {
 func (*DeleteThreadRequest) ProtoMessage() {}
 
 func (x *DeleteThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[25]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1654,7 +1729,7 @@ func (x *DeleteThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteThreadRequest.ProtoReflect.Descriptor instead.
 func (*DeleteThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{25}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *DeleteThreadRequest) GetUserId() string {
@@ -1680,7 +1755,7 @@ type DeleteThreadResponse struct {
 
 func (x *DeleteThreadResponse) Reset() {
 	*x = DeleteThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[26]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1692,7 +1767,7 @@ func (x *DeleteThreadResponse) String() string {
 func (*DeleteThreadResponse) ProtoMessage() {}
 
 func (x *DeleteThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[26]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1705,7 +1780,7 @@ func (x *DeleteThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteThreadResponse.ProtoReflect.Descriptor instead.
 func (*DeleteThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{26}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DeleteThreadResponse) GetSuccess() bool {
@@ -1725,7 +1800,7 @@ type PinThreadRequest struct {
 
 func (x *PinThreadRequest) Reset() {
 	*x = PinThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[27]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1737,7 +1812,7 @@ func (x *PinThreadRequest) String() string {
 func (*PinThreadRequest) ProtoMessage() {}
 
 func (x *PinThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[27]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1750,7 +1825,7 @@ func (x *PinThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinThreadRequest.ProtoReflect.Descriptor instead.
 func (*PinThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{27}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PinThreadRequest) GetUserId() string {
@@ -1776,7 +1851,7 @@ type PinThreadResponse struct {
 
 func (x *PinThreadResponse) Reset() {
 	*x = PinThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[28]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1788,7 +1863,7 @@ func (x *PinThreadResponse) String() string {
 func (*PinThreadResponse) ProtoMessage() {}
 
 func (x *PinThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[28]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1801,7 +1876,7 @@ func (x *PinThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinThreadResponse.ProtoReflect.Descriptor instead.
 func (*PinThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{28}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PinThreadResponse) GetSuccess() bool {
@@ -1821,7 +1896,7 @@ type UnpinThreadRequest struct {
 
 func (x *UnpinThreadRequest) Reset() {
 	*x = UnpinThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[29]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1833,7 +1908,7 @@ func (x *UnpinThreadRequest) String() string {
 func (*UnpinThreadRequest) ProtoMessage() {}
 
 func (x *UnpinThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[29]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1846,7 +1921,7 @@ func (x *UnpinThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpinThreadRequest.ProtoReflect.Descriptor instead.
 func (*UnpinThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{29}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *UnpinThreadRequest) GetUserId() string {
@@ -1872,7 +1947,7 @@ type UnpinThreadResponse struct {
 
 func (x *UnpinThreadResponse) Reset() {
 	*x = UnpinThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[30]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1884,7 +1959,7 @@ func (x *UnpinThreadResponse) String() string {
 func (*UnpinThreadResponse) ProtoMessage() {}
 
 func (x *UnpinThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[30]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1897,7 +1972,7 @@ func (x *UnpinThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpinThreadResponse.ProtoReflect.Descriptor instead.
 func (*UnpinThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{30}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UnpinThreadResponse) GetSuccess() bool {
@@ -1909,16 +1984,16 @@ func (x *UnpinThreadResponse) GetSuccess() bool {
 
 type SendThreadInMessageRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                // ID of the user sending the thread
-	ThreadId      string                 `protobuf:"bytes,2,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`          // ID of the thread to send
-	RecipientId   string                 `protobuf:"bytes,3,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"` // ID of the recipient user or group
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ThreadId      string                 `protobuf:"bytes,2,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	RecipientId   string                 `protobuf:"bytes,3,opt,name=recipient_id,json=recipientId,proto3" json:"recipient_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SendThreadInMessageRequest) Reset() {
 	*x = SendThreadInMessageRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[31]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1930,7 +2005,7 @@ func (x *SendThreadInMessageRequest) String() string {
 func (*SendThreadInMessageRequest) ProtoMessage() {}
 
 func (x *SendThreadInMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[31]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1943,7 +2018,7 @@ func (x *SendThreadInMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendThreadInMessageRequest.ProtoReflect.Descriptor instead.
 func (*SendThreadInMessageRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{31}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SendThreadInMessageRequest) GetUserId() string {
@@ -1976,7 +2051,7 @@ type SendThreadInMessageResponse struct {
 
 func (x *SendThreadInMessageResponse) Reset() {
 	*x = SendThreadInMessageResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[32]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1988,7 +2063,7 @@ func (x *SendThreadInMessageResponse) String() string {
 func (*SendThreadInMessageResponse) ProtoMessage() {}
 
 func (x *SendThreadInMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[32]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2001,7 +2076,7 @@ func (x *SendThreadInMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendThreadInMessageResponse.ProtoReflect.Descriptor instead.
 func (*SendThreadInMessageResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{32}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SendThreadInMessageResponse) GetSuccess() bool {
@@ -2015,12 +2090,48 @@ var File_threads_service_proto_threads_proto protoreflect.FileDescriptor
 
 const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\n" +
-	"#threads-service/proto/threads.proto\x12\athreads\"\x8c\x02\n" +
+	"#threads-service/proto/threads.proto\x12\athreads\"R\n" +
+	"\x04Poll\x12\x1a\n" +
+	"\bquestion\x18\x01 \x01(\tR\bquestion\x12\x18\n" +
+	"\aoptions\x18\x02 \x03(\tR\aoptions\x12\x14\n" +
+	"\x05votes\x18\x03 \x03(\x05R\x05votes\"\xf1\x05\n" +
+	"\x06Thread\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
+	"\acontent\x18\x03 \x01(\tR\acontent\x12!\n" +
+	"\x04poll\x18\x04 \x01(\v2\r.threads.PollR\x04poll\x12\x1b\n" +
+	"\tfile_urls\x18\x05 \x03(\tR\bfileUrls\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\a \x01(\tR\tupdatedAt\x12)\n" +
+	"\x10is_advertisement\x18\b \x01(\bR\x0fisAdvertisement\x12+\n" +
+	"\x12reply_to_thread_id\x18\t \x01(\tR\x0freplyToThreadId\x12-\n" +
+	"\x13repost_of_thread_id\x18\n" +
+	" \x01(\tR\x10repostOfThreadId\x12\x1f\n" +
+	"\vrepost_text\x18\v \x01(\tR\n" +
+	"repostText\x12\x1e\n" +
+	"\n" +
+	"categories\x18\f \x03(\tR\n" +
+	"categories\x127\n" +
+	"\freply_policy\x18\r \x01(\x0e2\x14.threads.ReplyPolicyR\vreplyPolicy\x12\x1d\n" +
+	"\n" +
+	"like_count\x18\x0e \x01(\x05R\tlikeCount\x12!\n" +
+	"\frepost_count\x18\x0f \x01(\x05R\vrepostCount\x12%\n" +
+	"\x0ebookmark_count\x18\x10 \x01(\x05R\rbookmarkCount\x12\x1b\n" +
+	"\tis_pinned\x18\x11 \x01(\bR\bisPinned\x12\x19\n" +
+	"\bis_liked\x18\x12 \x01(\bR\aisLiked\x12#\n" +
+	"\ris_bookmarked\x18\x13 \x01(\bR\fisBookmarked\x12\x1d\n" +
+	"\n" +
+	"is_deleted\x18\x14 \x01(\bR\tisDeleted\x12!\n" +
+	"\fscheduled_at\x18\x15 \x01(\tR\vscheduledAt\x12\x1d\n" +
+	"\n" +
+	"expired_at\x18\x16 \x01(\tR\texpiredAt\"\x84\x02\n" +
 	"\x13CreateThreadRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12!\n" +
-	"\x04poll\x18\x03 \x01(\v2\r.threads.PollR\x04poll\x12#\n" +
-	"\x05files\x18\x04 \x03(\v2\r.threads.FileR\x05files\x12!\n" +
+	"\x04poll\x18\x03 \x01(\v2\r.threads.PollR\x04poll\x12\x1b\n" +
+	"\tfile_urls\x18\x04 \x03(\tR\bfileUrls\x12!\n" +
 	"\fscheduled_at\x18\x05 \x01(\tR\vscheduledAt\x12\x1e\n" +
 	"\n" +
 	"categories\x18\x06 \x03(\tR\n" +
@@ -2028,20 +2139,24 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\freply_policy\x18\a \x01(\x0e2\x14.threads.ReplyPolicyR\vreplyPolicy\"Q\n" +
 	"\x14CreateThreadResponse\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x1c\n" +
-	"\tscheduled\x18\x02 \x01(\bR\tscheduled\"<\n" +
-	"\x04Poll\x12\x1a\n" +
-	"\bquestion\x18\x01 \x01(\tR\bquestion\x12\x18\n" +
-	"\aoptions\x18\x02 \x03(\tR\aoptions\"r\n" +
-	"\x04File\x12\x19\n" +
-	"\bfile_url\x18\x01 \x01(\tR\afileUrl\x12.\n" +
-	"\tfile_type\x18\x02 \x01(\x0e2\x11.threads.FileTypeR\bfileType\x12\x1f\n" +
-	"\vorder_index\x18\x03 \x01(\x05R\n" +
-	"orderIndex\"\xb6\x01\n" +
+	"\tscheduled\x18\x02 \x01(\bR\tscheduled\"\xfe\x01\n" +
+	"\x13UpdateThreadRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
+	"\acontent\x18\x03 \x01(\tR\acontent\x12!\n" +
+	"\x04poll\x18\x04 \x01(\v2\r.threads.PollR\x04poll\x12\x1b\n" +
+	"\tfile_urls\x18\x05 \x03(\tR\bfileUrls\x12\x1e\n" +
+	"\n" +
+	"categories\x18\x06 \x03(\tR\n" +
+	"categories\x127\n" +
+	"\freply_policy\x18\a \x01(\x0e2\x14.threads.ReplyPolicyR\vreplyPolicy\"0\n" +
+	"\x14UpdateThreadResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\xae\x01\n" +
 	"\x12CreateReplyRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12(\n" +
 	"\x10parent_thread_id\x18\x02 \x01(\tR\x0eparentThreadId\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\tR\acontent\x12#\n" +
-	"\x05files\x18\x04 \x03(\v2\r.threads.FileR\x05files\x12\x1e\n" +
+	"\acontent\x18\x03 \x01(\tR\acontent\x12\x1b\n" +
+	"\tfile_urls\x18\x04 \x03(\tR\bfileUrls\x12\x1e\n" +
 	"\n" +
 	"categories\x18\x05 \x03(\tR\n" +
 	"categories\"2\n" +
@@ -2057,7 +2172,7 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\x10GetThreadRequest\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"<\n" +
 	"\x11GetThreadResponse\x12'\n" +
-	"\x06thread\x18\x01 \x01(\v2\x0f.threads.ThreadR\x06thread\"\x84\x02\n" +
+	"\x06thread\x18\x01 \x01(\v2\x0f.threads.ThreadR\x06thread\"\x98\x02\n" +
 	"\x11GetThreadsRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x10\n" +
 	"\x03tab\x18\x02 \x01(\tR\x03tab\x12!\n" +
@@ -2065,55 +2180,30 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\afilters\x18\x04 \x03(\tR\afilters\x12\x1e\n" +
 	"\n" +
 	"categories\x18\x05 \x03(\tR\n" +
-	"categories\x12\x12\n" +
-	"\x04page\x18\x06 \x01(\x05R\x04page\x12\x1b\n" +
+	"categories\x12&\n" +
+	"\x0fnext_page_token\x18\x06 \x01(\tR\rnextPageToken\x12\x1b\n" +
 	"\tpage_size\x18\a \x01(\x05R\bpageSize\x12\x17\n" +
 	"\asort_by\x18\b \x01(\tR\x06sortBy\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\t \x01(\tR\tsortOrder\"`\n" +
+	"sort_order\x18\t \x01(\tR\tsortOrder\"g\n" +
 	"\x12GetThreadsResponse\x12)\n" +
-	"\athreads\x18\x01 \x03(\v2\x0f.threads.ThreadR\athreads\x12\x1f\n" +
-	"\vtotal_count\x18\x02 \x01(\x05R\n" +
-	"totalCount\"a\n" +
+	"\athreads\x18\x01 \x03(\v2\x0f.threads.ThreadR\athreads\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x99\x01\n" +
 	"\x11GetRepliesRequest\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"`\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x17\n" +
+	"\asort_by\x18\x04 \x01(\tR\x06sortBy\x12\x1d\n" +
+	"\n" +
+	"sort_order\x18\x05 \x01(\tR\tsortOrder\"`\n" +
 	"\x12GetRepliesResponse\x12)\n" +
 	"\areplies\x18\x01 \x03(\v2\x0f.threads.ThreadR\areplies\x12\x1f\n" +
 	"\vtotal_count\x18\x02 \x01(\x05R\n" +
-	"totalCount\"\x9a\x05\n" +
-	"\x06Thread\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\tR\acontent\x12!\n" +
-	"\x04poll\x18\x04 \x01(\v2\r.threads.PollR\x04poll\x12#\n" +
-	"\x05files\x18\x05 \x03(\v2\r.threads.FileR\x05files\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12)\n" +
-	"\x10is_advertisement\x18\a \x01(\bR\x0fisAdvertisement\x12+\n" +
-	"\x12reply_to_thread_id\x18\b \x01(\tR\x0freplyToThreadId\x12-\n" +
-	"\x13repost_of_thread_id\x18\t \x01(\tR\x10repostOfThreadId\x12\x1f\n" +
-	"\vrepost_text\x18\n" +
-	" \x01(\tR\n" +
-	"repostText\x12\x1e\n" +
-	"\n" +
-	"categories\x18\v \x03(\tR\n" +
-	"categories\x127\n" +
-	"\freply_policy\x18\f \x01(\x0e2\x14.threads.ReplyPolicyR\vreplyPolicy\x12\x1d\n" +
-	"\n" +
-	"like_count\x18\r \x01(\x05R\tlikeCount\x12!\n" +
-	"\frepost_count\x18\x0e \x01(\x05R\vrepostCount\x12%\n" +
-	"\x0ebookmark_count\x18\x0f \x01(\x05R\rbookmarkCount\x12\x1b\n" +
-	"\tis_pinned\x18\x10 \x01(\bR\bisPinned\x12\x19\n" +
-	"\bis_liked\x18\x11 \x01(\bR\aisLiked\x12\x1f\n" +
-	"\vis_reposted\x18\x12 \x01(\bR\n" +
-	"isReposted\x12#\n" +
-	"\ris_bookmarked\x18\x13 \x01(\bR\fisBookmarked\"4\n" +
+	"totalCount\"4\n" +
 	"\x15GetThreadMediaRequest\x12\x1b\n" +
-	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"=\n" +
-	"\x16GetThreadMediaResponse\x12#\n" +
-	"\x05files\x18\x01 \x03(\v2\r.threads.FileR\x05files\"I\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"5\n" +
+	"\x16GetThreadMediaResponse\x12\x1b\n" +
+	"\tfile_urls\x18\x01 \x03(\tR\bfileUrls\"I\n" +
 	"\x11LikeThreadRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1b\n" +
 	"\tthread_id\x18\x02 \x01(\tR\bthreadId\".\n" +
@@ -2154,17 +2244,14 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\tthread_id\x18\x02 \x01(\tR\bthreadId\x12!\n" +
 	"\frecipient_id\x18\x03 \x01(\tR\vrecipientId\"7\n" +
 	"\x1bSendThreadInMessageResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess*)\n" +
-	"\bFileType\x12\t\n" +
-	"\x05IMAGE\x10\x00\x12\a\n" +
-	"\x03GIF\x10\x01\x12\t\n" +
-	"\x05VIDEO\x10\x02*K\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess*K\n" +
 	"\vReplyPolicy\x12\f\n" +
 	"\bEVERYONE\x10\x00\x12\x17\n" +
 	"\x13ACCOUNTS_YOU_FOLLOW\x10\x01\x12\x15\n" +
-	"\x11VERIFIED_ACCOUNTS\x10\x022\x95\t\n" +
+	"\x11VERIFIED_ACCOUNTS\x10\x022\xe2\t\n" +
 	"\rThreadService\x12K\n" +
-	"\fCreateThread\x12\x1c.threads.CreateThreadRequest\x1a\x1d.threads.CreateThreadResponse\x12H\n" +
+	"\fCreateThread\x12\x1c.threads.CreateThreadRequest\x1a\x1d.threads.CreateThreadResponse\x12K\n" +
+	"\fUpdateThread\x12\x1c.threads.UpdateThreadRequest\x1a\x1d.threads.UpdateThreadResponse\x12H\n" +
 	"\vCreateReply\x12\x1b.threads.CreateReplyRequest\x1a\x1c.threads.CreateReplyResponse\x12K\n" +
 	"\fCreateRepost\x12\x1c.threads.CreateRepostRequest\x1a\x1d.threads.CreateRepostResponse\x12B\n" +
 	"\tGetThread\x12\x19.threads.GetThreadRequest\x1a\x1a.threads.GetThreadResponse\x12E\n" +
@@ -2195,26 +2282,26 @@ func file_threads_service_proto_threads_proto_rawDescGZIP() []byte {
 	return file_threads_service_proto_threads_proto_rawDescData
 }
 
-var file_threads_service_proto_threads_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_threads_service_proto_threads_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_threads_service_proto_threads_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_threads_service_proto_threads_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_threads_service_proto_threads_proto_goTypes = []any{
-	(FileType)(0),                       // 0: threads.FileType
-	(ReplyPolicy)(0),                    // 1: threads.ReplyPolicy
-	(*CreateThreadRequest)(nil),         // 2: threads.CreateThreadRequest
-	(*CreateThreadResponse)(nil),        // 3: threads.CreateThreadResponse
-	(*Poll)(nil),                        // 4: threads.Poll
-	(*File)(nil),                        // 5: threads.File
-	(*CreateReplyRequest)(nil),          // 6: threads.CreateReplyRequest
-	(*CreateReplyResponse)(nil),         // 7: threads.CreateReplyResponse
-	(*CreateRepostRequest)(nil),         // 8: threads.CreateRepostRequest
-	(*CreateRepostResponse)(nil),        // 9: threads.CreateRepostResponse
-	(*GetThreadRequest)(nil),            // 10: threads.GetThreadRequest
-	(*GetThreadResponse)(nil),           // 11: threads.GetThreadResponse
-	(*GetThreadsRequest)(nil),           // 12: threads.GetThreadsRequest
-	(*GetThreadsResponse)(nil),          // 13: threads.GetThreadsResponse
-	(*GetRepliesRequest)(nil),           // 14: threads.GetRepliesRequest
-	(*GetRepliesResponse)(nil),          // 15: threads.GetRepliesResponse
-	(*Thread)(nil),                      // 16: threads.Thread
+	(ReplyPolicy)(0),                    // 0: threads.ReplyPolicy
+	(*Poll)(nil),                        // 1: threads.Poll
+	(*Thread)(nil),                      // 2: threads.Thread
+	(*CreateThreadRequest)(nil),         // 3: threads.CreateThreadRequest
+	(*CreateThreadResponse)(nil),        // 4: threads.CreateThreadResponse
+	(*UpdateThreadRequest)(nil),         // 5: threads.UpdateThreadRequest
+	(*UpdateThreadResponse)(nil),        // 6: threads.UpdateThreadResponse
+	(*CreateReplyRequest)(nil),          // 7: threads.CreateReplyRequest
+	(*CreateReplyResponse)(nil),         // 8: threads.CreateReplyResponse
+	(*CreateRepostRequest)(nil),         // 9: threads.CreateRepostRequest
+	(*CreateRepostResponse)(nil),        // 10: threads.CreateRepostResponse
+	(*GetThreadRequest)(nil),            // 11: threads.GetThreadRequest
+	(*GetThreadResponse)(nil),           // 12: threads.GetThreadResponse
+	(*GetThreadsRequest)(nil),           // 13: threads.GetThreadsRequest
+	(*GetThreadsResponse)(nil),          // 14: threads.GetThreadsResponse
+	(*GetRepliesRequest)(nil),           // 15: threads.GetRepliesRequest
+	(*GetRepliesResponse)(nil),          // 16: threads.GetRepliesResponse
 	(*GetThreadMediaRequest)(nil),       // 17: threads.GetThreadMediaRequest
 	(*GetThreadMediaResponse)(nil),      // 18: threads.GetThreadMediaResponse
 	(*LikeThreadRequest)(nil),           // 19: threads.LikeThreadRequest
@@ -2235,53 +2322,52 @@ var file_threads_service_proto_threads_proto_goTypes = []any{
 	(*SendThreadInMessageResponse)(nil), // 34: threads.SendThreadInMessageResponse
 }
 var file_threads_service_proto_threads_proto_depIdxs = []int32{
-	4,  // 0: threads.CreateThreadRequest.poll:type_name -> threads.Poll
-	5,  // 1: threads.CreateThreadRequest.files:type_name -> threads.File
-	1,  // 2: threads.CreateThreadRequest.reply_policy:type_name -> threads.ReplyPolicy
-	0,  // 3: threads.File.file_type:type_name -> threads.FileType
-	5,  // 4: threads.CreateReplyRequest.files:type_name -> threads.File
-	16, // 5: threads.GetThreadResponse.thread:type_name -> threads.Thread
-	16, // 6: threads.GetThreadsResponse.threads:type_name -> threads.Thread
-	16, // 7: threads.GetRepliesResponse.replies:type_name -> threads.Thread
-	4,  // 8: threads.Thread.poll:type_name -> threads.Poll
-	5,  // 9: threads.Thread.files:type_name -> threads.File
-	1,  // 10: threads.Thread.reply_policy:type_name -> threads.ReplyPolicy
-	5,  // 11: threads.GetThreadMediaResponse.files:type_name -> threads.File
-	2,  // 12: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
-	6,  // 13: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
-	8,  // 14: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
-	10, // 15: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
-	12, // 16: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
-	14, // 17: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
-	17, // 18: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
-	19, // 19: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
-	21, // 20: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
-	23, // 21: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
-	25, // 22: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
-	27, // 23: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
-	29, // 24: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
-	31, // 25: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
-	33, // 26: threads.ThreadService.SendThreadInMessage:input_type -> threads.SendThreadInMessageRequest
-	3,  // 27: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
-	7,  // 28: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
-	9,  // 29: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
-	11, // 30: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
-	13, // 31: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
-	15, // 32: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
-	18, // 33: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
-	20, // 34: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
-	22, // 35: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
-	24, // 36: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
-	26, // 37: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
-	28, // 38: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
-	30, // 39: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
-	32, // 40: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
-	34, // 41: threads.ThreadService.SendThreadInMessage:output_type -> threads.SendThreadInMessageResponse
-	27, // [27:42] is the sub-list for method output_type
-	12, // [12:27] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	1,  // 0: threads.Thread.poll:type_name -> threads.Poll
+	0,  // 1: threads.Thread.reply_policy:type_name -> threads.ReplyPolicy
+	1,  // 2: threads.CreateThreadRequest.poll:type_name -> threads.Poll
+	0,  // 3: threads.CreateThreadRequest.reply_policy:type_name -> threads.ReplyPolicy
+	1,  // 4: threads.UpdateThreadRequest.poll:type_name -> threads.Poll
+	0,  // 5: threads.UpdateThreadRequest.reply_policy:type_name -> threads.ReplyPolicy
+	2,  // 6: threads.GetThreadResponse.thread:type_name -> threads.Thread
+	2,  // 7: threads.GetThreadsResponse.threads:type_name -> threads.Thread
+	2,  // 8: threads.GetRepliesResponse.replies:type_name -> threads.Thread
+	3,  // 9: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
+	5,  // 10: threads.ThreadService.UpdateThread:input_type -> threads.UpdateThreadRequest
+	7,  // 11: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
+	9,  // 12: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
+	11, // 13: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
+	13, // 14: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
+	15, // 15: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
+	17, // 16: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
+	19, // 17: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
+	21, // 18: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
+	23, // 19: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
+	25, // 20: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
+	27, // 21: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
+	29, // 22: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
+	31, // 23: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
+	33, // 24: threads.ThreadService.SendThreadInMessage:input_type -> threads.SendThreadInMessageRequest
+	4,  // 25: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
+	6,  // 26: threads.ThreadService.UpdateThread:output_type -> threads.UpdateThreadResponse
+	8,  // 27: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
+	10, // 28: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
+	12, // 29: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
+	14, // 30: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
+	16, // 31: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
+	18, // 32: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
+	20, // 33: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
+	22, // 34: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
+	24, // 35: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
+	26, // 36: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
+	28, // 37: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
+	30, // 38: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
+	32, // 39: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
+	34, // 40: threads.ThreadService.SendThreadInMessage:output_type -> threads.SendThreadInMessageResponse
+	25, // [25:41] is the sub-list for method output_type
+	9,  // [9:25] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_threads_service_proto_threads_proto_init() }
@@ -2294,8 +2380,8 @@ func file_threads_service_proto_threads_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_threads_service_proto_threads_proto_rawDesc), len(file_threads_service_proto_threads_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   33,
+			NumEnums:      1,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

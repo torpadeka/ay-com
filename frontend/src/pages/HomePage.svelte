@@ -235,7 +235,7 @@
 
     .post-thread-input-menu {
         padding-top: 0.5rem;
-        width: 100%;
+        width: 90%;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -253,6 +253,7 @@
         outline: none;
         font-size: 1rem;
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        padding-right: 0.5rem;
     }
 
     .reply-setting-menu {

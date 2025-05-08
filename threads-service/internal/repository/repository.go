@@ -2,6 +2,8 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -80,8 +82,8 @@ func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*mo
 	return &thread, nil
 }
 
-// GetThreads retrieves a list of threads with pagination, filtering, and sorting.
-func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, searchQuery *string, offset, limit int, sortBy, sortOrder string) ([]model.Thread, int64, error) {
+// GetThreads retrieves a list of threads with cursor-based pagination, filtering, and sorting.
+func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, searchQuery *string, nextPageToken *string, limit int, sortBy, sortOrder string) ([]model.Thread, string, error) {
 	r.logger.Debug("Fetching threads...")
 
 	query := r.db.WithContext(ctx).Model(&model.Thread{})
@@ -103,31 +105,63 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, searchQu
 	// Exclude soft-deleted threads
 	query = query.Where("deleted_at IS NULL")
 
-	// Get total count for pagination
+	// Handle cursor-based pagination
+	var cursor struct {
+		CreatedAt time.Time
+		ID        int
+	}
+	if nextPageToken != nil && *nextPageToken != "" {
+		// Decode the nextPageToken (assumed to be a JSON string of {created_at, id})
+		if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
+			r.logger.Errorf("Invalid nextPageToken: %v", err)
+			return nil, "", fmt.Errorf("invalid pagination token")
+		}
+		// Fetch threads before the cursor
+		query = query.Where("(created_at < ? OR (created_at = ? AND id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
+	}
+
+	// Get total count for pagination (optional, can be omitted for performance)
 	var totalCount int64
 	if err := query.Count(&totalCount).Error; err != nil {
 		r.logger.Errorf("Failed to count threads: %v", err)
-		return nil, 0, err
+		return nil, "", err
 	}
 
-	// Apply pagination and sorting
+	// Apply sorting and limit
 	if sortBy == "" {
 		sortBy = "created_at"
 	}
 	if sortOrder == "" {
 		sortOrder = "DESC"
 	}
-	query = query.Offset(offset).Limit(limit).Order(sortBy + " " + sortOrder)
+	// Always sort by created_at first, then id to ensure consistent ordering
+	query = query.Order("created_at " + sortOrder + ", id " + sortOrder).Limit(limit)
 
 	// Fetch threads
 	var threads []model.Thread
 	if err := query.Preload("Poll").Preload("Files").Find(&threads).Error; err != nil {
 		r.logger.Errorf("Failed to fetch threads: %v", err)
-		return nil, 0, err
+		return nil, "", err
+	}
+
+	// Generate nextPageToken for the last thread
+	var nextToken string
+	if len(threads) > 0 {
+		lastThread := threads[len(threads)-1]
+		cursor = struct {
+			CreatedAt time.Time
+			ID        int
+		}{lastThread.CreatedAt, int(lastThread.ID)}
+		tokenBytes, err := json.Marshal(cursor)
+		if err != nil {
+			r.logger.Errorf("Failed to encode nextPageToken: %v", err)
+			return threads, "", nil // Return threads even if token generation fails
+		}
+		nextToken = string(tokenBytes)
 	}
 
 	r.logger.Debugf("Threads fetched successfully: count=%d, total=%d", len(threads), totalCount)
-	return threads, totalCount, nil
+	return threads, nextToken, nil
 }
 
 // GetReplies retrieves replies for a thread with pagination.

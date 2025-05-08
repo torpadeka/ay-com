@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	ThreadService_CreateThread_FullMethodName        = "/threads.ThreadService/CreateThread"
+	ThreadService_UpdateThread_FullMethodName        = "/threads.ThreadService/UpdateThread"
 	ThreadService_CreateReply_FullMethodName         = "/threads.ThreadService/CreateReply"
 	ThreadService_CreateRepost_FullMethodName        = "/threads.ThreadService/CreateRepost"
 	ThreadService_GetThread_FullMethodName           = "/threads.ThreadService/GetThread"
@@ -41,6 +42,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ThreadServiceClient interface {
 	CreateThread(ctx context.Context, in *CreateThreadRequest, opts ...grpc.CallOption) (*CreateThreadResponse, error)
+	UpdateThread(ctx context.Context, in *UpdateThreadRequest, opts ...grpc.CallOption) (*UpdateThreadResponse, error)
 	CreateReply(ctx context.Context, in *CreateReplyRequest, opts ...grpc.CallOption) (*CreateReplyResponse, error)
 	CreateRepost(ctx context.Context, in *CreateRepostRequest, opts ...grpc.CallOption) (*CreateRepostResponse, error)
 	GetThread(ctx context.Context, in *GetThreadRequest, opts ...grpc.CallOption) (*GetThreadResponse, error)
@@ -69,6 +71,16 @@ func (c *threadServiceClient) CreateThread(ctx context.Context, in *CreateThread
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateThreadResponse)
 	err := c.cc.Invoke(ctx, ThreadService_CreateThread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) UpdateThread(ctx context.Context, in *UpdateThreadRequest, opts ...grpc.CallOption) (*UpdateThreadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateThreadResponse)
+	err := c.cc.Invoke(ctx, ThreadService_UpdateThread_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -220,6 +232,7 @@ func (c *threadServiceClient) SendThreadInMessage(ctx context.Context, in *SendT
 // for forward compatibility.
 type ThreadServiceServer interface {
 	CreateThread(context.Context, *CreateThreadRequest) (*CreateThreadResponse, error)
+	UpdateThread(context.Context, *UpdateThreadRequest) (*UpdateThreadResponse, error)
 	CreateReply(context.Context, *CreateReplyRequest) (*CreateReplyResponse, error)
 	CreateRepost(context.Context, *CreateRepostRequest) (*CreateRepostResponse, error)
 	GetThread(context.Context, *GetThreadRequest) (*GetThreadResponse, error)
@@ -246,6 +259,9 @@ type UnimplementedThreadServiceServer struct{}
 
 func (UnimplementedThreadServiceServer) CreateThread(context.Context, *CreateThreadRequest) (*CreateThreadResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateThread not implemented")
+}
+func (UnimplementedThreadServiceServer) UpdateThread(context.Context, *UpdateThreadRequest) (*UpdateThreadResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateThread not implemented")
 }
 func (UnimplementedThreadServiceServer) CreateReply(context.Context, *CreateReplyRequest) (*CreateReplyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateReply not implemented")
@@ -324,6 +340,24 @@ func _ThreadService_CreateThread_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ThreadServiceServer).CreateThread(ctx, req.(*CreateThreadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_UpdateThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateThreadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).UpdateThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_UpdateThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).UpdateThread(ctx, req.(*UpdateThreadRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -590,6 +624,10 @@ var ThreadService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateThread",
 			Handler:    _ThreadService_CreateThread_Handler,
+		},
+		{
+			MethodName: "UpdateThread",
+			Handler:    _ThreadService_UpdateThread_Handler,
 		},
 		{
 			MethodName: "CreateReply",

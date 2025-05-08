@@ -53,17 +53,14 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		}
 	}
 
-	var files []*proto.File
+	// Map file URLs directly from FilesData
+	var fileURLs []string
 	for _, f := range thread.FilesData {
-		files = append(files, &proto.File{
-			FileUrl:    f.FileURL,
-			FileType:   mapFileTypeToProto(model.FileTypeEnum(f.FileType)),
-			OrderIndex: int32(f.OrderIndex),
-		})
+		fileURLs = append(fileURLs, f.FileURL)
 	}
 
 	var replyPolicy proto.ReplyPolicy
-	switch thread.ReplyPolicy { // Removed string() casts
+	switch thread.ReplyPolicy {
 	case model.ReplyPolicyEnumEveryone:
 		replyPolicy = proto.ReplyPolicy_EVERYONE
 	case model.ReplyPolicyEnumAccountsYouFollow:
@@ -97,7 +94,7 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		UserId:           strconv.Itoa(thread.UserID),
 		Content:          thread.Content,
 		Poll:             poll,
-		Files:            files,
+		FileUrls:         fileURLs, // Updated: Use file_urls instead of Files
 		CreatedAt:        thread.CreatedAt.Format(time.RFC3339),
 		IsAdvertisement:  thread.IsAdvertisement,
 		ReplyToThreadId:  replyToThreadID,
@@ -205,17 +202,16 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		}
 	}
 
-	// Handle Files if provided
-	for _, file := range req.Files {
-		if _, err := url.ParseRequestURI(file.FileUrl); err != nil {
-			s.logger.Errorf("Invalid file URL: %s", file.FileUrl)
+	// Handle File URLs if provided
+	for i, fileURL := range req.FileUrls {
+		if _, err := url.ParseRequestURI(fileURL); err != nil {
+			s.logger.Errorf("Invalid file URL: %s", fileURL)
 			return nil, status.Error(codes.InvalidArgument, "Invalid file URL")
 		}
 		fileModel := &model.File{
 			ThreadID:   threadID,
-			FileURL:    file.FileUrl,
-			FileType:   string(mapFileType(file.FileType)),
-			OrderIndex: int(file.OrderIndex),
+			FileURL:    fileURL,
+			OrderIndex: i, // Use index as order
 		}
 		if err := s.repo.CreateFile(ctx, fileModel); err != nil {
 			s.logger.Errorf("Failed to create file: %v", err)
@@ -285,16 +281,15 @@ func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReply
 		return nil, status.Error(codes.Internal, "Failed to create reply thread")
 	}
 
-	for _, file := range req.Files {
-		if _, err := url.ParseRequestURI(file.FileUrl); err != nil {
-			s.logger.Errorf("Invalid file URL: %s", file.FileUrl)
+	for i, fileURL := range req.FileUrls {
+		if _, err := url.ParseRequestURI(fileURL); err != nil {
+			s.logger.Errorf("Invalid file URL: %s", fileURL)
 			return nil, status.Error(codes.InvalidArgument, "Invalid file URL")
 		}
 		fileModel := &model.File{
 			ThreadID:   replyThreadID,
-			FileURL:    file.FileUrl,
-			FileType:   string(mapFileType(file.FileType)),
-			OrderIndex: int(file.OrderIndex),
+			FileURL:    fileURL,
+			OrderIndex: i, // Use index as order
 		}
 		if err := s.repo.CreateFile(ctx, fileModel); err != nil {
 			s.logger.Errorf("Failed to create file for reply: %v", err)
@@ -388,7 +383,7 @@ func (s *ThreadsService) GetThread(ctx context.Context, req *proto.GetThreadRequ
 		return nil, status.Error(codes.Internal, "Failed to fetch thread")
 	}
 
-	protoThread := s.mapThreadToProto(ctx, thread, 0) // Pass ctx explicitly
+	protoThread := s.mapThreadToProto(ctx, thread, 0)
 	s.logger.Infof("Thread fetched successfully: thread_id=%d", threadID)
 	return &proto.GetThreadResponse{
 		Thread: protoThread,
@@ -404,24 +399,13 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
 
-	offset := int((req.Page - 1) * req.PageSize)
 	limit := int(req.PageSize)
-
-	var threads []model.Thread
-	var totalCount int64
-
-	switch req.Tab {
-	case "ForYou":
-		threads, totalCount, err = s.repo.GetThreads(ctx, nil, nil, offset, limit, "created_at", "DESC")
-	case "Following":
-		threads, totalCount, err = s.repo.GetThreads(ctx, &userID, nil, offset, limit, "created_at", "DESC")
-	case "Explore":
-		threads, totalCount, err = s.repo.GetThreads(ctx, nil, &req.SearchQuery, offset, limit, req.SortBy, req.SortOrder)
-	default:
-		s.logger.Error("Invalid tab in GetThreadsRequest")
-		return nil, status.Error(codes.InvalidArgument, "Invalid tab")
+	var nextPageToken *string
+	if req.NextPageToken != "" {
+		nextPageToken = &req.NextPageToken
 	}
 
+	threads, nextToken, err := s.repo.GetThreads(ctx, &userID, nil, nextPageToken, limit, req.SortBy, req.SortOrder)
 	if err != nil {
 		s.logger.Errorf("Failed to fetch threads: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to fetch threads")
@@ -429,13 +413,13 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 
 	protoThreads := make([]*proto.Thread, len(threads))
 	for i, thread := range threads {
-		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID) // Pass ctx explicitly
+		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
 	}
 
 	s.logger.Infof("Threads fetched successfully: count=%d", len(threads))
 	return &proto.GetThreadsResponse{
-		Threads:    protoThreads,
-		TotalCount: int32(totalCount),
+		Threads:       protoThreads,
+		NextPageToken: nextToken,
 	}, nil
 }
 
@@ -473,7 +457,7 @@ func (s *ThreadsService) GetReplies(ctx context.Context, req *proto.GetRepliesRe
 
 	protoReplies := make([]*proto.Thread, len(replies))
 	for i, reply := range replies {
-		protoReplies[i] = s.mapThreadToProto(ctx, &reply, 0) // Pass ctx explicitly
+		protoReplies[i] = s.mapThreadToProto(ctx, &reply, 0)
 	}
 
 	s.logger.Infof("Replies fetched successfully: thread_id=%d, count=%d", threadID, len(replies))
@@ -513,18 +497,14 @@ func (s *ThreadsService) GetThreadMedia(ctx context.Context, req *proto.GetThrea
 		return nil, status.Error(codes.Internal, "Failed to fetch thread media")
 	}
 
-	protoFiles := make([]*proto.File, len(files))
+	fileURLs := make([]string, len(files))
 	for i, file := range files {
-		protoFiles[i] = &proto.File{
-			FileUrl:    file.FileURL,
-			FileType:   mapFileTypeToProto(model.FileTypeEnum(file.FileType)),
-			OrderIndex: int32(file.OrderIndex),
-		}
+		fileURLs[i] = file.FileURL
 	}
 
 	s.logger.Infof("Thread media fetched successfully: thread_id=%d, count=%d", threadID, len(files))
 	return &proto.GetThreadMediaResponse{
-		Files: protoFiles,
+		FileUrls: fileURLs, // Updated: Return file_urls
 	}, nil
 }
 
@@ -967,32 +947,6 @@ func joinOptions(options []string) string {
 func joinVotes(votes []int) string {
 	data, _ := json.Marshal(votes)
 	return string(data)
-}
-
-func mapFileType(fileType proto.FileType) model.FileTypeEnum {
-	switch fileType {
-	case proto.FileType_IMAGE:
-		return model.FileTypeEnumImage
-	case proto.FileType_GIF:
-		return model.FileTypeEnumGIF
-	case proto.FileType_VIDEO:
-		return model.FileTypeEnumVideo
-	default:
-		return model.FileTypeEnumImage
-	}
-}
-
-func mapFileTypeToProto(fileType model.FileTypeEnum) proto.FileType {
-	switch fileType {
-	case model.FileTypeEnumImage:
-		return proto.FileType_IMAGE
-	case model.FileTypeEnumGIF:
-		return proto.FileType_GIF
-	case model.FileTypeEnumVideo:
-		return proto.FileType_VIDEO
-	default:
-		return proto.FileType_IMAGE
-	}
 }
 
 func splitCategories(categories string) []string {

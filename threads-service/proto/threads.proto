@@ -4,7 +4,7 @@ option go_package = "github.com/torpadeka/ay-com/threads-service/proto";
 
 service ThreadService {
   rpc CreateThread(CreateThreadRequest) returns (CreateThreadResponse);
-  rpc UpdateThread(UpdateThreadRequest) returns (UpdateThreadResponse); // New: Update thread
+  rpc UpdateThread(UpdateThreadRequest) returns (UpdateThreadResponse);
   rpc CreateReply(CreateReplyRequest) returns (CreateReplyResponse);
   rpc CreateRepost(CreateRepostRequest) returns (CreateRepostResponse);
   rpc GetThread(GetThreadRequest) returns (GetThreadResponse);
@@ -21,12 +21,6 @@ service ThreadService {
   rpc SendThreadInMessage(SendThreadInMessageRequest) returns (SendThreadInMessageResponse);
 }
 
-message File {
-  string file_url = 1;
-  FileType file_type = 2;
-  int32 order_index = 3;
-}
-
 message Poll {
   string question = 1;
   repeated string options = 2; // List of poll options
@@ -38,7 +32,7 @@ message Thread {
   string user_id = 2;
   string content = 3;
   Poll poll = 4;
-  repeated File files = 5;
+  repeated string file_urls = 5; // Updated: List of file URLs instead of File
   string created_at = 6;     // ISO 8601 timestamp
   string updated_at = 7;     // ISO 8601 timestamp (optional)
   bool is_advertisement = 8;
@@ -58,12 +52,6 @@ message Thread {
   string expired_at = 22;    // ISO 8601 timestamp for expiration (optional)
 }
 
-enum FileType {
-  IMAGE = 0;
-  GIF = 1;
-  VIDEO = 2;
-}
-
 enum ReplyPolicy {
   EVERYONE = 0;
   ACCOUNTS_YOU_FOLLOW = 1;
@@ -74,7 +62,7 @@ message CreateThreadRequest {
   string user_id = 1;
   string content = 2;
   Poll poll = 3; // Optional
-  repeated File files = 4; // Optional
+  repeated string file_urls = 4; // Updated: List of file URLs instead of File
   string scheduled_at = 5; // ISO 8601 (optional)
   repeated string categories = 6; // Optional
   ReplyPolicy reply_policy = 7;
@@ -90,7 +78,7 @@ message UpdateThreadRequest {
   string user_id = 2;
   string content = 3; // Optional: New content
   Poll poll = 4;     // Optional: Updated poll
-  repeated File files = 5; // Optional: Updated files
+  repeated string file_urls = 5; // Updated: List of file URLs instead of File
   repeated string categories = 6; // Optional: Updated categories
   ReplyPolicy reply_policy = 7; // Optional: Updated reply policy
 }
@@ -103,7 +91,7 @@ message CreateReplyRequest {
   string user_id = 1;
   string parent_thread_id = 2;
   string content = 3;
-  repeated File files = 4; // Optional
+  repeated string file_urls = 4; // Updated: List of file URLs instead of File
   repeated string categories = 5; // Optional
 }
 
@@ -130,20 +118,20 @@ message GetThreadResponse {
 }
 
 message GetThreadsRequest {
-  string user_id = 1; // For context (e.g., Following tab)
-  string tab = 2;     // "ForYou", "Following", "Explore"
-  string search_query = 3; // Optional
-  repeated string filters = 4; // e.g., "PeopleYouFollow", "VerifiedOnly"
-  repeated string categories = 5; // Optional category filters
-  int32 page = 6;
+  string user_id = 1;
+  string tab = 2;
+  string search_query = 3;
+  repeated string filters = 4;
+  repeated string categories = 5;
+  string next_page_token = 6; // Cursor for pagination (replaces page)
   int32 page_size = 7;
-  string sort_by = 8;  // e.g., "Likes", "CreatedAt"
-  string sort_order = 9; // "ASC", "DESC"
+  string sort_by = 8;
+  string sort_order = 9;
 }
 
 message GetThreadsResponse {
   repeated Thread threads = 1;
-  int32 total_count = 2;
+  string next_page_token = 2; // Token for the next page (empty if no more threads)
 }
 
 message GetRepliesRequest {
@@ -164,7 +152,7 @@ message GetThreadMediaRequest {
 }
 
 message GetThreadMediaResponse {
-  repeated File files = 1;
+  repeated string file_urls = 1; // Updated: List of file URLs instead of File
 }
 
 message LikeThreadRequest {

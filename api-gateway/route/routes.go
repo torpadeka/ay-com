@@ -25,6 +25,13 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 		panic(err)
 	}
 
+	threadsServiceAddr := os.Getenv("THREADS_SERVICE_ADDR")
+	threadsClient, err := handler.NewThreadsClient(threadsServiceAddr, logger, config)
+	if err != nil {
+		logger.Errorf("Failed to connect to Threads service: %v", err)
+		panic(err)
+	}
+
 	// Setup Google OAuth in for users service client
 	usersClient.SetupGoogleOauth(config)
 
@@ -55,10 +62,31 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	// Protected Routes
 	protected := r.Group("/api")
+
 	protected.Use(handler.Authenticate(config, logger))
 	protected.GET("/user/token", usersClient.GetUserHandler())
 	protected.POST("/predict-spam", handler.PredictSpam(config, logger, http.DefaultClient))
 	protected.POST("/complete-google-user-data", usersClient.CompleteGoogleUserDataHandler(config))
+
+	// Protected Thread Routes
+	protected.POST("/threads/create", threadsClient.CreateThreadHandler())
+	protected.POST("/threads/update", threadsClient.UpdateThreadHandler())
+	protected.POST("/threads/reply", threadsClient.CreateReplyHandler())
+	protected.POST("/threads/repost", threadsClient.CreateRepostHandler())
+	protected.POST("/threads/like", threadsClient.LikeThreadHandler())
+	protected.POST("/threads/unlike", threadsClient.UnlikeThreadHandler())
+	protected.POST("/threads/bookmark", threadsClient.BookmarkThreadHandler())
+	protected.POST("/threads/unbookmark", threadsClient.UnbookmarkThreadHandler())
+	protected.DELETE("/threads/:threadId", threadsClient.DeleteThreadHandler())
+	protected.POST("/threads/pin", threadsClient.PinThreadHandler())
+	protected.POST("/threads/unpin", threadsClient.UnpinThreadHandler())
+	protected.POST("/threads/send-message", threadsClient.SendThreadInMessageHandler())
+
+	// Public Thread Routes (for retrieving threads, replies, media)
+	r.GET("/threads/:threadId", threadsClient.GetThreadHandler())
+	r.GET("/threads", threadsClient.GetThreadsHandler())
+	r.GET("/threads/:threadId/replies", threadsClient.GetRepliesHandler())
+	r.GET("/threads/:threadId/media", threadsClient.GetThreadMediaHandler())
 
 	return r
 }

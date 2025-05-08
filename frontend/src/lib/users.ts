@@ -1,5 +1,5 @@
 import { AxiosError } from "axios";
-import api from "./api";
+import api, { makeAuthenticatedRequest } from "./api";
 import type { GetUserByTokenResponse } from "src/models/models";
 import { session } from "./stores";
 import { navigate } from "svelte5-router";
@@ -121,7 +121,7 @@ export async function checkRegistrationAvailability(
     }
 }
 
-async function refreshSession(): Promise<SessionData | null> {
+export async function refreshSession(): Promise<SessionData | null> {
     // Check if the app has a valid session with a refresh token
     const currentSession = await getSessionData();
     if (!currentSession || !currentSession.refreshToken) {
@@ -158,33 +158,6 @@ async function refreshSession(): Promise<SessionData | null> {
     } catch (error) {
         console.error("Failed to refresh session:", error);
         return null;
-    }
-}
-
-async function makeAuthenticatedRequest<T>(
-    request: (accessToken: string) => Promise<T>
-): Promise<T> {
-    let session = await getSessionData();
-    if (!session) {
-        throw new Error("No session found when making authenticated request!");
-    }
-
-    let { accessToken } = session;
-
-    try {
-        return await request(accessToken);
-    } catch (error: any) {
-        if (error.response?.status === 401) {
-            console.log("Access token expired, attempting to refresh...");
-            const newSession = await refreshSession();
-            if (!newSession) {
-                throw new Error(
-                    "Failed to refresh token. Please log in again."
-                );
-            }
-            return await request(newSession.accessToken);
-        }
-        throw new Error(error.response?.data?.error || "Request failed");
     }
 }
 
