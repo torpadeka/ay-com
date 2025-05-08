@@ -31,7 +31,6 @@ type ThreadsService struct {
 	rabbitMQ *rabbitmq.RabbitMQClient
 }
 
-// mapThreadToProto maps a model.Thread to a proto.Thread, including user interaction states.
 func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thread, userID int) *proto.Thread {
 	var replyToThreadID string
 	if thread.ReplyToThreadID != nil {
@@ -44,18 +43,20 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 	}
 
 	var poll *proto.Poll
-	if thread.PollData.ID != 0 { // Check if PollData exists
+	if thread.Poll.ID != 0 { // Check if Poll exists
 		var options []string
-		json.Unmarshal([]byte(thread.PollData.Options), &options)
+		for _, opt := range thread.Poll.Options {
+			options = append(options, opt.OptionText)
+		}
 		poll = &proto.Poll{
-			Question: thread.PollData.Question,
+			Question: thread.Poll.Question,
 			Options:  options,
 		}
 	}
 
-	// Map file URLs directly from FilesData
+	// Map file URLs directly from Files
 	var fileURLs []string
-	for _, f := range thread.FilesData {
+	for _, f := range thread.Files {
 		fileURLs = append(fileURLs, f.FileURL)
 	}
 
@@ -67,6 +68,8 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		replyPolicy = proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW
 	case model.ReplyPolicyEnumVerifiedAccounts:
 		replyPolicy = proto.ReplyPolicy_VERIFIED_ACCOUNTS
+	case model.ReplyPolicyEnumOnlyMentioned:
+		replyPolicy = proto.ReplyPolicy_ONLY_MENTIONED
 	}
 
 	isLiked := false
@@ -89,18 +92,29 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		}
 	}
 
+	var communityID string
+	if thread.CommunityID != nil {
+		communityID = strconv.Itoa(*thread.CommunityID)
+	}
+
+	// Convert categories to string slice for proto
+	var categoryNames []string
+	for _, cat := range thread.Categories {
+		categoryNames = append(categoryNames, cat.Name)
+	}
+
 	return &proto.Thread{
 		Id:               strconv.Itoa(int(thread.ID)),
 		UserId:           strconv.Itoa(thread.UserID),
 		Content:          thread.Content,
 		Poll:             poll,
-		FileUrls:         fileURLs, // Updated: Use file_urls instead of Files
+		FileUrls:         fileURLs,
 		CreatedAt:        thread.CreatedAt.Format(time.RFC3339),
 		IsAdvertisement:  thread.IsAdvertisement,
 		ReplyToThreadId:  replyToThreadID,
 		RepostOfThreadId: repostOfThreadID,
 		RepostText:       thread.RepostText,
-		Categories:       splitCategories(thread.Categories),
+		Categories:       categoryNames,
 		ReplyPolicy:      replyPolicy,
 		LikeCount:        int32(thread.LikeCount),
 		RepostCount:      int32(thread.RepostCount),
@@ -108,6 +122,7 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		IsPinned:         thread.IsPinned,
 		IsLiked:          isLiked,
 		IsBookmarked:     isBookmarked,
+		CommunityId:      communityID,
 	}
 }
 
@@ -126,115 +141,115 @@ func NewThreadsService(repo *repository.ThreadRepository, logger *logger.Logger,
 }
 
 func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThreadRequest) (*proto.CreateThreadResponse, error) {
-	s.logger.Debug("Creating Thread...")
-
-	// Validate request
-	if req.UserId == "" || req.Content == "" {
-		s.logger.Error("Missing required fields in CreateThreadRequest")
-		return nil, status.Error(codes.InvalidArgument, "User ID and content are required")
-	}
-
 	userID, err := strconv.Atoi(req.UserId)
 	if err != nil {
-		s.logger.Errorf("Invalid user ID: %s", req.UserId)
 		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
+	if req.Content == "" {
+		return nil, status.Error(codes.InvalidArgument, "Content is required")
+	}
 
-	// Parse ScheduledAt if provided
-	var scheduledAt *time.Time
-	isScheduled := false
-	if req.ScheduledAt != "" {
-		parsedTime, err := time.Parse(time.RFC3339, req.ScheduledAt)
+	var communityID *int
+	if req.CommunityId != "" {
+		cid, err := strconv.Atoi(req.CommunityId)
 		if err != nil {
-			s.logger.Errorf("Invalid scheduled_at format: %v", err)
+			return nil, status.Error(codes.InvalidArgument, "Invalid community ID")
+		}
+		communityID = &cid
+	}
+
+	var scheduledAt *time.Time
+	if req.ScheduledAt != nil { // Check if scheduled_at is provided and non-empty
+		t, err := time.Parse(time.RFC3339, *req.ScheduledAt)
+		if err != nil {
 			return nil, status.Error(codes.InvalidArgument, "Invalid scheduled_at format")
 		}
-		if parsedTime.Before(time.Now()) {
-			s.logger.Error("Scheduled time is in the past")
-			return nil, status.Error(codes.InvalidArgument, "Scheduled time cannot be in the past")
+		scheduledAt = &t
+	}
+
+	// Assign categories if provided
+	var categories []model.Category
+	if len(req.CategoryIds) > 0 {
+		for _, catID := range req.CategoryIds {
+			category, err := s.repo.GetCategoryByID(ctx, int(catID))
+			if err != nil {
+				if err == gorm.ErrRecordNotFound {
+					return nil, status.Error(codes.NotFound, "Category not found")
+				}
+				return nil, status.Error(codes.Internal, "Failed to fetch category")
+			}
+			categories = append(categories, *category)
 		}
-		scheduledAt = &parsedTime
-		isScheduled = true
 	}
 
-	// Map ReplyPolicy
-	var replyPolicy model.ReplyPolicyEnum
-	switch req.ReplyPolicy {
-	case proto.ReplyPolicy_EVERYONE:
-		replyPolicy = model.ReplyPolicyEnumEveryone
-	case proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW:
-		replyPolicy = model.ReplyPolicyEnumAccountsYouFollow
-	case proto.ReplyPolicy_VERIFIED_ACCOUNTS:
-		replyPolicy = model.ReplyPolicyEnumVerifiedAccounts
-	default:
-		s.logger.Error("Invalid reply policy")
-		return nil, status.Error(codes.InvalidArgument, "Invalid reply policy")
+	// Validate poll options if present
+	if req.Poll != nil {
+		if req.Poll.Question == "" {
+			return nil, status.Error(codes.InvalidArgument, "Poll question is required")
+		}
+		if len(req.Poll.Options) < 2 {
+			return nil, status.Error(codes.InvalidArgument, "At least 2 poll options are required")
+		}
+		// Remove empty options and trim whitespace
+		var cleanedOptions []string
+		for _, opt := range req.Poll.Options {
+			trimmedOpt := strings.TrimSpace(opt)
+			if trimmedOpt != "" {
+				cleanedOptions = append(cleanedOptions, trimmedOpt)
+			}
+		}
+		if len(cleanedOptions) < 2 {
+			return nil, status.Error(codes.InvalidArgument, "At least 2 non-empty poll options are required")
+		}
+		req.Poll.Options = cleanedOptions
 	}
 
-	// Create Thread model
 	thread := &model.Thread{
-		UserID:          userID,
-		Content:         req.Content,
-		ScheduledAt:     scheduledAt,
-		Categories:      joinCategories(req.Categories),
-		ReplyPolicy:     replyPolicy,
-		IsAdvertisement: false,
+		UserID:      userID,
+		Content:     req.Content,
+		CommunityID: communityID,
+		ReplyPolicy: model.ReplyPolicyEnum(req.ReplyPolicy),
+		ScheduledAt: scheduledAt,
+		Categories:  categories,
 	}
 
-	// Create the thread in the database
-	threadID, err := s.repo.CreateThread(ctx, thread)
+	id, err := s.repo.CreateThread(ctx, thread)
 	if err != nil {
-		s.logger.Errorf("Failed to create thread: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to create thread")
 	}
 
-	// Handle Poll if provided
+	// Handle poll if present
 	if req.Poll != nil {
 		poll := &model.Poll{
-			ThreadID: threadID,
+			ThreadID: id,
 			Question: req.Poll.Question,
-			Options:  joinOptions(req.Poll.Options),
-			Votes:    joinVotes(make([]int, len(req.Poll.Options))),
 		}
 		if err := s.repo.CreatePoll(ctx, poll); err != nil {
-			s.logger.Errorf("Failed to create poll: %v", err)
-			return nil, status.Error(codes.Internal, "Failed to create poll")
+			return nil, status.Error(codes.InvalidArgument, "Failed to create poll")
+		}
+		for _, option := range req.Poll.Options {
+			pollOption := &model.PollOption{
+				PollID:     int(poll.ID), // Cast uint to int
+				OptionText: option,       // Use option directly as it's a string
+			}
+			if err := s.repo.CreatePollOption(ctx, pollOption); err != nil {
+				return nil, status.Error(codes.InvalidArgument, "Failed to create poll option")
+			}
 		}
 	}
 
-	// Handle File URLs if provided
-	for i, fileURL := range req.FileUrls {
-		if _, err := url.ParseRequestURI(fileURL); err != nil {
-			s.logger.Errorf("Invalid file URL: %s", fileURL)
-			return nil, status.Error(codes.InvalidArgument, "Invalid file URL")
+	// Handle files if present
+	for _, urlStr := range req.FileUrls {
+		file := &model.File{
+			ThreadID: id,
+			FileURL:  urlStr,
 		}
-		fileModel := &model.File{
-			ThreadID:   threadID,
-			FileURL:    fileURL,
-			OrderIndex: i, // Use index as order
-		}
-		if err := s.repo.CreateFile(ctx, fileModel); err != nil {
-			s.logger.Errorf("Failed to create file: %v", err)
-			return nil, status.Error(codes.Internal, "Failed to create file")
+		if err := s.repo.CreateFile(ctx, file); err != nil {
+			return nil, status.Error(codes.InvalidArgument, "Failed to create file")
 		}
 	}
 
-	// If scheduled, publish to RabbitMQ for delayed posting
-	if isScheduled {
-		threadMsg := ThreadMessage{
-			ThreadID:    threadID,
-			ScheduledAt: *scheduledAt,
-		}
-		if err := s.rabbitMQ.Publish(threadMsg); err != nil {
-			s.logger.Errorf("Failed to publish scheduled thread to RabbitMQ: %v", err)
-		}
-	}
-
-	s.logger.Infof("Thread created successfully: thread_id=%d", threadID)
-	return &proto.CreateThreadResponse{
-		ThreadId:  strconv.Itoa(threadID),
-		Scheduled: isScheduled,
-	}, nil
+	return &proto.CreateThreadResponse{ThreadId: int32(id)}, nil
 }
 
 func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReplyRequest) (*proto.CreateReplyResponse, error) {
@@ -267,12 +282,26 @@ func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReply
 		return nil, status.Error(codes.Internal, "Failed to fetch parent thread")
 	}
 
+	// Use the parent thread's community_id if not specified
+	var communityID *int
+	if req.CommunityId != "" {
+		cid, err := strconv.Atoi(req.CommunityId)
+		if err != nil {
+			s.logger.Errorf("Invalid community ID: %s", req.CommunityId)
+			return nil, status.Error(codes.InvalidArgument, "Invalid community ID")
+		}
+		communityID = &cid
+	} else {
+		communityID = parentThread.CommunityID
+	}
+
+	// Categories are not supported in CreateReplyRequest; omit this section
 	replyThread := &model.Thread{
 		UserID:          userID,
 		Content:         req.Content,
 		ReplyToThreadID: &parentThreadID,
-		Categories:      joinCategories(req.Categories),
 		ReplyPolicy:     parentThread.ReplyPolicy,
+		CommunityID:     communityID,
 	}
 
 	replyThreadID, err := s.repo.CreateThread(ctx, replyThread)
@@ -289,7 +318,7 @@ func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReply
 		fileModel := &model.File{
 			ThreadID:   replyThreadID,
 			FileURL:    fileURL,
-			OrderIndex: i, // Use index as order
+			OrderIndex: i,
 		}
 		if err := s.repo.CreateFile(ctx, fileModel); err != nil {
 			s.logger.Errorf("Failed to create file for reply: %v", err)
@@ -338,8 +367,9 @@ func (s *ThreadsService) CreateRepost(ctx context.Context, req *proto.CreateRepo
 		Content:          originalThread.Content,
 		RepostOfThreadID: &originalThreadID,
 		RepostText:       req.RepostText,
-		Categories:       originalThread.Categories,
 		ReplyPolicy:      originalThread.ReplyPolicy,
+		CommunityID:      originalThread.CommunityID,
+		Categories:       originalThread.Categories,
 	}
 
 	repostThreadID, err := s.repo.CreateThread(ctx, repostThread)
@@ -405,7 +435,32 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		nextPageToken = &req.NextPageToken
 	}
 
-	threads, nextToken, err := s.repo.GetThreads(ctx, &userID, nil, nextPageToken, limit, req.SortBy, req.SortOrder)
+	// Handle CommunityID filter
+	var communityID *int
+	if req.CommunityId != "" {
+		cid, err := strconv.Atoi(req.CommunityId)
+		if err != nil {
+			s.logger.Errorf("Invalid community ID: %s", req.CommunityId)
+			return nil, status.Error(codes.InvalidArgument, "Invalid community ID")
+		}
+		communityID = &cid
+	}
+
+	// Handle UserIDs filter
+	var userIDs []int
+	if len(req.UserIds) > 0 {
+		userIDs = make([]int, len(req.UserIds))
+		for i, uid := range req.UserIds {
+			userIDInt, err := strconv.Atoi(uid)
+			if err != nil {
+				s.logger.Errorf("Invalid user ID in user_ids: %s", uid)
+				return nil, status.Error(codes.InvalidArgument, "Invalid user ID in user_ids")
+			}
+			userIDs[i] = userIDInt
+		}
+	}
+
+	threads, nextToken, err := s.repo.GetThreads(ctx, &userID, communityID, nextPageToken, limit, req.SortBy, req.SortOrder, userIDs)
 	if err != nil {
 		s.logger.Errorf("Failed to fetch threads: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to fetch threads")
@@ -504,7 +559,7 @@ func (s *ThreadsService) GetThreadMedia(ctx context.Context, req *proto.GetThrea
 
 	s.logger.Infof("Thread media fetched successfully: thread_id=%d, count=%d", threadID, len(files))
 	return &proto.GetThreadMediaResponse{
-		FileUrls: fileURLs, // Updated: Return file_urls
+		FileUrls: fileURLs,
 	}, nil
 }
 
@@ -888,55 +943,107 @@ func (s *ThreadsService) UnpinThread(ctx context.Context, req *proto.UnpinThread
 	}, nil
 }
 
-func (s *ThreadsService) SendThreadInMessage(ctx context.Context, req *proto.SendThreadInMessageRequest) (*proto.SendThreadInMessageResponse, error) {
-	s.logger.Debug("Sending Thread in Message...")
-
-	if req.UserId == "" || req.ThreadId == "" || req.RecipientId == "" {
-		s.logger.Error("Missing required fields in SendThreadInMessageRequest")
-		return nil, status.Error(codes.InvalidArgument, "User ID, thread ID, and recipient ID are required")
+func (s *ThreadsService) CastPollVote(ctx context.Context, req *proto.CastPollVoteRequest) (*proto.CastPollVoteResponse, error) {
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+	pollID, err := strconv.Atoi(req.PollId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid poll ID")
+	}
+	pollOptionID, err := strconv.Atoi(req.PollOptionId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid poll option ID")
 	}
 
-	threadID, err := strconv.Atoi(req.ThreadId)
-	if err != nil {
-		s.logger.Errorf("Invalid thread ID: %s", req.ThreadId)
-		return nil, status.Error(codes.InvalidArgument, "Invalid thread ID")
-	}
-
-	_, err = s.repo.GetThreadByID(ctx, threadID)
-	if err != nil {
+	// Validate poll exists
+	if _, err := s.repo.GetPollByID(ctx, pollID); err != nil {
 		if err == gorm.ErrRecordNotFound {
-			s.logger.Errorf("Thread not found: %d", threadID)
-			return nil, status.Error(codes.NotFound, "Thread not found")
+			return nil, status.Error(codes.NotFound, "Poll not found")
 		}
-		s.logger.Errorf("Failed to fetch thread: %v", err)
-		return nil, status.Error(codes.Internal, "Failed to fetch thread")
+		return nil, status.Error(codes.Internal, "Failed to fetch poll")
 	}
 
-	type MessageEvent struct {
-		SenderID    string `json:"sender_id"`
-		ThreadID    string `json:"thread_id"`
-		RecipientID string `json:"recipient_id"`
-	}
-	event := MessageEvent{
-		SenderID:    req.UserId,
-		ThreadID:    req.ThreadId,
-		RecipientID: req.RecipientId,
-	}
-	if err := s.rabbitMQ.Publish(event); err != nil {
-		s.logger.Errorf("Failed to publish send thread event to RabbitMQ: %v", err)
-		return nil, status.Error(codes.Internal, "Failed to send thread in message")
+	// Validate poll option exists and belongs to the poll
+	if _, err := s.repo.GetPollOptionByID(ctx, pollOptionID, pollID); err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, status.Error(codes.NotFound, "Poll option not found")
+		}
+		return nil, status.Error(codes.Internal, "Failed to fetch poll option")
 	}
 
-	s.logger.Infof("Thread sent in message successfully: thread_id=%d", threadID)
-	return &proto.SendThreadInMessageResponse{
-		Success: true,
+	// Check if user has already voted
+	if exists, err := s.repo.CheckPollVoteExists(ctx, pollID, userID); err != nil {
+		return nil, status.Error(codes.Internal, "Failed to check existing vote")
+	} else if exists {
+		return nil, status.Error(codes.AlreadyExists, "User has already voted")
+	}
+
+	// Record the vote
+	vote := &model.PollVote{
+		PollID:       pollID,
+		PollOptionID: pollOptionID,
+		UserID:       userID,
+	}
+	if err := s.repo.CreatePollVote(ctx, vote); err != nil {
+		return nil, status.Error(codes.Internal, "Failed to record vote")
+	}
+
+	// Increment VoteCount in PollOption
+	if err := s.repo.IncrementPollOptionVoteCount(ctx, pollOptionID); err != nil {
+		return nil, status.Error(codes.Internal, "Failed to update vote count")
+	}
+
+	return &proto.CastPollVoteResponse{Success: true}, nil
+}
+
+func (s *ThreadsService) GetBookmarkedThreads(ctx context.Context, req *proto.GetBookmarkedThreadsRequest) (*proto.GetBookmarkedThreadsResponse, error) {
+	s.logger.Debug("Fetching Bookmarked Threads...")
+
+	if req.UserId == "" {
+		s.logger.Error("Missing user ID in GetBookmarkedThreadsRequest")
+		return nil, status.Error(codes.InvalidArgument, "User ID is required")
+	}
+
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		s.logger.Errorf("Invalid user ID: %s", req.UserId)
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+
+	limit := int(req.PageSize)
+	var nextPageToken *string
+	if req.NextPageToken != "" {
+		nextPageToken = &req.NextPageToken
+	}
+
+	threads, nextToken, err := s.repo.GetBookmarkedThreads(ctx, userID, nextPageToken, limit, req.SortBy, req.SortOrder)
+	if err != nil {
+		s.logger.Errorf("Failed to fetch bookmarked threads: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to fetch bookmarked threads")
+	}
+
+	protoThreads := make([]*proto.Thread, len(threads))
+	for i, thread := range threads {
+		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
+	}
+
+	s.logger.Infof("Bookmarked threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
+	return &proto.GetBookmarkedThreadsResponse{
+		Threads:       protoThreads,
+		NextPageToken: nextToken,
 	}, nil
 }
 
 // Helper Functions
 
-func joinCategories(categories []string) string {
-	return strings.Join(categories, ",")
+func joinCategories(categories []model.Category) string {
+	var names []string
+	for _, cat := range categories {
+		names = append(names, cat.Name)
+	}
+	return strings.Join(names, ",")
 }
 
 func joinOptions(options []string) string {
@@ -954,4 +1061,86 @@ func splitCategories(categories string) []string {
 		return nil
 	}
 	return strings.Split(categories, ",")
+}
+
+// CreateCategory creates a new category.
+func (s *ThreadsService) CreateCategory(ctx context.Context, req *proto.CreateCategoryRequest) (*proto.CreateCategoryResponse, error) {
+	category := &model.Category{
+		Name:        req.Name,
+		Description: req.Description,
+	}
+	if err := s.repo.CreateCategory(ctx, category); err != nil {
+		return nil, status.Error(codes.Internal, "Failed to create category")
+	}
+	return &proto.CreateCategoryResponse{Id: int32(category.ID)}, nil
+}
+
+// GetCategoryByID retrieves a category by its ID.
+func (s *ThreadsService) GetCategoryByID(ctx context.Context, req *proto.GetCategoryRequest) (*proto.GetCategoryResponse, error) {
+	categoryID, err := strconv.Atoi(req.Id)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid category ID")
+	}
+	category, err := s.repo.GetCategoryByID(ctx, categoryID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, status.Error(codes.NotFound, "Category not found")
+		}
+		return nil, status.Error(codes.Internal, "Failed to fetch category")
+	}
+	return &proto.GetCategoryResponse{
+		Id:          int32(category.ID),
+		Name:        category.Name,
+		Description: category.Description,
+	}, nil
+}
+
+// UpdateCategory updates an existing category.
+func (s *ThreadsService) UpdateCategory(ctx context.Context, req *proto.UpdateCategoryRequest) (*proto.UpdateCategoryResponse, error) {
+	categoryID, err := strconv.Atoi(req.Id)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid category ID")
+	}
+	category, err := s.repo.GetCategoryByID(ctx, categoryID)
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, status.Error(codes.NotFound, "Category not found")
+		}
+		return nil, status.Error(codes.Internal, "Failed to fetch category")
+	}
+	category.Name = req.Name
+	category.Description = req.Description
+	if err := s.repo.UpdateCategory(ctx, category); err != nil {
+		return nil, status.Error(codes.Internal, "Failed to update category")
+	}
+	return &proto.UpdateCategoryResponse{Success: true}, nil
+}
+
+// DeleteCategory soft-deletes a category by its ID.
+func (s *ThreadsService) DeleteCategory(ctx context.Context, req *proto.DeleteCategoryRequest) (*proto.DeleteCategoryResponse, error) {
+	categoryID, err := strconv.Atoi(req.Id)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid category ID")
+	}
+	if err := s.repo.DeleteCategory(ctx, categoryID); err != nil {
+		return nil, status.Error(codes.Internal, "Failed to delete category")
+	}
+	return &proto.DeleteCategoryResponse{Success: true}, nil
+}
+
+// GetCategories retrieves all non-deleted categories.
+func (s *ThreadsService) GetCategories(ctx context.Context, req *proto.GetCategoriesRequest) (*proto.GetCategoriesResponse, error) {
+	categories, err := s.repo.GetCategories(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "Failed to fetch categories")
+	}
+	var categoryResponses []*proto.Category
+	for _, category := range categories {
+		categoryResponses = append(categoryResponses, &proto.Category{
+			Id:          int32(category.ID),
+			Name:        category.Name,
+			Description: category.Description,
+		})
+	}
+	return &proto.GetCategoriesResponse{Categories: categoryResponses}, nil
 }

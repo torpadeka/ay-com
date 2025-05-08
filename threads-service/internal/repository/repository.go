@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/torpadeka/ay-com/threads-service/internal/logger"
@@ -52,6 +51,92 @@ func (r *ThreadRepository) CreatePoll(ctx context.Context, poll *model.Poll) err
 	return nil
 }
 
+// CreatePollOption creates a new poll option for a poll.
+func (r *ThreadRepository) CreatePollOption(ctx context.Context, option *model.PollOption) error {
+	r.logger.Debugf("Creating poll option for poll_id=%d...", option.PollID)
+	if err := r.db.WithContext(ctx).Create(option).Error; err != nil {
+		r.logger.Errorf("Failed to create poll option: %v", err)
+		return err
+	}
+	r.logger.Debug("Poll option created successfully")
+	return nil
+}
+
+// CreatePollVote creates a new poll vote.
+func (r *ThreadRepository) CreatePollVote(ctx context.Context, vote *model.PollVote) error {
+	r.logger.Debugf("Creating poll vote for poll_id=%d, user_id=%d...", vote.PollID, vote.UserID)
+	if err := r.db.WithContext(ctx).Create(vote).Error; err != nil {
+		r.logger.Errorf("Failed to create poll vote: %v", err)
+		return err
+	}
+	r.logger.Debug("Poll vote created successfully")
+	return nil
+}
+
+// GetPollByID retrieves a poll by its ID.
+func (r *ThreadRepository) GetPollByID(ctx context.Context, pollID int) (*model.Poll, error) {
+	r.logger.Debugf("Fetching poll by ID: %d...", pollID)
+
+	var poll model.Poll
+	if err := r.db.WithContext(ctx).First(&poll, pollID).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			r.logger.Debugf("Poll not found: id=%d", pollID)
+			return nil, err
+		}
+		r.logger.Errorf("Failed to fetch poll: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Poll fetched successfully: id=%d", poll.ID)
+	return &poll, nil
+}
+
+// GetPollOptionByID retrieves a poll option by its ID and verifies it belongs to a poll.
+func (r *ThreadRepository) GetPollOptionByID(ctx context.Context, pollOptionID, pollID int) (*model.PollOption, error) {
+	r.logger.Debugf("Fetching poll option by ID: %d for poll_id=%d...", pollOptionID, pollID)
+
+	var pollOption model.PollOption
+	if err := r.db.WithContext(ctx).Where("id = ? AND poll_id = ?", pollOptionID, pollID).First(&pollOption).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			r.logger.Debugf("Poll option not found: id=%d", pollOptionID)
+			return nil, err
+		}
+		r.logger.Errorf("Failed to fetch poll option: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Poll option fetched successfully: id=%d", pollOption.ID)
+	return &pollOption, nil
+}
+
+// CheckPollVoteExists checks if a user has already voted on a poll.
+func (r *ThreadRepository) CheckPollVoteExists(ctx context.Context, pollID, userID int) (bool, error) {
+	r.logger.Debugf("Checking if vote exists for poll_id=%d, user_id=%d...", pollID, userID)
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&model.PollVote{}).
+		Where("poll_id = ? AND user_id = ?", pollID, userID).
+		Count(&count).Error; err != nil {
+		r.logger.Errorf("Failed to check poll vote existence: %v", err)
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// IncrementPollOptionVoteCount increments the vote count for a poll option.
+func (r *ThreadRepository) IncrementPollOptionVoteCount(ctx context.Context, pollOptionID int) error {
+	r.logger.Debugf("Incrementing vote count for poll option: id=%d...", pollOptionID)
+
+	if err := r.db.WithContext(ctx).Model(&model.PollOption{}).
+		Where("id = ?", pollOptionID).
+		Update("vote_count", gorm.Expr("vote_count + ?", 1)).Error; err != nil {
+		r.logger.Errorf("Failed to update vote count: %v", err)
+		return err
+	}
+
+	r.logger.Debugf("Vote count incremented successfully for poll option: id=%d", pollOptionID)
+	return nil
+}
+
 // CreateFile creates a new file associated with a thread.
 func (r *ThreadRepository) CreateFile(ctx context.Context, file *model.File) error {
 	r.logger.Debugf("Creating file for thread_id=%d...", file.ThreadID)
@@ -72,6 +157,7 @@ func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*mo
 	var thread model.Thread
 	if err := r.db.WithContext(ctx).
 		Preload("Poll").
+		Preload("Poll.Options").
 		Preload("Files").
 		First(&thread, threadID).Error; err != nil {
 		r.logger.Errorf("Failed to fetch thread: %v", err)
@@ -83,20 +169,27 @@ func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*mo
 }
 
 // GetThreads retrieves a list of threads with cursor-based pagination, filtering, and sorting.
-func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, searchQuery *string, nextPageToken *string, limit int, sortBy, sortOrder string) ([]model.Thread, string, error) {
+func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communityID *int, nextPageToken *string, limit int, sortBy, sortOrder string, userIDs []int) ([]model.Thread, string, error) {
 	r.logger.Debug("Fetching threads...")
 
 	query := r.db.WithContext(ctx).Model(&model.Thread{})
 
-	// Apply userID filter (e.g., for Following tab)
+	// Apply userID filter if provided (single user)
 	if userID != nil {
 		query = query.Where("user_id = ?", *userID)
 	}
 
-	// Apply search query (simplified for now)
-	if searchQuery != nil && *searchQuery != "" {
-		searchTerm := "%" + strings.ToLower(*searchQuery) + "%"
-		query = query.Where("LOWER(content) LIKE ?", searchTerm)
+	// Apply communityID filter if provided
+	if communityID != nil {
+		query = query.Where("community_id = ?", *communityID)
+	} else {
+		// If community_id is not specified, exclude threads that belong to any community
+		query = query.Where("community_id IS NULL")
+	}
+
+	// Apply userIDs filter if provided (multiple users, e.g., for Following tab)
+	if len(userIDs) > 0 {
+		query = query.Where("user_id IN ?", userIDs)
 	}
 
 	// Exclude scheduled threads that aren't ready yet
@@ -118,13 +211,6 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, searchQu
 		}
 		// Fetch threads before the cursor
 		query = query.Where("(created_at < ? OR (created_at = ? AND id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
-	}
-
-	// Get total count for pagination (optional, can be omitted for performance)
-	var totalCount int64
-	if err := query.Count(&totalCount).Error; err != nil {
-		r.logger.Errorf("Failed to count threads: %v", err)
-		return nil, "", err
 	}
 
 	// Apply sorting and limit
@@ -160,7 +246,7 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, searchQu
 		nextToken = string(tokenBytes)
 	}
 
-	r.logger.Debugf("Threads fetched successfully: count=%d, total=%d", len(threads), totalCount)
+	r.logger.Debugf("Threads fetched successfully: count=%d", len(threads))
 	return threads, nextToken, nil
 }
 
@@ -210,6 +296,69 @@ func (r *ThreadRepository) GetFilesByThreadID(ctx context.Context, threadID int)
 	return files, nil
 }
 
+// GetBookmarkedThreads retrieves a list of threads bookmarked by a user with cursor-based pagination.
+func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int, nextPageToken *string, limit int, sortBy, sortOrder string) ([]model.Thread, string, error) {
+	r.logger.Debugf("Fetching bookmarked threads for user_id=%d...", userID)
+
+	// Join threads with bookmarks to get bookmarked threads
+	query := r.db.WithContext(ctx).Model(&model.Thread{}).
+		Joins("INNER JOIN bookmarks ON bookmarks.thread_id = threads.id").
+		Where("bookmarks.user_id = ?", userID).
+		Where("threads.deleted_at IS NULL").
+		Where("threads.scheduled_at IS NULL OR threads.scheduled_at <= ?", time.Now())
+
+	// Handle cursor-based pagination
+	var cursor struct {
+		CreatedAt time.Time
+		ID        int
+	}
+	if nextPageToken != nil && *nextPageToken != "" {
+		// Decode the nextPageToken (assumed to be a JSON string of {created_at, id})
+		if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
+			r.logger.Errorf("Invalid nextPageToken: %v", err)
+			return nil, "", fmt.Errorf("invalid pagination token")
+		}
+		// Fetch threads before the cursor
+		query = query.Where("(threads.created_at < ? OR (threads.created_at = ? AND threads.id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
+	}
+
+	// Apply sorting and limit
+	if sortBy == "" {
+		sortBy = "created_at"
+	}
+	if sortOrder == "" {
+		sortOrder = "DESC"
+	}
+	// Always sort by created_at first, then id to ensure consistent ordering
+	query = query.Order("threads.created_at " + sortOrder + ", threads.id " + sortOrder).Limit(limit)
+
+	// Fetch bookmarked threads
+	var threads []model.Thread
+	if err := query.Preload("Poll").Preload("Files").Find(&threads).Error; err != nil {
+		r.logger.Errorf("Failed to fetch bookmarked threads: %v", err)
+		return nil, "", err
+	}
+
+	// Generate nextPageToken for the last thread
+	var nextToken string
+	if len(threads) > 0 {
+		lastThread := threads[len(threads)-1]
+		cursor = struct {
+			CreatedAt time.Time
+			ID        int
+		}{lastThread.CreatedAt, int(lastThread.ID)}
+		tokenBytes, err := json.Marshal(cursor)
+		if err != nil {
+			r.logger.Errorf("Failed to encode nextPageToken: %v", err)
+			return threads, "", nil // Return threads even if token generation fails
+		}
+		nextToken = string(tokenBytes)
+	}
+
+	r.logger.Debugf("Bookmarked threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
+	return threads, nextToken, nil
+}
+
 // UpdateThread updates an existing thread in the database.
 func (r *ThreadRepository) UpdateThread(ctx context.Context, thread *model.Thread) error {
 	r.logger.Debugf("Updating thread: id=%d...", thread.ID)
@@ -236,6 +385,7 @@ func (r *ThreadRepository) DeleteThread(ctx context.Context, threadID int) error
 	return nil
 }
 
+// CreateLike creates a new like for a thread.
 func (r *ThreadRepository) CreateLike(ctx context.Context, like *model.Like) error {
 	r.logger.Debugf("Creating like for user_id=%d, thread_id=%d", like.UserID, like.ThreadID)
 	if err := r.db.WithContext(ctx).Create(like).Error; err != nil {
@@ -245,6 +395,7 @@ func (r *ThreadRepository) CreateLike(ctx context.Context, like *model.Like) err
 	return nil
 }
 
+// CheckLikeExists checks if a user has liked a thread.
 func (r *ThreadRepository) CheckLikeExists(ctx context.Context, userID, threadID int) (bool, error) {
 	r.logger.Debugf("Checking if like exists for user_id=%d, thread_id=%d", userID, threadID)
 	var count int64
@@ -257,6 +408,7 @@ func (r *ThreadRepository) CheckLikeExists(ctx context.Context, userID, threadID
 	return count > 0, nil
 }
 
+// DeleteLike removes a like from a thread.
 func (r *ThreadRepository) DeleteLike(ctx context.Context, userID, threadID int) error {
 	r.logger.Debugf("Deleting like for user_id=%d, thread_id=%d", userID, threadID)
 	if err := r.db.WithContext(ctx).Where("user_id = ? AND thread_id = ?", userID, threadID).
@@ -267,6 +419,7 @@ func (r *ThreadRepository) DeleteLike(ctx context.Context, userID, threadID int)
 	return nil
 }
 
+// CreateBookmark creates a new bookmark for a thread.
 func (r *ThreadRepository) CreateBookmark(ctx context.Context, bookmark *model.Bookmark) error {
 	r.logger.Debugf("Creating bookmark for user_id=%d, thread_id=%d", bookmark.UserID, bookmark.ThreadID)
 	if err := r.db.WithContext(ctx).Create(bookmark).Error; err != nil {
@@ -276,6 +429,7 @@ func (r *ThreadRepository) CreateBookmark(ctx context.Context, bookmark *model.B
 	return nil
 }
 
+// CheckBookmarkExists checks if a user has bookmarked a thread.
 func (r *ThreadRepository) CheckBookmarkExists(ctx context.Context, userID, threadID int) (bool, error) {
 	r.logger.Debugf("Checking if bookmark exists for user_id=%d, thread_id=%d", userID, threadID)
 	var count int64
@@ -288,6 +442,7 @@ func (r *ThreadRepository) CheckBookmarkExists(ctx context.Context, userID, thre
 	return count > 0, nil
 }
 
+// DeleteBookmark removes a bookmark from a thread.
 func (r *ThreadRepository) DeleteBookmark(ctx context.Context, userID, threadID int) error {
 	r.logger.Debugf("Deleting bookmark for user_id=%d, thread_id=%d", userID, threadID)
 	if err := r.db.WithContext(ctx).Where("user_id = ? AND thread_id = ?", userID, threadID).
@@ -295,5 +450,91 @@ func (r *ThreadRepository) DeleteBookmark(ctx context.Context, userID, threadID 
 		r.logger.Errorf("Failed to delete bookmark: %v", err)
 		return err
 	}
+	return nil
+}
+
+// CreateCategory creates a new category.
+func (r *ThreadRepository) CreateCategory(ctx context.Context, category *model.Category) error {
+	r.logger.Debugf("Creating category: name=%s...", category.Name)
+
+	if err := r.db.WithContext(ctx).Create(category).Error; err != nil {
+		r.logger.Errorf("Failed to create category: %v", err)
+		return err
+	}
+
+	r.logger.Debugf("Category created successfully: id=%d", category.ID)
+	return nil
+}
+
+// GetCategoryByID retrieves a category by its ID.
+func (r *ThreadRepository) GetCategoryByID(ctx context.Context, categoryID int) (*model.Category, error) {
+	r.logger.Debugf("Fetching category by ID: %d...", categoryID)
+
+	var category model.Category
+	if err := r.db.WithContext(ctx).Where("deleted_at IS NULL").First(&category, categoryID).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			r.logger.Debugf("Category not found: id=%d", categoryID)
+			return nil, err
+		}
+		r.logger.Errorf("Failed to fetch category: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Category fetched successfully: id=%d", category.ID)
+	return &category, nil
+}
+
+// UpdateCategory updates an existing category.
+func (r *ThreadRepository) UpdateCategory(ctx context.Context, category *model.Category) error {
+	r.logger.Debugf("Updating category: id=%d...", category.ID)
+
+	if err := r.db.WithContext(ctx).Save(category).Error; err != nil {
+		r.logger.Errorf("Failed to update category: %v", err)
+		return err
+	}
+
+	r.logger.Debugf("Category updated successfully: id=%d", category.ID)
+	return nil
+}
+
+// DeleteCategory soft-deletes a category by its ID.
+func (r *ThreadRepository) DeleteCategory(ctx context.Context, categoryID int) error {
+	r.logger.Debugf("Deleting category: id=%d...", categoryID)
+
+	if err := r.db.WithContext(ctx).Where("id = ?", categoryID).Update("deleted_at", gorm.Expr("NOW()")).Error; err != nil {
+		r.logger.Errorf("Failed to delete category: %v", err)
+		return err
+	}
+
+	r.logger.Debugf("Category deleted successfully: id=%d", categoryID)
+	return nil
+}
+
+// GetCategories retrieves all non-deleted categories.
+func (r *ThreadRepository) GetCategories(ctx context.Context) ([]model.Category, error) {
+	r.logger.Debug("Fetching all categories...")
+
+	var categories []model.Category
+	if err := r.db.WithContext(ctx).Where("deleted_at IS NULL").Find(&categories).Error; err != nil {
+		r.logger.Errorf("Failed to fetch categories: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Categories fetched successfully: count=%d", len(categories))
+	return categories, nil
+}
+
+// DeleteFilesByThreadID deletes all files associated with a specific thread.
+func (r *ThreadRepository) DeleteFilesByThreadID(ctx context.Context, threadID int) error {
+	r.logger.Debugf("Deleting files for thread_id=%d...", threadID)
+
+	if err := r.db.WithContext(ctx).
+		Where("thread_id = ?", threadID).
+		Delete(&model.File{}).Error; err != nil {
+		r.logger.Errorf("Failed to delete files for thread %d: %v", threadID, err)
+		return err
+	}
+
+	r.logger.Debugf("Files deleted successfully for thread_id=%d", threadID)
 	return nil
 }

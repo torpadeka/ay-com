@@ -70,7 +70,6 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	// Protected Thread Routes
 	protected.POST("/threads/create", threadsClient.CreateThreadHandler())
-	protected.POST("/threads/update", threadsClient.UpdateThreadHandler())
 	protected.POST("/threads/reply", threadsClient.CreateReplyHandler())
 	protected.POST("/threads/repost", threadsClient.CreateRepostHandler())
 	protected.POST("/threads/like", threadsClient.LikeThreadHandler())
@@ -80,7 +79,6 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.DELETE("/threads/:threadId", threadsClient.DeleteThreadHandler())
 	protected.POST("/threads/pin", threadsClient.PinThreadHandler())
 	protected.POST("/threads/unpin", threadsClient.UnpinThreadHandler())
-	protected.POST("/threads/send-message", threadsClient.SendThreadInMessageHandler())
 
 	// Public Thread Routes (for retrieving threads, replies, media)
 	r.GET("/threads/:threadId", threadsClient.GetThreadHandler())

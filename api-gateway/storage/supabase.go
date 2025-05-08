@@ -132,8 +132,37 @@ func (s *SupabaseStorage) UploadThreadFile(ctx context.Context, fileHeader *mult
 	return publicURL, nil
 }
 
-func (s *SupabaseStorage) DeleteFolder(path string) error {
+// DeleteFolder deletes all files in the specified folder path in Supabase Storage.
+func (s *SupabaseStorage) DeleteFolder(ctx context.Context, path string) error {
+	// Supabase Storage API uses a DELETE request to remove objects.
+	// To delete all files in a folder, we use the folder path with a wildcard (e.g., "folder/*").
+	deletePath := fmt.Sprintf("%s/*", path)
+	deleteURL := fmt.Sprintf("%s/object/%s/%s", s.url, s.bucket, deletePath)
 
-	// logic to delete folder in Supabase
+	// Create the DELETE request
+	req, err := http.NewRequestWithContext(ctx, "DELETE", deleteURL, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create delete request: %v", err)
+	}
+
+	// Set headers for Supabase API
+	req.Header.Set("Authorization", "Bearer "+s.key)
+	req.Header.Set("Content-Type", "application/json")
+
+	// Perform the delete operation
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("failed to delete folder in Supabase: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Check if the delete was successful
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("failed to delete folder: status %d, body: %s", resp.StatusCode, string(body))
+	}
+
+	fmt.Printf("Folder deleted successfully: %s\n", path) // Debug log
 	return nil
 }

@@ -4,7 +4,6 @@ option go_package = "github.com/torpadeka/ay-com/threads-service/proto";
 
 service ThreadService {
   rpc CreateThread(CreateThreadRequest) returns (CreateThreadResponse);
-  rpc UpdateThread(UpdateThreadRequest) returns (UpdateThreadResponse);
   rpc CreateReply(CreateReplyRequest) returns (CreateReplyResponse);
   rpc CreateRepost(CreateRepostRequest) returns (CreateRepostResponse);
   rpc GetThread(GetThreadRequest) returns (GetThreadResponse);
@@ -18,13 +17,25 @@ service ThreadService {
   rpc DeleteThread(DeleteThreadRequest) returns (DeleteThreadResponse);
   rpc PinThread(PinThreadRequest) returns (PinThreadResponse);
   rpc UnpinThread(UnpinThreadRequest) returns (UnpinThreadResponse);
-  rpc SendThreadInMessage(SendThreadInMessageRequest) returns (SendThreadInMessageResponse);
+  rpc GetBookmarkedThreads(GetBookmarkedThreadsRequest) returns (GetBookmarkedThreadsResponse);
+  rpc CastPollVote(CastPollVoteRequest) returns (CastPollVoteResponse);
+  rpc GetPollVotes(GetPollVotesRequest) returns (GetPollVotesResponse);
+  rpc CreateCategory(CreateCategoryRequest) returns (CreateCategoryResponse) {}
+  rpc GetCategory(GetCategoryRequest) returns (GetCategoryResponse) {}
+  rpc UpdateCategory(UpdateCategoryRequest) returns (UpdateCategoryResponse) {}
+  rpc DeleteCategory(DeleteCategoryRequest) returns (DeleteCategoryResponse) {}
+  rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesResponse) {}
 }
 
 message Poll {
   string question = 1;
   repeated string options = 2; // List of poll options
-  repeated int32 votes = 3;   // Optional: Track votes (if supported)
+}
+
+message PollOption {
+  string id = 1;
+  string option_text = 2;
+  int32 vote_count = 3;
 }
 
 message Thread {
@@ -32,9 +43,8 @@ message Thread {
   string user_id = 2;
   string content = 3;
   Poll poll = 4;
-  repeated string file_urls = 5; // Updated: List of file URLs instead of File
+  repeated string file_urls = 5;
   string created_at = 6;     // ISO 8601 timestamp
-  string updated_at = 7;     // ISO 8601 timestamp (optional)
   bool is_advertisement = 8;
   string reply_to_thread_id = 9; // Nullable
   string repost_of_thread_id = 10; // Nullable
@@ -47,52 +57,39 @@ message Thread {
   bool is_pinned = 17;
   bool is_liked = 18;        // Whether the requesting user has liked
   bool is_bookmarked = 19;   // Whether the requesting user has bookmarked
-  bool is_deleted = 20;      // Soft delete flag (optional)
   string scheduled_at = 21;  // ISO 8601 timestamp for scheduled posts (optional)
-  string expired_at = 22;    // ISO 8601 timestamp for expiration (optional)
+  string community_id = 23;  // Optional: Community ID (empty string for non-community threads)
 }
 
 enum ReplyPolicy {
   EVERYONE = 0;
   ACCOUNTS_YOU_FOLLOW = 1;
   VERIFIED_ACCOUNTS = 2;
+  ONLY_MENTIONED = 3;
 }
 
 message CreateThreadRequest {
   string user_id = 1;
   string content = 2;
-  Poll poll = 3; // Optional
-  repeated string file_urls = 4; // Updated: List of file URLs instead of File
-  string scheduled_at = 5; // ISO 8601 (optional)
-  repeated string categories = 6; // Optional
+  string community_id = 3;
+  optional string scheduled_at = 4;
+  repeated string file_urls = 5;
+  repeated int32 category_ids = 6;
   ReplyPolicy reply_policy = 7;
+  Poll poll = 8;
 }
 
 message CreateThreadResponse {
-  string thread_id = 1;
-  bool scheduled = 2;
-}
-
-message UpdateThreadRequest {
-  string thread_id = 1;
-  string user_id = 2;
-  string content = 3; // Optional: New content
-  Poll poll = 4;     // Optional: Updated poll
-  repeated string file_urls = 5; // Updated: List of file URLs instead of File
-  repeated string categories = 6; // Optional: Updated categories
-  ReplyPolicy reply_policy = 7; // Optional: Updated reply policy
-}
-
-message UpdateThreadResponse {
-  bool success = 1;
+  int32 thread_id = 1;
 }
 
 message CreateReplyRequest {
   string user_id = 1;
   string parent_thread_id = 2;
   string content = 3;
-  repeated string file_urls = 4; // Updated: List of file URLs instead of File
-  repeated string categories = 5; // Optional
+  string community_id = 4;
+  repeated string file_urls = 5;
+  repeated int32 category_ids = 6;
 }
 
 message CreateReplyResponse {
@@ -119,14 +116,15 @@ message GetThreadResponse {
 
 message GetThreadsRequest {
   string user_id = 1;
-  string tab = 2;
-  string search_query = 3;
-  repeated string filters = 4;
-  repeated string categories = 5;
-  string next_page_token = 6; // Cursor for pagination (replaces page)
-  int32 page_size = 7;
-  string sort_by = 8;
-  string sort_order = 9;
+  string search_query = 2;
+  repeated string filters = 3;
+  repeated string categories = 4;
+  string next_page_token = 5; // Cursor for pagination (replaces page)
+  int32 page_size = 6;
+  string sort_by = 7;
+  string sort_order = 8;
+  string community_id = 9; // Optional: Filter by community ID
+  repeated string user_ids = 10; // Optional: Filter by user IDs (for following tab)
 }
 
 message GetThreadsResponse {
@@ -152,7 +150,7 @@ message GetThreadMediaRequest {
 }
 
 message GetThreadMediaResponse {
-  repeated string file_urls = 1; // Updated: List of file URLs instead of File
+  repeated string file_urls = 1;
 }
 
 message LikeThreadRequest {
@@ -218,12 +216,82 @@ message UnpinThreadResponse {
   bool success = 1;
 }
 
-message SendThreadInMessageRequest {
+message GetBookmarkedThreadsRequest {
   string user_id = 1;
-  string thread_id = 2;
-  string recipient_id = 3;
+  string next_page_token = 2; // Cursor for pagination
+  int32 page_size = 3;
+  string sort_by = 4; // Optional: e.g., "CreatedAt"
+  string sort_order = 5; // Optional: "ASC", "DESC"
 }
 
-message SendThreadInMessageResponse {
+message GetBookmarkedThreadsResponse {
+  repeated Thread threads = 1;
+  string next_page_token = 2; // Token for the next page (empty if no more threads)
+}
+
+message CastPollVoteRequest {
+  string user_id = 1;
+  string poll_id = 2;
+  string poll_option_id = 3;
+}
+
+message CastPollVoteResponse {
   bool success = 1;
+}
+
+message GetPollVotesRequest {
+  string poll_id = 1;
+}
+
+message GetPollVotesResponse {
+  repeated PollOption options = 1; // Includes vote counts
+}
+
+message Category {
+  int32 id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+message CreateCategoryRequest {
+  string name = 1;
+  string description = 2;
+}
+
+message CreateCategoryResponse {
+  int32 id = 1;
+}
+
+message GetCategoryRequest {
+  string id = 1;
+}
+
+message GetCategoryResponse {
+  int32 id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+message UpdateCategoryRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+message UpdateCategoryResponse {
+  bool success = 1;
+}
+
+message DeleteCategoryRequest {
+  string id = 1;
+}
+
+message DeleteCategoryResponse {
+  bool success = 1;
+}
+
+message GetCategoriesRequest {}
+
+message GetCategoriesResponse {
+  repeated Category categories = 1;
 }

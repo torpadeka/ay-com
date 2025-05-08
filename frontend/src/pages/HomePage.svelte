@@ -168,7 +168,9 @@
                             <MapPin size={18} />
                         </button>
                     </div>
-                    <div class="post-button"></div>
+                    <button class="post-button button">
+                        Post
+                    </button>
                 </div>
             </div>
         </div>
@@ -330,5 +332,9 @@
             align-items: center;
             gap: 0.75rem;
         }
+    }
+
+    .post-button {
+        font-weight: bold;
     }
 </style>

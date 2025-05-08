@@ -13,6 +13,7 @@ const (
 	ReplyPolicyEnumEveryone          ReplyPolicyEnum = "Everyone"
 	ReplyPolicyEnumAccountsYouFollow ReplyPolicyEnum = "AccountsYouFollow"
 	ReplyPolicyEnumVerifiedAccounts  ReplyPolicyEnum = "VerifiedAccounts"
+	ReplyPolicyEnumOnlyMentioned     ReplyPolicyEnum = "OnlyMentioned"
 )
 
 // FileTypeEnum defines the possible values for the file_type enum.
@@ -26,14 +27,18 @@ const (
 
 type Thread struct {
 	gorm.Model
+	ID               uint
+	Poll             *Poll  `gorm:"foreignKey:ThreadID"`
+	Files            []File `gorm:"foreignKey:ThreadID"`
 	UserID           int
+	CommunityID      *int // Nullable field for community affiliation
 	Content          string
 	ScheduledAt      *time.Time
 	IsAdvertisement  bool
 	ReplyToThreadID  *int
 	RepostOfThreadID *int
 	RepostText       string
-	Categories       string
+	Categories       []Category `gorm:"many2many:thread_categories;"`
 	ReplyPolicy      ReplyPolicyEnum
 	LikeCount        int
 	RepostCount      int
@@ -43,19 +48,43 @@ type Thread struct {
 	FilesData        []File `gorm:"foreignKey:ThreadID"`
 }
 
+type Category struct {
+	ID          int        `gorm:"primaryKey"`
+	Name        string     `gorm:"type:varchar(255);unique;not null"`
+	Description string     `gorm:"type:text"`
+	CreatedAt   time.Time  `gorm:"autoCreateTime"`
+	UpdatedAt   time.Time  `gorm:"autoUpdateTime"`
+	DeletedAt   *time.Time `gorm:"index"`
+}
+
 type Poll struct {
 	gorm.Model
 	ThreadID int
 	Question string
-	Options  string
-	Votes    string
+	Options  []PollOption `gorm:"foreignKey:PollID"` // One-to-many relationship with PollOption
+}
+
+type PollOption struct {
+	gorm.Model
+	PollID     int
+	OptionText string
+	VoteCount  int        // Number of votes for this option (for easy querying)
+	Votes      []PollVote `gorm:"foreignKey:PollOptionID"` // One-to-many relationship with PollVote
+}
+
+type PollVote struct {
+	gorm.Model
+	PollID       int `gorm:"index:idx_user_poll,unique"` // Ensure one vote per user per poll
+	PollOptionID int
+	UserID       int `gorm:"index:idx_user_poll,unique"`
 }
 
 type File struct {
 	gorm.Model
+	ID         uint
 	ThreadID   int
 	FileURL    string
-	FileType   string `gorm:"type:file_type_enum;not null"`
+	FileType   FileTypeEnum `gorm:"type:file_type_enum;not null"`
 	OrderIndex int
 }
 

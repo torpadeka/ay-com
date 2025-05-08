@@ -19,22 +19,28 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ThreadService_CreateThread_FullMethodName        = "/threads.ThreadService/CreateThread"
-	ThreadService_UpdateThread_FullMethodName        = "/threads.ThreadService/UpdateThread"
-	ThreadService_CreateReply_FullMethodName         = "/threads.ThreadService/CreateReply"
-	ThreadService_CreateRepost_FullMethodName        = "/threads.ThreadService/CreateRepost"
-	ThreadService_GetThread_FullMethodName           = "/threads.ThreadService/GetThread"
-	ThreadService_GetThreads_FullMethodName          = "/threads.ThreadService/GetThreads"
-	ThreadService_GetReplies_FullMethodName          = "/threads.ThreadService/GetReplies"
-	ThreadService_GetThreadMedia_FullMethodName      = "/threads.ThreadService/GetThreadMedia"
-	ThreadService_LikeThread_FullMethodName          = "/threads.ThreadService/LikeThread"
-	ThreadService_UnlikeThread_FullMethodName        = "/threads.ThreadService/UnlikeThread"
-	ThreadService_BookmarkThread_FullMethodName      = "/threads.ThreadService/BookmarkThread"
-	ThreadService_UnbookmarkThread_FullMethodName    = "/threads.ThreadService/UnbookmarkThread"
-	ThreadService_DeleteThread_FullMethodName        = "/threads.ThreadService/DeleteThread"
-	ThreadService_PinThread_FullMethodName           = "/threads.ThreadService/PinThread"
-	ThreadService_UnpinThread_FullMethodName         = "/threads.ThreadService/UnpinThread"
-	ThreadService_SendThreadInMessage_FullMethodName = "/threads.ThreadService/SendThreadInMessage"
+	ThreadService_CreateThread_FullMethodName         = "/threads.ThreadService/CreateThread"
+	ThreadService_CreateReply_FullMethodName          = "/threads.ThreadService/CreateReply"
+	ThreadService_CreateRepost_FullMethodName         = "/threads.ThreadService/CreateRepost"
+	ThreadService_GetThread_FullMethodName            = "/threads.ThreadService/GetThread"
+	ThreadService_GetThreads_FullMethodName           = "/threads.ThreadService/GetThreads"
+	ThreadService_GetReplies_FullMethodName           = "/threads.ThreadService/GetReplies"
+	ThreadService_GetThreadMedia_FullMethodName       = "/threads.ThreadService/GetThreadMedia"
+	ThreadService_LikeThread_FullMethodName           = "/threads.ThreadService/LikeThread"
+	ThreadService_UnlikeThread_FullMethodName         = "/threads.ThreadService/UnlikeThread"
+	ThreadService_BookmarkThread_FullMethodName       = "/threads.ThreadService/BookmarkThread"
+	ThreadService_UnbookmarkThread_FullMethodName     = "/threads.ThreadService/UnbookmarkThread"
+	ThreadService_DeleteThread_FullMethodName         = "/threads.ThreadService/DeleteThread"
+	ThreadService_PinThread_FullMethodName            = "/threads.ThreadService/PinThread"
+	ThreadService_UnpinThread_FullMethodName          = "/threads.ThreadService/UnpinThread"
+	ThreadService_GetBookmarkedThreads_FullMethodName = "/threads.ThreadService/GetBookmarkedThreads"
+	ThreadService_CastPollVote_FullMethodName         = "/threads.ThreadService/CastPollVote"
+	ThreadService_GetPollVotes_FullMethodName         = "/threads.ThreadService/GetPollVotes"
+	ThreadService_CreateCategory_FullMethodName       = "/threads.ThreadService/CreateCategory"
+	ThreadService_GetCategory_FullMethodName          = "/threads.ThreadService/GetCategory"
+	ThreadService_UpdateCategory_FullMethodName       = "/threads.ThreadService/UpdateCategory"
+	ThreadService_DeleteCategory_FullMethodName       = "/threads.ThreadService/DeleteCategory"
+	ThreadService_GetCategories_FullMethodName        = "/threads.ThreadService/GetCategories"
 )
 
 // ThreadServiceClient is the client API for ThreadService service.
@@ -42,7 +48,6 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ThreadServiceClient interface {
 	CreateThread(ctx context.Context, in *CreateThreadRequest, opts ...grpc.CallOption) (*CreateThreadResponse, error)
-	UpdateThread(ctx context.Context, in *UpdateThreadRequest, opts ...grpc.CallOption) (*UpdateThreadResponse, error)
 	CreateReply(ctx context.Context, in *CreateReplyRequest, opts ...grpc.CallOption) (*CreateReplyResponse, error)
 	CreateRepost(ctx context.Context, in *CreateRepostRequest, opts ...grpc.CallOption) (*CreateRepostResponse, error)
 	GetThread(ctx context.Context, in *GetThreadRequest, opts ...grpc.CallOption) (*GetThreadResponse, error)
@@ -56,7 +61,14 @@ type ThreadServiceClient interface {
 	DeleteThread(ctx context.Context, in *DeleteThreadRequest, opts ...grpc.CallOption) (*DeleteThreadResponse, error)
 	PinThread(ctx context.Context, in *PinThreadRequest, opts ...grpc.CallOption) (*PinThreadResponse, error)
 	UnpinThread(ctx context.Context, in *UnpinThreadRequest, opts ...grpc.CallOption) (*UnpinThreadResponse, error)
-	SendThreadInMessage(ctx context.Context, in *SendThreadInMessageRequest, opts ...grpc.CallOption) (*SendThreadInMessageResponse, error)
+	GetBookmarkedThreads(ctx context.Context, in *GetBookmarkedThreadsRequest, opts ...grpc.CallOption) (*GetBookmarkedThreadsResponse, error)
+	CastPollVote(ctx context.Context, in *CastPollVoteRequest, opts ...grpc.CallOption) (*CastPollVoteResponse, error)
+	GetPollVotes(ctx context.Context, in *GetPollVotesRequest, opts ...grpc.CallOption) (*GetPollVotesResponse, error)
+	CreateCategory(ctx context.Context, in *CreateCategoryRequest, opts ...grpc.CallOption) (*CreateCategoryResponse, error)
+	GetCategory(ctx context.Context, in *GetCategoryRequest, opts ...grpc.CallOption) (*GetCategoryResponse, error)
+	UpdateCategory(ctx context.Context, in *UpdateCategoryRequest, opts ...grpc.CallOption) (*UpdateCategoryResponse, error)
+	DeleteCategory(ctx context.Context, in *DeleteCategoryRequest, opts ...grpc.CallOption) (*DeleteCategoryResponse, error)
+	GetCategories(ctx context.Context, in *GetCategoriesRequest, opts ...grpc.CallOption) (*GetCategoriesResponse, error)
 }
 
 type threadServiceClient struct {
@@ -71,16 +83,6 @@ func (c *threadServiceClient) CreateThread(ctx context.Context, in *CreateThread
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateThreadResponse)
 	err := c.cc.Invoke(ctx, ThreadService_CreateThread_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *threadServiceClient) UpdateThread(ctx context.Context, in *UpdateThreadRequest, opts ...grpc.CallOption) (*UpdateThreadResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UpdateThreadResponse)
-	err := c.cc.Invoke(ctx, ThreadService_UpdateThread_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -217,10 +219,80 @@ func (c *threadServiceClient) UnpinThread(ctx context.Context, in *UnpinThreadRe
 	return out, nil
 }
 
-func (c *threadServiceClient) SendThreadInMessage(ctx context.Context, in *SendThreadInMessageRequest, opts ...grpc.CallOption) (*SendThreadInMessageResponse, error) {
+func (c *threadServiceClient) GetBookmarkedThreads(ctx context.Context, in *GetBookmarkedThreadsRequest, opts ...grpc.CallOption) (*GetBookmarkedThreadsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SendThreadInMessageResponse)
-	err := c.cc.Invoke(ctx, ThreadService_SendThreadInMessage_FullMethodName, in, out, cOpts...)
+	out := new(GetBookmarkedThreadsResponse)
+	err := c.cc.Invoke(ctx, ThreadService_GetBookmarkedThreads_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) CastPollVote(ctx context.Context, in *CastPollVoteRequest, opts ...grpc.CallOption) (*CastPollVoteResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CastPollVoteResponse)
+	err := c.cc.Invoke(ctx, ThreadService_CastPollVote_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) GetPollVotes(ctx context.Context, in *GetPollVotesRequest, opts ...grpc.CallOption) (*GetPollVotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPollVotesResponse)
+	err := c.cc.Invoke(ctx, ThreadService_GetPollVotes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) CreateCategory(ctx context.Context, in *CreateCategoryRequest, opts ...grpc.CallOption) (*CreateCategoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateCategoryResponse)
+	err := c.cc.Invoke(ctx, ThreadService_CreateCategory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) GetCategory(ctx context.Context, in *GetCategoryRequest, opts ...grpc.CallOption) (*GetCategoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCategoryResponse)
+	err := c.cc.Invoke(ctx, ThreadService_GetCategory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) UpdateCategory(ctx context.Context, in *UpdateCategoryRequest, opts ...grpc.CallOption) (*UpdateCategoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateCategoryResponse)
+	err := c.cc.Invoke(ctx, ThreadService_UpdateCategory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) DeleteCategory(ctx context.Context, in *DeleteCategoryRequest, opts ...grpc.CallOption) (*DeleteCategoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteCategoryResponse)
+	err := c.cc.Invoke(ctx, ThreadService_DeleteCategory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) GetCategories(ctx context.Context, in *GetCategoriesRequest, opts ...grpc.CallOption) (*GetCategoriesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCategoriesResponse)
+	err := c.cc.Invoke(ctx, ThreadService_GetCategories_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -232,7 +304,6 @@ func (c *threadServiceClient) SendThreadInMessage(ctx context.Context, in *SendT
 // for forward compatibility.
 type ThreadServiceServer interface {
 	CreateThread(context.Context, *CreateThreadRequest) (*CreateThreadResponse, error)
-	UpdateThread(context.Context, *UpdateThreadRequest) (*UpdateThreadResponse, error)
 	CreateReply(context.Context, *CreateReplyRequest) (*CreateReplyResponse, error)
 	CreateRepost(context.Context, *CreateRepostRequest) (*CreateRepostResponse, error)
 	GetThread(context.Context, *GetThreadRequest) (*GetThreadResponse, error)
@@ -246,7 +317,14 @@ type ThreadServiceServer interface {
 	DeleteThread(context.Context, *DeleteThreadRequest) (*DeleteThreadResponse, error)
 	PinThread(context.Context, *PinThreadRequest) (*PinThreadResponse, error)
 	UnpinThread(context.Context, *UnpinThreadRequest) (*UnpinThreadResponse, error)
-	SendThreadInMessage(context.Context, *SendThreadInMessageRequest) (*SendThreadInMessageResponse, error)
+	GetBookmarkedThreads(context.Context, *GetBookmarkedThreadsRequest) (*GetBookmarkedThreadsResponse, error)
+	CastPollVote(context.Context, *CastPollVoteRequest) (*CastPollVoteResponse, error)
+	GetPollVotes(context.Context, *GetPollVotesRequest) (*GetPollVotesResponse, error)
+	CreateCategory(context.Context, *CreateCategoryRequest) (*CreateCategoryResponse, error)
+	GetCategory(context.Context, *GetCategoryRequest) (*GetCategoryResponse, error)
+	UpdateCategory(context.Context, *UpdateCategoryRequest) (*UpdateCategoryResponse, error)
+	DeleteCategory(context.Context, *DeleteCategoryRequest) (*DeleteCategoryResponse, error)
+	GetCategories(context.Context, *GetCategoriesRequest) (*GetCategoriesResponse, error)
 	mustEmbedUnimplementedThreadServiceServer()
 }
 
@@ -259,9 +337,6 @@ type UnimplementedThreadServiceServer struct{}
 
 func (UnimplementedThreadServiceServer) CreateThread(context.Context, *CreateThreadRequest) (*CreateThreadResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateThread not implemented")
-}
-func (UnimplementedThreadServiceServer) UpdateThread(context.Context, *UpdateThreadRequest) (*UpdateThreadResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method UpdateThread not implemented")
 }
 func (UnimplementedThreadServiceServer) CreateReply(context.Context, *CreateReplyRequest) (*CreateReplyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateReply not implemented")
@@ -302,8 +377,29 @@ func (UnimplementedThreadServiceServer) PinThread(context.Context, *PinThreadReq
 func (UnimplementedThreadServiceServer) UnpinThread(context.Context, *UnpinThreadRequest) (*UnpinThreadResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UnpinThread not implemented")
 }
-func (UnimplementedThreadServiceServer) SendThreadInMessage(context.Context, *SendThreadInMessageRequest) (*SendThreadInMessageResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method SendThreadInMessage not implemented")
+func (UnimplementedThreadServiceServer) GetBookmarkedThreads(context.Context, *GetBookmarkedThreadsRequest) (*GetBookmarkedThreadsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBookmarkedThreads not implemented")
+}
+func (UnimplementedThreadServiceServer) CastPollVote(context.Context, *CastPollVoteRequest) (*CastPollVoteResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CastPollVote not implemented")
+}
+func (UnimplementedThreadServiceServer) GetPollVotes(context.Context, *GetPollVotesRequest) (*GetPollVotesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPollVotes not implemented")
+}
+func (UnimplementedThreadServiceServer) CreateCategory(context.Context, *CreateCategoryRequest) (*CreateCategoryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateCategory not implemented")
+}
+func (UnimplementedThreadServiceServer) GetCategory(context.Context, *GetCategoryRequest) (*GetCategoryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCategory not implemented")
+}
+func (UnimplementedThreadServiceServer) UpdateCategory(context.Context, *UpdateCategoryRequest) (*UpdateCategoryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateCategory not implemented")
+}
+func (UnimplementedThreadServiceServer) DeleteCategory(context.Context, *DeleteCategoryRequest) (*DeleteCategoryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteCategory not implemented")
+}
+func (UnimplementedThreadServiceServer) GetCategories(context.Context, *GetCategoriesRequest) (*GetCategoriesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCategories not implemented")
 }
 func (UnimplementedThreadServiceServer) mustEmbedUnimplementedThreadServiceServer() {}
 func (UnimplementedThreadServiceServer) testEmbeddedByValue()                       {}
@@ -340,24 +436,6 @@ func _ThreadService_CreateThread_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ThreadServiceServer).CreateThread(ctx, req.(*CreateThreadRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _ThreadService_UpdateThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateThreadRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ThreadServiceServer).UpdateThread(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ThreadService_UpdateThread_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ThreadServiceServer).UpdateThread(ctx, req.(*UpdateThreadRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -596,20 +674,146 @@ func _ThreadService_UnpinThread_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ThreadService_SendThreadInMessage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SendThreadInMessageRequest)
+func _ThreadService_GetBookmarkedThreads_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBookmarkedThreadsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ThreadServiceServer).SendThreadInMessage(ctx, in)
+		return srv.(ThreadServiceServer).GetBookmarkedThreads(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ThreadService_SendThreadInMessage_FullMethodName,
+		FullMethod: ThreadService_GetBookmarkedThreads_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ThreadServiceServer).SendThreadInMessage(ctx, req.(*SendThreadInMessageRequest))
+		return srv.(ThreadServiceServer).GetBookmarkedThreads(ctx, req.(*GetBookmarkedThreadsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_CastPollVote_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CastPollVoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).CastPollVote(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_CastPollVote_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).CastPollVote(ctx, req.(*CastPollVoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_GetPollVotes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPollVotesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).GetPollVotes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_GetPollVotes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).GetPollVotes(ctx, req.(*GetPollVotesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_CreateCategory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCategoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).CreateCategory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_CreateCategory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).CreateCategory(ctx, req.(*CreateCategoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_GetCategory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCategoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).GetCategory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_GetCategory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).GetCategory(ctx, req.(*GetCategoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_UpdateCategory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateCategoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).UpdateCategory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_UpdateCategory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).UpdateCategory(ctx, req.(*UpdateCategoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_DeleteCategory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteCategoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).DeleteCategory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_DeleteCategory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).DeleteCategory(ctx, req.(*DeleteCategoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_GetCategories_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCategoriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).GetCategories(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_GetCategories_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).GetCategories(ctx, req.(*GetCategoriesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -624,10 +828,6 @@ var ThreadService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateThread",
 			Handler:    _ThreadService_CreateThread_Handler,
-		},
-		{
-			MethodName: "UpdateThread",
-			Handler:    _ThreadService_UpdateThread_Handler,
 		},
 		{
 			MethodName: "CreateReply",
@@ -682,8 +882,36 @@ var ThreadService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ThreadService_UnpinThread_Handler,
 		},
 		{
-			MethodName: "SendThreadInMessage",
-			Handler:    _ThreadService_SendThreadInMessage_Handler,
+			MethodName: "GetBookmarkedThreads",
+			Handler:    _ThreadService_GetBookmarkedThreads_Handler,
+		},
+		{
+			MethodName: "CastPollVote",
+			Handler:    _ThreadService_CastPollVote_Handler,
+		},
+		{
+			MethodName: "GetPollVotes",
+			Handler:    _ThreadService_GetPollVotes_Handler,
+		},
+		{
+			MethodName: "CreateCategory",
+			Handler:    _ThreadService_CreateCategory_Handler,
+		},
+		{
+			MethodName: "GetCategory",
+			Handler:    _ThreadService_GetCategory_Handler,
+		},
+		{
+			MethodName: "UpdateCategory",
+			Handler:    _ThreadService_UpdateCategory_Handler,
+		},
+		{
+			MethodName: "DeleteCategory",
+			Handler:    _ThreadService_DeleteCategory_Handler,
+		},
+		{
+			MethodName: "GetCategories",
+			Handler:    _ThreadService_GetCategories_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
