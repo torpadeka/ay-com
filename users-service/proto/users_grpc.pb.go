@@ -32,6 +32,7 @@ const (
 	UsersService_VerifySession_FullMethodName          = "/users.UsersService/VerifySession"
 	UsersService_RefreshToken_FullMethodName           = "/users.UsersService/RefreshToken"
 	UsersService_CompleteGoogleUserData_FullMethodName = "/users.UsersService/CompleteGoogleUserData"
+	UsersService_GetUserById_FullMethodName            = "/users.UsersService/GetUserById"
 )
 
 // UsersServiceClient is the client API for UsersService service.
@@ -51,6 +52,7 @@ type UsersServiceClient interface {
 	VerifySession(ctx context.Context, in *VerifySessionRequest, opts ...grpc.CallOption) (*VerifySessionResponse, error)
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenResponse, error)
 	CompleteGoogleUserData(ctx context.Context, in *CompleteGoogleUserDataRequest, opts ...grpc.CallOption) (*CompleteGoogleUserDataResponse, error)
+	GetUserById(ctx context.Context, in *GetUserByIdRequest, opts ...grpc.CallOption) (*GetUserByIdResponse, error)
 }
 
 type usersServiceClient struct {
@@ -191,6 +193,16 @@ func (c *usersServiceClient) CompleteGoogleUserData(ctx context.Context, in *Com
 	return out, nil
 }
 
+func (c *usersServiceClient) GetUserById(ctx context.Context, in *GetUserByIdRequest, opts ...grpc.CallOption) (*GetUserByIdResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetUserByIdResponse)
+	err := c.cc.Invoke(ctx, UsersService_GetUserById_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UsersServiceServer is the server API for UsersService service.
 // All implementations must embed UnimplementedUsersServiceServer
 // for forward compatibility.
@@ -208,6 +220,7 @@ type UsersServiceServer interface {
 	VerifySession(context.Context, *VerifySessionRequest) (*VerifySessionResponse, error)
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
 	CompleteGoogleUserData(context.Context, *CompleteGoogleUserDataRequest) (*CompleteGoogleUserDataResponse, error)
+	GetUserById(context.Context, *GetUserByIdRequest) (*GetUserByIdResponse, error)
 	mustEmbedUnimplementedUsersServiceServer()
 }
 
@@ -256,6 +269,9 @@ func (UnimplementedUsersServiceServer) RefreshToken(context.Context, *RefreshTok
 }
 func (UnimplementedUsersServiceServer) CompleteGoogleUserData(context.Context, *CompleteGoogleUserDataRequest) (*CompleteGoogleUserDataResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CompleteGoogleUserData not implemented")
+}
+func (UnimplementedUsersServiceServer) GetUserById(context.Context, *GetUserByIdRequest) (*GetUserByIdResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserById not implemented")
 }
 func (UnimplementedUsersServiceServer) mustEmbedUnimplementedUsersServiceServer() {}
 func (UnimplementedUsersServiceServer) testEmbeddedByValue()                      {}
@@ -512,6 +528,24 @@ func _UsersService_CompleteGoogleUserData_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UsersService_GetUserById_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserByIdRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UsersServiceServer).GetUserById(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UsersService_GetUserById_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UsersServiceServer).GetUserById(ctx, req.(*GetUserByIdRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UsersService_ServiceDesc is the grpc.ServiceDesc for UsersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -570,6 +604,10 @@ var UsersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CompleteGoogleUserData",
 			Handler:    _UsersService_CompleteGoogleUserData_Handler,
+		},
+		{
+			MethodName: "GetUserById",
+			Handler:    _UsersService_GetUserById_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

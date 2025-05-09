@@ -986,3 +986,62 @@ func (uc *UsersClient) CompleteGoogleUserDataHandler(config model.Config) gin.Ha
 		c.Redirect(http.StatusFound, config.FrontendURL)
 	}
 }
+
+// @Summary      Get user details by id
+// @Description  Retrieves the details of the authenticated user using the provided JWT token in the Authorization header.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Success      200  {object}  object{userId=string,name=string,username=string,email=string,profilePictureUrl=string,bannerUrl=string,bio=string,isBanned=bool,isPremium=bool,isPrivate=bool,isVerified=bool,registrationVerified=bool,deactivated=bool}  "User details"
+// @Success      200  {example}  {"userId": "123", "name": "John Doe", "username": "johndoe", "email": "john@example.com", "profilePictureUrl": "http://example.com/profile.jpg", "bannerUrl": "http://example.com/banner.jpg", "bio": "Hello!", "isBanned": false, "isPremium": false, "isPrivate": false, "isVerified": true, "registrationVerified": true, "deactivated": false}
+// @Failure      401  {object}  model.ErrorResponse  "Unauthorized - invalid or missing token"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/user/token [get]
+func (uc *UsersClient) GetUserByIdHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userId := c.Param("user_id")
+		if userId == "" {
+			uc.logger.Errorf("Missing user_id in path")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
+			return
+		}
+
+		uc.logger.Infof("GetUserById request: id=%s", userId)
+
+		var req proto.GetUserByIdRequest
+
+		req.UserId = userId
+
+		resp, err := uc.client.GetUserById(context.Background(), &req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.Unauthenticated:
+					c.JSON(http.StatusUnauthorized, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"userId":               resp.UserId,
+			"name":                 resp.Name,
+			"username":             resp.Username,
+			"email":                resp.Email,
+			"profilePictureUrl":    resp.ProfilePictureUrl,
+			"bannerUrl":            resp.BannerUrl,
+			"bio":                  resp.Bio,
+			"isBanned":             resp.IsBanned,
+			"isPremium":            resp.IsPremium,
+			"isPrivate":            resp.IsPrivate,
+			"isVerified":           resp.IsVerified,
+			"registrationVerified": resp.RegistrationVerified,
+			"deactivated":          resp.Deactivated,
+		})
+	}
+}

@@ -65,6 +65,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	protected.Use(handler.Authenticate(config, logger))
 	protected.GET("/user/token", usersClient.GetUserHandler())
+	protected.GET("/user/:user_id", usersClient.GetUserByIdHandler())
 	protected.POST("/predict-spam", handler.PredictSpam(config, logger, http.DefaultClient))
 	protected.POST("/complete-google-user-data", usersClient.CompleteGoogleUserDataHandler(config))
 
@@ -81,10 +82,10 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/threads/unpin", threadsClient.UnpinThreadHandler())
 
 	// Public Thread Routes (for retrieving threads, replies, media)
-	r.GET("/threads/:threadId", threadsClient.GetThreadHandler())
-	r.GET("/threads", threadsClient.GetThreadsHandler())
-	r.GET("/threads/:threadId/replies", threadsClient.GetRepliesHandler())
-	r.GET("/threads/:threadId/media", threadsClient.GetThreadMediaHandler())
+	protected.GET("/threads/:threadId", threadsClient.GetThreadHandler())
+	protected.GET("/threads", threadsClient.GetThreadsHandler())
+	protected.GET("/threads/:threadId/replies", threadsClient.GetRepliesHandler())
+	protected.GET("/threads/:threadId/media", threadsClient.GetThreadMediaHandler())
 
 	return r
 }

@@ -16,7 +16,7 @@
     } from "lucide-svelte";
     import { theme, toggleTheme } from "../lib/stores";
     import { onMount } from "svelte";
-    import type { GetUserByTokenResponse } from "../models/models";
+    import type { GetUserByTokenResponse } from "../lib/users"; 
     import { getUserByToken } from "../lib/users";
     import HomePage from "./HomePage.svelte";
 

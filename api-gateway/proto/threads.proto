@@ -39,26 +39,26 @@ message PollOption {
 }
 
 message Thread {
-  string id = 1;
+  string id = 1; // Changed to string
   string user_id = 2;
   string content = 3;
   Poll poll = 4;
   repeated string file_urls = 5;
-  string created_at = 6;     // ISO 8601 timestamp
+  string created_at = 6;
   bool is_advertisement = 8;
-  string reply_to_thread_id = 9; // Nullable
-  string repost_of_thread_id = 10; // Nullable
-  string repost_text = 11;   // Optional
+  string reply_to_thread_id = 9;
+  string repost_of_thread_id = 10;
+  string repost_text = 11;
   repeated string categories = 12;
   ReplyPolicy reply_policy = 13;
   int32 like_count = 14;
   int32 repost_count = 15;
-  int32 bookmark_count = 16;
+  int32 reply_count = 16;
   bool is_pinned = 17;
-  bool is_liked = 18;        // Whether the requesting user has liked
-  bool is_bookmarked = 19;   // Whether the requesting user has bookmarked
-  string scheduled_at = 21;  // ISO 8601 timestamp for scheduled posts (optional)
-  string community_id = 23;  // Optional: Community ID (empty string for non-community threads)
+  bool is_liked = 18;
+  bool is_bookmarked = 19;
+  string scheduled_at = 20;
+  string community_id = 21;
 }
 
 enum ReplyPolicy {
@@ -80,7 +80,7 @@ message CreateThreadRequest {
 }
 
 message CreateThreadResponse {
-  int32 thread_id = 1;
+  string thread_id = 1; // Changed to string
 }
 
 message CreateReplyRequest {
@@ -248,7 +248,7 @@ message GetPollVotesResponse {
 }
 
 message Category {
-  int32 id = 1;
+  string id = 1; // Changed to string
   string name = 2;
   string description = 3;
 }
@@ -259,7 +259,7 @@ message CreateCategoryRequest {
 }
 
 message CreateCategoryResponse {
-  int32 id = 1;
+  string id = 1; // Changed to string
 }
 
 message GetCategoryRequest {
@@ -267,7 +267,7 @@ message GetCategoryRequest {
 }
 
 message GetCategoryResponse {
-  int32 id = 1;
+  string id = 1; // Changed to string
   string name = 2;
   string description = 3;
 }

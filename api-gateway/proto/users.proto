@@ -16,6 +16,7 @@ service UsersService {
     rpc VerifySession(VerifySessionRequest) returns (VerifySessionResponse);
     rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
     rpc CompleteGoogleUserData(CompleteGoogleUserDataRequest) returns (CompleteGoogleUserDataResponse);
+    rpc GetUserById(GetUserByIdRequest) returns (GetUserByIdResponse);
 }
 
 message GoogleLoginRequest {
@@ -179,4 +180,24 @@ message CompleteGoogleUserDataRequest {
 
 message CompleteGoogleUserDataResponse {
     bool success = 1;
+}
+
+message GetUserByIdRequest {
+    string user_id = 1;
+}
+
+message GetUserByIdResponse {
+    string user_id = 1;
+    string name = 2;
+    string username = 3;
+    string email = 4;
+    string profile_picture_url = 5;
+    string banner_url = 6;
+    string bio = 7;
+    bool is_banned = 8;
+    bool is_premium = 9;
+    bool is_private = 10;
+    bool is_verified = 11;
+    bool registration_verified = 12;
+    bool deactivated = 13;
 }

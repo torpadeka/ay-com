@@ -975,3 +975,29 @@ func (s *UsersService) CompleteGoogleUserData(ctx context.Context, req *proto.Co
 		Success: true,
 	}, nil
 }
+
+// GetUserByToken implements the GetUserByToken method for the UsersService
+func (s *UsersService) GetUserById(ctx context.Context, req *proto.GetUserByIdRequest) (*proto.GetUserByIdResponse, error) {
+	intId, _ := strconv.Atoi(req.UserId)
+
+	user, err := s.repo.GetUserByID(ctx, intId)
+
+	if err != nil {
+		s.logger.Error("Failed to retrieve user: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to retrieve user")
+	}
+
+	return &proto.GetUserByIdResponse{
+			UserId: strconv.Itoa(user.ID),
+			Name:   user.Name, Username: user.Username,
+			Email:                user.Email,
+			ProfilePictureUrl:    user.ProfilePictureURL,
+			BannerUrl:            user.BannerURL,
+			Bio:                  user.Bio,
+			RegistrationVerified: user.RegistrationVerified,
+			IsBanned:             user.IsBanned,
+			IsPremium:            user.IsPremium,
+			IsPrivate:            user.IsPrivate,
+			Deactivated:          user.Deactivated},
+		nil
+}

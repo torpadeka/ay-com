@@ -20,6 +20,41 @@ definitions:
       text:
         type: string
     type: object
+  proto.BookmarkThreadRequest:
+    properties:
+      thread_id:
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.BookmarkThreadResponse:
+    properties:
+      success:
+        type: boolean
+    type: object
+  proto.CastPollVoteRequest:
+    properties:
+      poll_id:
+        type: string
+      poll_option_id:
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.CastPollVoteResponse:
+    properties:
+      success:
+        type: boolean
+    type: object
+  proto.Category:
+    properties:
+      description:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+    type: object
   proto.CheckAvailabilityRequest:
     properties:
       email:
@@ -27,10 +62,133 @@ definitions:
       username:
         type: string
     type: object
+  proto.CreateCategoryRequest:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+    type: object
+  proto.CreateCategoryResponse:
+    properties:
+      id:
+        type: integer
+    type: object
+  proto.CreateReplyResponse:
+    properties:
+      thread_id:
+        type: string
+    type: object
+  proto.CreateRepostRequest:
+    properties:
+      original_thread_id:
+        type: string
+      repost_text:
+        description: Optional
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.CreateRepostResponse:
+    properties:
+      thread_id:
+        type: string
+    type: object
+  proto.CreateThreadResponse:
+    properties:
+      thread_id:
+        type: integer
+    type: object
+  proto.DeleteCategoryResponse:
+    properties:
+      success:
+        type: boolean
+    type: object
+  proto.DeleteThreadRequest:
+    properties:
+      thread_id:
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.DeleteThreadResponse:
+    properties:
+      success:
+        type: boolean
+    type: object
+  proto.GetBookmarkedThreadsResponse:
+    properties:
+      next_page_token:
+        description: Token for the next page (empty if no more threads)
+        type: string
+      threads:
+        items:
+          $ref: '#/definitions/proto.Thread'
+        type: array
+    type: object
+  proto.GetCategoriesResponse:
+    properties:
+      categories:
+        items:
+          $ref: '#/definitions/proto.Category'
+        type: array
+    type: object
+  proto.GetCategoryResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+    type: object
+  proto.GetRepliesResponse:
+    properties:
+      replies:
+        items:
+          $ref: '#/definitions/proto.Thread'
+        type: array
+      total_count:
+        type: integer
+    type: object
   proto.GetSecurityQuestionRequest:
     properties:
       email:
         type: string
+    type: object
+  proto.GetThreadMediaResponse:
+    properties:
+      file_urls:
+        items:
+          type: string
+        type: array
+    type: object
+  proto.GetThreadResponse:
+    properties:
+      thread:
+        $ref: '#/definitions/proto.Thread'
+    type: object
+  proto.GetThreadsResponse:
+    properties:
+      next_page_token:
+        description: Token for the next page (empty if no more threads)
+        type: string
+      threads:
+        items:
+          $ref: '#/definitions/proto.Thread'
+        type: array
+    type: object
+  proto.LikeThreadRequest:
+    properties:
+      thread_id:
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.LikeThreadResponse:
+    properties:
+      success:
+        type: boolean
     type: object
   proto.LoginRequest:
     properties:
@@ -41,6 +199,40 @@ definitions:
       recaptcha_token:
         type: string
     type: object
+  proto.PinThreadRequest:
+    properties:
+      thread_id:
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.PinThreadResponse:
+    properties:
+      success:
+        type: boolean
+    type: object
+  proto.Poll:
+    properties:
+      options:
+        description: List of poll options
+        items:
+          type: string
+        type: array
+      question:
+        type: string
+    type: object
+  proto.ReplyPolicy:
+    enum:
+    - 0
+    - 1
+    - 2
+    - 3
+    type: integer
+    x-enum-varnames:
+    - ReplyPolicy_EVERYONE
+    - ReplyPolicy_ACCOUNTS_YOU_FOLLOW
+    - ReplyPolicy_VERIFIED_ACCOUNTS
+    - ReplyPolicy_ONLY_MENTIONED
   proto.ResendRequest:
     properties:
       user_id:
@@ -52,6 +244,111 @@ definitions:
         type: string
       new_password:
         type: string
+    type: object
+  proto.Thread:
+    properties:
+      bookmark_count:
+        type: integer
+      categories:
+        items:
+          type: string
+        type: array
+      community_id:
+        description: 'Optional: Community ID (empty string for non-community threads)'
+        type: string
+      content:
+        type: string
+      created_at:
+        description: ISO 8601 timestamp
+        type: string
+      file_urls:
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      is_advertisement:
+        type: boolean
+      is_bookmarked:
+        description: Whether the requesting user has bookmarked
+        type: boolean
+      is_liked:
+        description: Whether the requesting user has liked
+        type: boolean
+      is_pinned:
+        type: boolean
+      like_count:
+        type: integer
+      poll:
+        $ref: '#/definitions/proto.Poll'
+      reply_policy:
+        $ref: '#/definitions/proto.ReplyPolicy'
+      reply_to_thread_id:
+        description: Nullable
+        type: string
+      repost_count:
+        type: integer
+      repost_of_thread_id:
+        description: Nullable
+        type: string
+      repost_text:
+        description: Optional
+        type: string
+      scheduled_at:
+        description: ISO 8601 timestamp for scheduled posts (optional)
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.UnbookmarkThreadRequest:
+    properties:
+      thread_id:
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.UnbookmarkThreadResponse:
+    properties:
+      success:
+        type: boolean
+    type: object
+  proto.UnlikeThreadRequest:
+    properties:
+      thread_id:
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.UnlikeThreadResponse:
+    properties:
+      success:
+        type: boolean
+    type: object
+  proto.UnpinThreadRequest:
+    properties:
+      thread_id:
+        type: string
+      user_id:
+        type: string
+    type: object
+  proto.UnpinThreadResponse:
+    properties:
+      success:
+        type: boolean
+    type: object
+  proto.UpdateCategoryRequest:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  proto.UpdateCategoryResponse:
+    properties:
+      success:
+        type: boolean
     type: object
   proto.ValidateSecurityAnswerRequest:
     properties:
@@ -74,6 +371,139 @@ info:
   title: AY.com API Gateway
   version: "1.0"
 paths:
+  /api/categories:
+    get:
+      description: Retrieves all non-deleted categories (admin only)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Categories retrieved successfully
+          schema:
+            $ref: '#/definitions/proto.GetCategoriesResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get all categories
+      tags:
+      - Categories
+    post:
+      consumes:
+      - application/json
+      description: Creates a new category (admin only)
+      parameters:
+      - description: Category details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.CreateCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Category created successfully
+          schema:
+            $ref: '#/definitions/proto.CreateCategoryResponse'
+        "400":
+          description: Bad request - invalid input
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Create a new category
+      tags:
+      - Categories
+  /api/categories/{id}:
+    delete:
+      description: Soft-deletes a category by its ID (admin only)
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Category deleted successfully
+          schema:
+            $ref: '#/definitions/proto.DeleteCategoryResponse'
+        "400":
+          description: Bad request - invalid ID
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Delete a category
+      tags:
+      - Categories
+    get:
+      description: Retrieves a category by its ID (admin only)
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Category retrieved successfully
+          schema:
+            $ref: '#/definitions/proto.GetCategoryResponse'
+        "400":
+          description: Bad request - invalid ID
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get a category by ID
+      tags:
+      - Categories
+    put:
+      consumes:
+      - application/json
+      description: Updates an existing category (admin only)
+      parameters:
+      - description: Category ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Updated category details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.UpdateCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Category updated successfully
+          schema:
+            $ref: '#/definitions/proto.UpdateCategoryResponse'
+        "400":
+          description: Bad request - invalid input
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Update a category
+      tags:
+      - Categories
   /api/check-availability:
     post:
       consumes:
@@ -509,6 +939,582 @@ paths:
       summary: Retrieve and validate session data
       tags:
       - Authentication
+  /api/threads:
+    get:
+      description: Retrieves a paginated list of threads for a user with optional
+        community_id and user_ids filters.
+      parameters:
+      - description: User ID
+        in: query
+        name: user_id
+        required: true
+        type: string
+      - description: Number of threads per page
+        in: query
+        name: page_size
+        required: true
+        type: integer
+      - description: Token for the next page
+        in: query
+        name: next_page_token
+        type: string
+      - description: Community ID to filter threads
+        in: query
+        name: community_id
+        type: string
+      - description: Comma-separated list of user IDs to filter threads
+        in: query
+        name: user_ids
+        type: string
+      - description: Sort by field (e.g., 'created_at')
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort order (e.g., 'asc', 'desc')
+        in: query
+        name: sort_order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Threads retrieved successfully
+          schema:
+            $ref: '#/definitions/proto.GetThreadsResponse'
+        "400":
+          description: Bad request - missing user_id or invalid page_size
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get threads for a user
+      tags:
+      - Threads
+    post:
+      consumes:
+      - multipart/form-data
+      description: Creates a new thread with optional media attachments, categories,
+        poll, and scheduling.
+      parameters:
+      - description: User ID
+        in: formData
+        name: user_id
+        required: true
+        type: string
+      - description: Thread content
+        in: formData
+        name: content
+        required: true
+        type: string
+      - description: Media files (jpg, png, jpeg, mp4, etc., max 10MB each)
+        in: formData
+        name: media
+        type: file
+      - description: Community ID (optional)
+        in: formData
+        name: community_id
+        type: string
+      - description: Reply policy (e.g., EVERYONE, ACCOUNTS_YOU_FOLLOW, VERIFIED_ACCOUNTS)
+        in: formData
+        name: reply_policy
+        type: string
+      - description: Scheduled time (RFC3339 format, e.g., 2025-05-08T10:00:00Z)
+        in: formData
+        name: scheduled_at
+        type: string
+      - description: Comma-separated category IDs
+        in: formData
+        name: category_ids
+        type: string
+      - description: Poll question
+        in: formData
+        name: poll_question
+        type: string
+      - description: Comma-separated poll options (at least 2 options required if
+          poll_question is provided)
+        in: formData
+        name: poll_options
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread created successfully
+          schema:
+            $ref: '#/definitions/proto.CreateThreadResponse'
+        "400":
+          description: Bad request - missing user_id or content
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Create a new thread
+      tags:
+      - Threads
+  /api/threads/{parent_thread_id}/replies:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Creates a reply to a thread with optional media attachments.
+      parameters:
+      - description: User ID
+        in: formData
+        name: user_id
+        required: true
+        type: string
+      - description: Parent thread ID
+        in: formData
+        name: parent_thread_id
+        required: true
+        type: string
+      - description: Reply content
+        in: formData
+        name: content
+        required: true
+        type: string
+      - description: Media files (jpg, png, jpeg, mp4, etc., max 10MB each)
+        in: formData
+        name: media
+        type: file
+      - description: Community ID (optional, inherited from parent if not specified)
+        in: formData
+        name: community_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Reply created successfully
+          schema:
+            $ref: '#/definitions/proto.CreateReplyResponse'
+        "400":
+          description: Bad request - missing user_id, parent_thread_id, or content
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Create a reply to a thread
+      tags:
+      - Threads
+  /api/threads/{thread_id}:
+    get:
+      description: Retrieves details of a specific thread by thread_id.
+      parameters:
+      - description: Thread ID
+        in: path
+        name: thread_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread retrieved successfully
+          schema:
+            $ref: '#/definitions/proto.GetThreadResponse'
+        "400":
+          description: Bad request - missing thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get a specific thread
+      tags:
+      - Threads
+  /api/threads/{thread_id}/media:
+    get:
+      description: Retrieves media URLs associated with a thread.
+      parameters:
+      - description: Thread ID
+        in: path
+        name: thread_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Media retrieved successfully
+          schema:
+            $ref: '#/definitions/proto.GetThreadMediaResponse'
+        "400":
+          description: Bad request - missing thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get media for a thread
+      tags:
+      - Threads
+  /api/threads/{thread_id}/replies:
+    get:
+      description: Retrieves a paginated list of replies for a thread with sorting
+        options.
+      parameters:
+      - description: Thread ID
+        in: path
+        name: thread_id
+        required: true
+        type: string
+      - description: Number of replies per page
+        in: query
+        name: page_size
+        required: true
+        type: integer
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Sort by field (e.g., 'created_at')
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort order (e.g., 'asc', 'desc')
+        in: query
+        name: sort_order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Replies retrieved successfully
+          schema:
+            $ref: '#/definitions/proto.GetRepliesResponse'
+        "400":
+          description: Bad request - missing thread_id or invalid page_size
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get replies for a thread
+      tags:
+      - Threads
+  /api/threads/bookmark:
+    post:
+      consumes:
+      - application/json
+      description: Bookmarks a thread for a user.
+      parameters:
+      - description: Bookmark details (user_id, thread_id)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.BookmarkThreadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread bookmarked successfully
+          schema:
+            $ref: '#/definitions/proto.BookmarkThreadResponse'
+        "400":
+          description: Bad request - missing user_id or thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Bookmark a thread
+      tags:
+      - Threads
+  /api/threads/bookmarks:
+    get:
+      description: Retrieves a paginated list of threads bookmarked by a user.
+      parameters:
+      - description: User ID
+        in: query
+        name: user_id
+        required: true
+        type: string
+      - description: Number of threads per page
+        in: query
+        name: page_size
+        required: true
+        type: integer
+      - description: Token for the next page
+        in: query
+        name: next_page_token
+        type: string
+      - description: Sort by field (e.g., 'created_at')
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort order (e.g., 'asc', 'desc')
+        in: query
+        name: sort_order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Bookmarked threads retrieved successfully
+          schema:
+            $ref: '#/definitions/proto.GetBookmarkedThreadsResponse'
+        "400":
+          description: Bad request - missing user_id or invalid page_size
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Get bookmarked threads for a user
+      tags:
+      - Threads
+  /api/threads/delete:
+    delete:
+      consumes:
+      - application/json
+      description: Deletes a thread (soft delete) for a user.
+      parameters:
+      - description: Delete details (user_id, thread_id)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.DeleteThreadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread deleted successfully
+          schema:
+            $ref: '#/definitions/proto.DeleteThreadResponse'
+        "400":
+          description: Bad request - missing user_id or thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Delete a thread
+      tags:
+      - Threads
+  /api/threads/like:
+    post:
+      consumes:
+      - application/json
+      description: Likes a thread for a user.
+      parameters:
+      - description: Like details (user_id, thread_id)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.LikeThreadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread liked successfully
+          schema:
+            $ref: '#/definitions/proto.LikeThreadResponse'
+        "400":
+          description: Bad request - missing user_id or thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Like a thread
+      tags:
+      - Threads
+  /api/threads/pin:
+    post:
+      consumes:
+      - application/json
+      description: Pins a thread for a user.
+      parameters:
+      - description: Pin details (user_id, thread_id)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.PinThreadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread pinned successfully
+          schema:
+            $ref: '#/definitions/proto.PinThreadResponse'
+        "400":
+          description: Bad request - missing user_id or thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Pin a thread
+      tags:
+      - Threads
+  /api/threads/poll/vote:
+    post:
+      consumes:
+      - application/json
+      description: Casts a vote on a specific poll option for a user.
+      parameters:
+      - description: Vote details (user_id, poll_id, poll_option_id)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.CastPollVoteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Vote cast successfully
+          schema:
+            $ref: '#/definitions/proto.CastPollVoteResponse'
+        "400":
+          description: Bad request - missing user_id, poll_id, or poll_option_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Cast a vote on a poll
+      tags:
+      - Threads
+  /api/threads/repost:
+    post:
+      consumes:
+      - application/json
+      description: Creates a repost of an existing thread with optional repost text.
+      parameters:
+      - description: Repost details (user_id, original_thread_id, repost_text)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.CreateRepostRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Repost created successfully
+          schema:
+            $ref: '#/definitions/proto.CreateRepostResponse'
+        "400":
+          description: Bad request - missing user_id or original_thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Create a repost of a thread
+      tags:
+      - Threads
+  /api/threads/unbookmark:
+    post:
+      consumes:
+      - application/json
+      description: Removes a bookmark from a thread for a user.
+      parameters:
+      - description: Unbookmark details (user_id, thread_id)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.UnbookmarkThreadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread unbookmarked successfully
+          schema:
+            $ref: '#/definitions/proto.UnbookmarkThreadResponse'
+        "400":
+          description: Bad request - missing user_id or thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Unbookmark a thread
+      tags:
+      - Threads
+  /api/threads/unlike:
+    post:
+      consumes:
+      - application/json
+      description: Removes a like from a thread for a user.
+      parameters:
+      - description: Unlike details (user_id, thread_id)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.UnlikeThreadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread unliked successfully
+          schema:
+            $ref: '#/definitions/proto.UnlikeThreadResponse'
+        "400":
+          description: Bad request - missing user_id or thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Unlike a thread
+      tags:
+      - Threads
+  /api/threads/unpin:
+    post:
+      consumes:
+      - application/json
+      description: Unpins a thread for a user.
+      parameters:
+      - description: Unpin details (user_id, thread_id)
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/proto.UnpinThreadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Thread unpinned successfully
+          schema:
+            $ref: '#/definitions/proto.UnpinThreadResponse'
+        "400":
+          description: Bad request - missing user_id or thread_id
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/model.ErrorResponse'
+      summary: Unpin a thread
+      tags:
+      - Threads
   /api/user/token:
     get:
       consumes:

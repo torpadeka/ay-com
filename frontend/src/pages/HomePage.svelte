@@ -1,15 +1,38 @@
 <script lang="ts">
-    import { CalendarCheck, Image, LayoutList, MapPin } from "lucide-svelte";
-    import { getUserByToken } from "../lib/users";
-    import type { GetUserByTokenResponse } from "../models/models";
+    import {
+        Bookmark,
+        CalendarCheck,
+        Heart,
+        Image,
+        LayoutList,
+        MapPin,
+        MessageCircle,
+        Repeat2,
+    } from "lucide-svelte";
+    import {
+        getUserByToken,
+        getUserById,
+        type GetUserByTokenResponse,
+    } from "../lib/users";
+    import {
+        createThread,
+        getThreads,
+        type GetThreadsResponse,
+        type Thread,
+    } from "../lib/threads";
     import { onMount } from "svelte";
-    import { navigate } from "svelte5-router";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let selectedHeaderTab = $state(1);
+    let threads = $state<Thread[]>([]); // Store fetched threads
+    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map()); // Map userId to user data
 
     onMount(async () => {
         userData = await getUserByToken();
+        if (userData?.userId) {
+            await fetchThreads(); // Fetch threads on mount
+            await fetchUserDataForThreads(); // Fetch user data after threads
+        }
     });
 
     let postInputValue = $state("");
@@ -51,6 +74,121 @@
             showReplySetting = false;
         }
     }
+
+    // Map replySetting to the API's expected replyPolicy values
+    function mapReplySettingToPolicy(setting: string): string {
+        switch (setting) {
+            case "People you follow":
+                return "ACCOUNTS_YOU_FOLLOW";
+            case "Verified accounts":
+                return "VERIFIED_ACCOUNTS";
+            case "Only mentioned":
+                return "ONLY_MENTIONED";
+            case "Everyone":
+            default:
+                return "EVERYONE";
+        }
+    }
+
+    // Create a new thread
+    async function handleCreateThread() {
+        if (!userData?.userId || !postInputValue.trim()) return;
+
+        try {
+            await createThread({
+                userId: userData.userId.toString(),
+                content: postInputValue,
+                replyPolicy: mapReplySettingToPolicy(replySetting),
+            });
+            postInputValue = ""; // Clear input
+            adjustTextareaHeight();
+            await fetchThreads(); // Refresh threads after posting
+            await fetchUserDataForThreads(); // Refresh user data
+        } catch (error) {
+            console.error("Failed to create thread:", error);
+        }
+    }
+
+    // Fetch threads
+    async function fetchThreads() {
+        if (!userData?.userId) return;
+
+        try {
+            const response: GetThreadsResponse = await getThreads({
+                userId: userData.userId.toString(),
+                pageSize: 10, // Fetch 10 threads per page
+            });
+
+            threads = response.threads;
+            console.log(threads);
+        } catch (error) {
+            console.error("Failed to fetch threads:", error);
+        }
+    }
+
+    // Fetch user data for each thread's userId
+    async function fetchUserDataForThreads() {
+        if (!threads.length) return;
+
+        const userIds = [...new Set(threads.map((thread) => thread.userId.toString()))]; // Ensure userId is a string
+        const newMap = new Map(userMap); // Clone the current map
+        for (const userId of userIds) {
+            if (!newMap.get(userId)) {
+                try {
+                    const user = await getUserById(userId);
+                    newMap.set(userId, user);
+                    console.log(`Fetched user ${userId}:`, user);
+                } catch (error) {
+                    console.error(`Failed to fetch user ${userId}:`, error);
+                }
+            }
+        }
+        userMap = newMap; // Reassign to trigger reactivity
+        console.log("Updated userMap:", userMap);
+    }
+
+    function formatRelativeTime(timestamp: string): string {
+        const date = new Date(timestamp);
+        if (isNaN(date.getTime())) {
+            console.error("Invalid date for timestamp:", timestamp);
+            return "Unknown time";
+        }
+
+        const now = new Date();
+        const diffMs = now.getTime() - date.getTime();
+        const diffSeconds = Math.floor(diffMs / 1000);
+        const diffMinutes = Math.floor(diffSeconds / 60);
+        const diffHours = Math.floor(diffMinutes / 60);
+        const diffDays = Math.floor(diffHours / 24);
+
+        if (diffSeconds < 60) {
+            return `${diffSeconds}s ago`;
+        } else if (diffMinutes < 60) {
+            return `${diffMinutes}m ago`;
+        } else if (diffHours < 24) {
+            return `${diffHours}h ago`;
+        } else if (diffDays < 7) {
+            return `${diffDays}d ago`;
+        } else {
+            return date.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+            });
+        }
+    }
+
+    function getMediaType(url: string): "image" | "gif" | "video" | "unknown" {
+        const extension = url.split(".").pop()?.toLowerCase();
+        if (!extension) return "unknown";
+
+        const imageExtensions = ["jpg", "jpeg", "png"];
+        const videoExtensions = ["mp4", "webm", "ogg"];
+
+        if (extension === "gif") return "gif";
+        if (imageExtensions.includes(extension)) return "image";
+        if (videoExtensions.includes(extension)) return "video";
+        return "unknown";
+    }
 </script>
 
 <main>
@@ -72,7 +210,8 @@
                 onclick={() => {
                     if (selectedHeaderTab !== 2) selectedHeaderTab = 2;
                 }}
-                ><span>Following</span>
+            >
+                <span>Following</span>
                 {#if selectedHeaderTab === 2}
                     <div class="header-tab-marker"></div>
                 {/if}
@@ -155,24 +294,120 @@
                 </div>
                 <div class="post-thread-options">
                     <div class="post-thread-options-menu">
-                        <button class="post-thread-options-button">
+                        <button
+                            class="post-thread-options-button transparent-button"
+                        >
                             <Image size={18} />
                         </button>
-                        <button class="post-thread-options-button">
+                        <button
+                            class="post-thread-options-button transparent-button"
+                        >
                             <LayoutList size={18} />
                         </button>
-                        <button class="post-thread-options-button">
+                        <button
+                            class="post-thread-options-button transparent-button"
+                        >
                             <CalendarCheck size={18} />
                         </button>
-                        <button class="post-thread-options-button">
+                        <button
+                            class="post-thread-options-button transparent-button"
+                        >
                             <MapPin size={18} />
                         </button>
                     </div>
-                    <button class="post-button button">
-                        Post
-                    </button>
+                    <button
+                        onclick={handleCreateThread}
+                        class="post-button button">Post</button
+                    >
                 </div>
             </div>
+        </div>
+        <!-- Public rendered threads -->
+        <div class="threads">
+            {#each threads as thread}
+                <div class="thread-box">
+                    {#if userMap.get(thread.userId.toString())}
+                        <img
+                            src={userMap.get(thread.userId.toString())?.profilePictureUrl || "#"}
+                            alt="Profile"
+                            class="profile-picture"
+                        />
+                        <div class="post-thread-input-menu">
+                            <div class="thread-owner-info themed-text-invert">
+                                <span class="name">{userMap.get(thread.userId.toString())?.name || "Unknown"}</span>
+                                <span class="username pale-text">@{userMap.get(thread.userId.toString())?.username || "unknown"}</span>
+                                <span class="pale-text">•</span>
+                                <span class="time pale-text">{formatRelativeTime(thread.createdAt)}</span>
+                            </div>
+                            <div class="thread-content themed-text-invert">
+                                {thread.content}
+                            </div>
+                            {#if thread.fileUrls && thread.fileUrls.length > 0}
+                                <div class="thread-media-wrapper">
+                                    <div class="thread-media">
+                                        {#each thread.fileUrls as url, index}
+                                            <div
+                                                class="media-item-container"
+                                                class:span-full={thread.fileUrls
+                                                    .length %
+                                                    2 !==
+                                                    0 &&
+                                                    index ===
+                                                        thread.fileUrls.length - 1}
+                                            >
+                                                {#if getMediaType(url) === "image" || getMediaType(url) === "gif"}
+                                                    <img
+                                                        src={url}
+                                                        alt="Media"
+                                                        class="media-item"
+                                                    />
+                                                {:else if getMediaType(url) === "video"}
+                                                    <video
+                                                        controls
+                                                        class="media-item"
+                                                    >
+                                                        <track kind="captions" />
+                                                        <source
+                                                            src={url}
+                                                            type="video/mp4"
+                                                        />
+                                                        Your browser does not support
+                                                        the video tag.
+                                                    </video>
+                                                {/if}
+                                            </div>
+                                        {/each}
+                                    </div>
+                                </div>
+                            {/if}
+                            <div class="thread-options">
+                                <div class="thread-info">
+                                    <button class="reply thread-action pale-text">
+                                        <MessageCircle size={20} />
+                                        <span>{thread.replyCount}</span>
+                                    </button>
+                                    <button class="repost thread-action pale-text">
+                                        <Repeat2 size={20} />
+                                        <span>{thread.repostCount}</span>
+                                    </button>
+                                    <button class="like thread-action pale-text">
+                                        <Heart size={20} />
+                                        <span>{thread.likeCount}</span>
+                                    </button>
+                                </div>
+                                <div>
+                                    <button
+                                        class="bookmark thread-action pale-text"
+                                    >
+                                        <Bookmark size={20} />
+                                        <span>{thread.bookmarkCount}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {/if}
+                </div>
+            {/each}
         </div>
     </div>
 </main>
@@ -236,7 +471,6 @@
     }
 
     .post-thread-input-menu {
-        padding-top: 0.5rem;
         width: 90%;
         display: flex;
         flex-direction: column;
@@ -256,6 +490,7 @@
         font-size: 1rem;
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
         padding-right: 0.5rem;
+        padding-top: 0.5rem;
     }
 
     .reply-setting-menu {
@@ -323,6 +558,7 @@
             outline: none;
             border: none;
             background: none;
+            padding: 0.25rem 0.3rem;
         }
 
         .post-thread-options-menu {
@@ -336,5 +572,136 @@
 
     .post-button {
         font-weight: bold;
+    }
+
+    .threads {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+
+        .thread-box {
+            width: 100%;
+            min-height: 6rem;
+            border-bottom: 1px solid rgb(47, 51, 54);
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: start;
+            padding: 0.5rem 0.5rem;
+            gap: 1rem;
+
+            .thread-info {
+                display: flex;
+                flex-direction: row;
+                justify-content: center;
+                align-items: center;
+                gap: 1rem;
+            }
+
+            .thread-content {
+                margin-bottom: 0.5rem;
+            }
+
+            .thread-media-wrapper {
+                width: 98%;
+                border-radius: 1rem;
+                overflow: hidden;
+                background-color: #000; // Enhance rounded frame
+                border: 1px solid rgb(47, 51, 54); // Define the frame
+            }
+
+            .thread-media {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                grid-auto-rows: minmax(
+                    0,
+                    16rem
+                ); // Match the max-height of media items
+                gap: 0.1rem; // Consistent gap for both horizontal and vertical
+                width: 100%;
+                padding: 0; // Remove padding to avoid extra space
+
+                .media-item-container {
+                    width: 100%;
+                    height: 100%; // Ensure container fills the grid cell
+                    overflow: hidden; // Prevent content from overflowing the grid cell
+                }
+
+                .media-item-container.span-full {
+                    grid-column: span 2; // Span both columns for the last item when odd
+                }
+
+                .media-item {
+                    max-width: 100%;
+                    width: 100%; // Ensure full width within container
+                    max-height: 16rem; // Cap the height at 12rem
+                    height: auto; // Allow height to adjust within max-height
+                    object-fit: cover;
+                    display: block; // Ensure proper rendering
+                }
+
+                video.media-item {
+                    background-color: #000; // Better contrast for videos
+                    max-width: 100%;
+                    width: 100%;
+                    max-height: 12rem; // Match the max-height for consistency
+                    height: auto;
+                }
+            }
+
+            .thread-action {
+                display: flex;
+                flex-direction: row;
+                justify-content: center;
+                align-items: center;
+                gap: 0.2rem;
+                font-size: 0.8rem;
+                background: none;
+                outline: none;
+                border: none;
+                cursor: pointer;
+            }
+
+            .thread-options {
+                padding-top: 0.5rem;
+                width: 100%;
+                display: flex;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                padding-right: 1rem;
+            }
+
+            .reply:hover {
+                color: #00a6ff;
+            }
+
+            .repost:hover {
+                color: rgb(135, 208, 26);
+            }
+
+            .like:hover {
+                color: rgb(255, 90, 90);
+            }
+
+            .bookmark:hover {
+                color: #00a6ff;
+            }
+        }
+
+        .thread-owner-info {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: 0.4rem;
+
+            .name {
+                font-weight: bold;
+            }
+        }
     }
 </style>

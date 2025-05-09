@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"net/url"
 	"strconv"
 	"strings"
@@ -32,6 +31,33 @@ type ThreadsService struct {
 }
 
 func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thread, userID int) *proto.Thread {
+	s.logger.Debugf("Mapping thread to proto: %+v", thread)
+
+	// Validate UserID
+	userIDStr := strconv.Itoa(thread.UserID)
+	if thread.UserID == 0 {
+		s.logger.Errorf("Thread %d has invalid UserID: %d", thread.ID, thread.UserID)
+		userIDStr = ""
+	}
+
+	// Validate CreatedAt
+	createdAt := thread.CreatedAt.Format(time.RFC3339)
+	if thread.CreatedAt.IsZero() {
+		s.logger.Errorf("Thread %d has invalid CreatedAt: %v", thread.ID, thread.CreatedAt)
+		createdAt = time.Now().Format(time.RFC3339) // Fallback to current time
+	}
+
+	// Convert nullable fields
+	var communityID string
+	if thread.CommunityID != nil {
+		communityID = strconv.Itoa(*thread.CommunityID)
+	}
+
+	var scheduledAt string
+	if thread.ScheduledAt != nil {
+		scheduledAt = thread.ScheduledAt.Format(time.RFC3339)
+	}
+
 	var replyToThreadID string
 	if thread.ReplyToThreadID != nil {
 		replyToThreadID = strconv.Itoa(*thread.ReplyToThreadID)
@@ -42,9 +68,10 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		repostOfThreadID = strconv.Itoa(*thread.RepostOfThreadID)
 	}
 
+	// Convert poll
 	var poll *proto.Poll
-	if thread.Poll.ID != 0 { // Check if Poll exists
-		var options []string
+	if thread.Poll != nil {
+		options := make([]string, 0, len(thread.Poll.Options))
 		for _, opt := range thread.Poll.Options {
 			options = append(options, opt.OptionText)
 		}
@@ -54,75 +81,75 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		}
 	}
 
-	// Map file URLs directly from Files
-	var fileURLs []string
-	for _, f := range thread.Files {
-		fileURLs = append(fileURLs, f.FileURL)
+	// Convert files
+	fileUrls := make([]string, 0, len(thread.Files))
+	for _, file := range thread.Files {
+		fileUrls = append(fileUrls, file.FileURL)
 	}
 
-	var replyPolicy proto.ReplyPolicy
+	// Convert categories
+	categoryIDs := make([]string, 0, len(thread.Categories))
+	for _, cat := range thread.Categories {
+		categoryIDs = append(categoryIDs, strconv.Itoa(cat.ID))
+	}
+
+	// Map ReplyPolicyEnum to proto.ReplyPolicy
+	var protoReplyPolicy proto.ReplyPolicy
 	switch thread.ReplyPolicy {
 	case model.ReplyPolicyEnumEveryone:
-		replyPolicy = proto.ReplyPolicy_EVERYONE
+		protoReplyPolicy = proto.ReplyPolicy_EVERYONE
 	case model.ReplyPolicyEnumAccountsYouFollow:
-		replyPolicy = proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW
+		protoReplyPolicy = proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW
 	case model.ReplyPolicyEnumVerifiedAccounts:
-		replyPolicy = proto.ReplyPolicy_VERIFIED_ACCOUNTS
+		protoReplyPolicy = proto.ReplyPolicy_VERIFIED_ACCOUNTS
 	case model.ReplyPolicyEnumOnlyMentioned:
-		replyPolicy = proto.ReplyPolicy_ONLY_MENTIONED
+		protoReplyPolicy = proto.ReplyPolicy_ONLY_MENTIONED
+	default:
+		protoReplyPolicy = proto.ReplyPolicy_EVERYONE
 	}
 
 	isLiked := false
 	if userID != 0 {
-		var err error
-		isLiked, err = s.repo.CheckLikeExists(ctx, userID, int(thread.ID))
+		exists, err := s.repo.CheckLikeExists(ctx, userID, int(thread.ID))
 		if err != nil {
-			s.logger.Errorf("Failed to check like existence: %v", err)
-			// Log error but proceed with default value
+			s.logger.Errorf("Failed to check like for thread %d and user %d: %v", thread.ID, userID, err)
+		} else {
+			isLiked = exists
 		}
 	}
 
+	// Check if the user has bookmarked the thread
 	isBookmarked := false
 	if userID != 0 {
-		var err error
-		isBookmarked, err = s.repo.CheckBookmarkExists(ctx, userID, int(thread.ID))
+		exists, err := s.repo.CheckBookmarkExists(ctx, userID, int(thread.ID))
 		if err != nil {
-			s.logger.Errorf("Failed to check bookmark existence: %v", err)
-			// Log error but proceed with default value
+			s.logger.Errorf("Failed to check bookmark for thread %d and user %d: %v", thread.ID, userID, err)
+		} else {
+			isBookmarked = exists
 		}
-	}
-
-	var communityID string
-	if thread.CommunityID != nil {
-		communityID = strconv.Itoa(*thread.CommunityID)
-	}
-
-	// Convert categories to string slice for proto
-	var categoryNames []string
-	for _, cat := range thread.Categories {
-		categoryNames = append(categoryNames, cat.Name)
 	}
 
 	return &proto.Thread{
-		Id:               strconv.Itoa(int(thread.ID)),
-		UserId:           strconv.Itoa(thread.UserID),
+		Id:               strconv.Itoa(int(thread.ID)), // Convert uint to string
+		UserId:           userIDStr,
+		CommunityId:      communityID,
 		Content:          thread.Content,
 		Poll:             poll,
-		FileUrls:         fileURLs,
-		CreatedAt:        thread.CreatedAt.Format(time.RFC3339),
+		FileUrls:         fileUrls,
+		CreatedAt:        createdAt,
+		ScheduledAt:      scheduledAt,
 		IsAdvertisement:  thread.IsAdvertisement,
 		ReplyToThreadId:  replyToThreadID,
 		RepostOfThreadId: repostOfThreadID,
 		RepostText:       thread.RepostText,
-		Categories:       categoryNames,
-		ReplyPolicy:      replyPolicy,
+		Categories:       categoryIDs,
+		ReplyPolicy:      protoReplyPolicy,
 		LikeCount:        int32(thread.LikeCount),
 		RepostCount:      int32(thread.RepostCount),
-		BookmarkCount:    int32(thread.BookmarkCount),
+		ReplyCount:       int32(thread.ReplyCount),
 		IsPinned:         thread.IsPinned,
 		IsLiked:          isLiked,
 		IsBookmarked:     isBookmarked,
-		CommunityId:      communityID,
 	}
 }
 
@@ -141,6 +168,9 @@ func NewThreadsService(repo *repository.ThreadRepository, logger *logger.Logger,
 }
 
 func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThreadRequest) (*proto.CreateThreadResponse, error) {
+	s.logger.Debugf("Received CreateThreadRequest: %+v", req)
+	s.logger.Debugf("Raw reply_policy: %v", req.ReplyPolicy)
+
 	userID, err := strconv.Atoi(req.UserId)
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
@@ -148,6 +178,23 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 	if req.Content == "" {
 		return nil, status.Error(codes.InvalidArgument, "Content is required")
 	}
+
+	// Map proto.ReplyPolicy to model.ReplyPolicyEnum
+	var replyPolicy model.ReplyPolicyEnum
+	switch req.ReplyPolicy {
+	case proto.ReplyPolicy_EVERYONE:
+		replyPolicy = model.ReplyPolicyEnumEveryone
+	case proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW:
+		replyPolicy = model.ReplyPolicyEnumAccountsYouFollow
+	case proto.ReplyPolicy_VERIFIED_ACCOUNTS:
+		replyPolicy = model.ReplyPolicyEnumVerifiedAccounts
+	case proto.ReplyPolicy_ONLY_MENTIONED:
+		replyPolicy = model.ReplyPolicyEnumOnlyMentioned
+	default:
+		replyPolicy = model.ReplyPolicyEnumEveryone
+		s.logger.Debugf("Invalid reply_policy, defaulting to: %q", replyPolicy)
+	}
+	s.logger.Debugf("Mapped reply_policy to: %q", replyPolicy)
 
 	var communityID *int
 	if req.CommunityId != "" {
@@ -159,7 +206,7 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 	}
 
 	var scheduledAt *time.Time
-	if req.ScheduledAt != nil { // Check if scheduled_at is provided and non-empty
+	if req.ScheduledAt != nil {
 		t, err := time.Parse(time.RFC3339, *req.ScheduledAt)
 		if err != nil {
 			return nil, status.Error(codes.InvalidArgument, "Invalid scheduled_at format")
@@ -167,7 +214,6 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		scheduledAt = &t
 	}
 
-	// Assign categories if provided
 	var categories []model.Category
 	if len(req.CategoryIds) > 0 {
 		for _, catID := range req.CategoryIds {
@@ -182,7 +228,6 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		}
 	}
 
-	// Validate poll options if present
 	if req.Poll != nil {
 		if req.Poll.Question == "" {
 			return nil, status.Error(codes.InvalidArgument, "Poll question is required")
@@ -190,7 +235,6 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		if len(req.Poll.Options) < 2 {
 			return nil, status.Error(codes.InvalidArgument, "At least 2 poll options are required")
 		}
-		// Remove empty options and trim whitespace
 		var cleanedOptions []string
 		for _, opt := range req.Poll.Options {
 			trimmedOpt := strings.TrimSpace(opt)
@@ -208,17 +252,17 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		UserID:      userID,
 		Content:     req.Content,
 		CommunityID: communityID,
-		ReplyPolicy: model.ReplyPolicyEnum(req.ReplyPolicy),
+		ReplyPolicy: replyPolicy,
 		ScheduledAt: scheduledAt,
 		Categories:  categories,
+		ReplyCount:  0,
 	}
 
 	id, err := s.repo.CreateThread(ctx, thread)
 	if err != nil {
-		return nil, status.Error(codes.Internal, "Failed to create thread")
+		return nil, status.Error(codes.Internal, "Failed to create thread: "+err.Error())
 	}
 
-	// Handle poll if present
 	if req.Poll != nil {
 		poll := &model.Poll{
 			ThreadID: id,
@@ -229,8 +273,8 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		}
 		for _, option := range req.Poll.Options {
 			pollOption := &model.PollOption{
-				PollID:     int(poll.ID), // Cast uint to int
-				OptionText: option,       // Use option directly as it's a string
+				PollID:     int(poll.ID),
+				OptionText: option,
 			}
 			if err := s.repo.CreatePollOption(ctx, pollOption); err != nil {
 				return nil, status.Error(codes.InvalidArgument, "Failed to create poll option")
@@ -238,7 +282,6 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		}
 	}
 
-	// Handle files if present
 	for _, urlStr := range req.FileUrls {
 		file := &model.File{
 			ThreadID: id,
@@ -249,7 +292,7 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		}
 	}
 
-	return &proto.CreateThreadResponse{ThreadId: int32(id)}, nil
+	return &proto.CreateThreadResponse{ThreadId: strconv.Itoa(id)}, nil
 }
 
 func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReplyRequest) (*proto.CreateReplyResponse, error) {
@@ -302,12 +345,20 @@ func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReply
 		ReplyToThreadID: &parentThreadID,
 		ReplyPolicy:     parentThread.ReplyPolicy,
 		CommunityID:     communityID,
+		ReplyCount:      0,
 	}
 
 	replyThreadID, err := s.repo.CreateThread(ctx, replyThread)
 	if err != nil {
 		s.logger.Errorf("Failed to create reply thread: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to create reply thread")
+	}
+
+	// Increment ReplyCount of the parent thread
+	parentThread.ReplyCount++
+	if err := s.repo.UpdateThread(ctx, parentThread); err != nil {
+		s.logger.Errorf("Failed to update parent thread reply count: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to update parent thread reply count")
 	}
 
 	for i, fileURL := range req.FileUrls {
@@ -370,6 +421,7 @@ func (s *ThreadsService) CreateRepost(ctx context.Context, req *proto.CreateRepo
 		ReplyPolicy:      originalThread.ReplyPolicy,
 		CommunityID:      originalThread.CommunityID,
 		Categories:       originalThread.Categories,
+		ReplyCount:       0,
 	}
 
 	repostThreadID, err := s.repo.CreateThread(ctx, repostThread)
@@ -466,6 +518,7 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		return nil, status.Error(codes.Internal, "Failed to fetch threads")
 	}
 
+	// No need for validation here; repository already filters invalid threads
 	protoThreads := make([]*proto.Thread, len(threads))
 	for i, thread := range threads {
 		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
@@ -510,6 +563,7 @@ func (s *ThreadsService) GetReplies(ctx context.Context, req *proto.GetRepliesRe
 		return nil, status.Error(codes.Internal, "Failed to fetch replies")
 	}
 
+	// No need for validation here; repository already filters invalid threads
 	protoReplies := make([]*proto.Thread, len(replies))
 	for i, reply := range replies {
 		protoReplies[i] = s.mapThreadToProto(ctx, &reply, 0)
@@ -713,16 +767,6 @@ func (s *ThreadsService) BookmarkThread(ctx context.Context, req *proto.Bookmark
 		return &proto.BookmarkThreadResponse{Success: false}, nil
 	}
 
-	thread, err := s.repo.GetThreadByID(ctx, threadID)
-	if err != nil {
-		if err == gorm.ErrRecordNotFound {
-			s.logger.Errorf("Thread not found: %d", threadID)
-			return nil, status.Error(codes.NotFound, "Thread not found")
-		}
-		s.logger.Errorf("Failed to fetch thread: %v", err)
-		return nil, status.Error(codes.Internal, "Failed to fetch thread")
-	}
-
 	bookmark := &model.Bookmark{
 		UserID:   userID,
 		ThreadID: threadID,
@@ -730,12 +774,6 @@ func (s *ThreadsService) BookmarkThread(ctx context.Context, req *proto.Bookmark
 	if err := s.repo.CreateBookmark(ctx, bookmark); err != nil {
 		s.logger.Errorf("Failed to create bookmark: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to create bookmark")
-	}
-
-	thread.BookmarkCount++
-	if err := s.repo.UpdateThread(ctx, thread); err != nil {
-		s.logger.Errorf("Failed to update bookmark count: %v", err)
-		return nil, status.Error(codes.Internal, "Failed to update bookmark count")
 	}
 
 	s.logger.Infof("Thread bookmarked successfully: thread_id=%d, user_id=%d", threadID, userID)
@@ -777,24 +815,6 @@ func (s *ThreadsService) UnbookmarkThread(ctx context.Context, req *proto.Unbook
 	if err := s.repo.DeleteBookmark(ctx, userID, threadID); err != nil {
 		s.logger.Errorf("Failed to delete bookmark: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to delete bookmark")
-	}
-
-	thread, err := s.repo.GetThreadByID(ctx, threadID)
-	if err != nil {
-		if err == gorm.ErrRecordNotFound {
-			s.logger.Errorf("Thread not found: %d", threadID)
-			return nil, status.Error(codes.NotFound, "Thread not found")
-		}
-		s.logger.Errorf("Failed to fetch thread: %v", err)
-		return nil, status.Error(codes.Internal, "Failed to fetch thread")
-	}
-
-	if thread.BookmarkCount > 0 {
-		thread.BookmarkCount--
-		if err := s.repo.UpdateThread(ctx, thread); err != nil {
-			s.logger.Errorf("Failed to update bookmark count: %v", err)
-			return nil, status.Error(codes.Internal, "Failed to update bookmark count")
-		}
 	}
 
 	s.logger.Infof("Thread unbookmarked successfully: thread_id=%d, user_id=%d", threadID, userID)
@@ -1024,6 +1044,7 @@ func (s *ThreadsService) GetBookmarkedThreads(ctx context.Context, req *proto.Ge
 		return nil, status.Error(codes.Internal, "Failed to fetch bookmarked threads")
 	}
 
+	// No need for validation here; repository already filters invalid threads
 	protoThreads := make([]*proto.Thread, len(threads))
 	for i, thread := range threads {
 		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
@@ -1036,33 +1057,6 @@ func (s *ThreadsService) GetBookmarkedThreads(ctx context.Context, req *proto.Ge
 	}, nil
 }
 
-// Helper Functions
-
-func joinCategories(categories []model.Category) string {
-	var names []string
-	for _, cat := range categories {
-		names = append(names, cat.Name)
-	}
-	return strings.Join(names, ",")
-}
-
-func joinOptions(options []string) string {
-	data, _ := json.Marshal(options)
-	return string(data)
-}
-
-func joinVotes(votes []int) string {
-	data, _ := json.Marshal(votes)
-	return string(data)
-}
-
-func splitCategories(categories string) []string {
-	if categories == "" {
-		return nil
-	}
-	return strings.Split(categories, ",")
-}
-
 // CreateCategory creates a new category.
 func (s *ThreadsService) CreateCategory(ctx context.Context, req *proto.CreateCategoryRequest) (*proto.CreateCategoryResponse, error) {
 	category := &model.Category{
@@ -1072,7 +1066,7 @@ func (s *ThreadsService) CreateCategory(ctx context.Context, req *proto.CreateCa
 	if err := s.repo.CreateCategory(ctx, category); err != nil {
 		return nil, status.Error(codes.Internal, "Failed to create category")
 	}
-	return &proto.CreateCategoryResponse{Id: int32(category.ID)}, nil
+	return &proto.CreateCategoryResponse{Id: strconv.Itoa(category.ID)}, nil
 }
 
 // GetCategoryByID retrieves a category by its ID.
@@ -1089,7 +1083,7 @@ func (s *ThreadsService) GetCategoryByID(ctx context.Context, req *proto.GetCate
 		return nil, status.Error(codes.Internal, "Failed to fetch category")
 	}
 	return &proto.GetCategoryResponse{
-		Id:          int32(category.ID),
+		Id:          strconv.Itoa(category.ID),
 		Name:        category.Name,
 		Description: category.Description,
 	}, nil
@@ -1137,7 +1131,7 @@ func (s *ThreadsService) GetCategories(ctx context.Context, req *proto.GetCatego
 	var categoryResponses []*proto.Category
 	for _, category := range categories {
 		categoryResponses = append(categoryResponses, &proto.Category{
-			Id:          int32(category.ID),
+			Id:          strconv.Itoa(category.ID),
 			Name:        category.Name,
 			Description: category.Description,
 		})

@@ -10,10 +10,10 @@ import (
 type ReplyPolicyEnum string
 
 const (
-	ReplyPolicyEnumEveryone          ReplyPolicyEnum = "Everyone"
-	ReplyPolicyEnumAccountsYouFollow ReplyPolicyEnum = "AccountsYouFollow"
-	ReplyPolicyEnumVerifiedAccounts  ReplyPolicyEnum = "VerifiedAccounts"
-	ReplyPolicyEnumOnlyMentioned     ReplyPolicyEnum = "OnlyMentioned"
+	ReplyPolicyEnumEveryone          ReplyPolicyEnum = "EVERYONE"
+	ReplyPolicyEnumAccountsYouFollow ReplyPolicyEnum = "ACCOUNTS_YOU_FOLLOW"
+	ReplyPolicyEnumVerifiedAccounts  ReplyPolicyEnum = "VERIFIED_ACCOUNTS"
+	ReplyPolicyEnumOnlyMentioned     ReplyPolicyEnum = "ONLY_MENTIONED"
 )
 
 // FileTypeEnum defines the possible values for the file_type enum.
@@ -42,7 +42,7 @@ type Thread struct {
 	ReplyPolicy      ReplyPolicyEnum
 	LikeCount        int
 	RepostCount      int
-	BookmarkCount    int
+	ReplyCount       int
 	IsPinned         bool
 	PollData         Poll   `gorm:"foreignKey:ThreadID"`
 	FilesData        []File `gorm:"foreignKey:ThreadID"`

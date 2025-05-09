@@ -60,7 +60,7 @@
 
         try {
             const result = await verifyUser(sessionData.userId, code);
-            if (result.success) {
+            if (result && result.success) {
                 success = result.message || "Verification successful!";
                 const sessionData = await getSessionData();
                 console.log("Fetched session data:", sessionData);
@@ -73,8 +73,10 @@
                     );
                 }
             } else {
-                error =
-                    result.message || "Verification failed. Please try again.";
+                if (result)
+                    error =
+                        result.message ||
+                        "Verification failed. Please try again.";
             }
         } catch (err: unknown) {
             error =
@@ -100,12 +102,14 @@
 
         try {
             const result = await resendVerificationCode(sessionData.userId);
-            if (result.success) {
+            if (result && result.success) {
                 success =
                     result.message ||
                     "A new verification code has been sent to your email.";
             } else {
-                error = result.message || "Failed to resend verification code.";
+                if (result)
+                    error =
+                        result.message || "Failed to resend verification code.";
             }
         } catch (err: unknown) {
             error =

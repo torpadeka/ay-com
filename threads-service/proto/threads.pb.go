@@ -187,26 +187,26 @@ func (x *PollOption) GetVoteCount() int32 {
 
 type Thread struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
-	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // Changed to string
 	UserId           string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Content          string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
 	Poll             *Poll                  `protobuf:"bytes,4,opt,name=poll,proto3" json:"poll,omitempty"`
 	FileUrls         []string               `protobuf:"bytes,5,rep,name=file_urls,json=fileUrls,proto3" json:"file_urls,omitempty"`
-	CreatedAt        string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"` // ISO 8601 timestamp
+	CreatedAt        string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	IsAdvertisement  bool                   `protobuf:"varint,8,opt,name=is_advertisement,json=isAdvertisement,proto3" json:"is_advertisement,omitempty"`
-	ReplyToThreadId  string                 `protobuf:"bytes,9,opt,name=reply_to_thread_id,json=replyToThreadId,proto3" json:"reply_to_thread_id,omitempty"`     // Nullable
-	RepostOfThreadId string                 `protobuf:"bytes,10,opt,name=repost_of_thread_id,json=repostOfThreadId,proto3" json:"repost_of_thread_id,omitempty"` // Nullable
-	RepostText       string                 `protobuf:"bytes,11,opt,name=repost_text,json=repostText,proto3" json:"repost_text,omitempty"`                       // Optional
+	ReplyToThreadId  string                 `protobuf:"bytes,9,opt,name=reply_to_thread_id,json=replyToThreadId,proto3" json:"reply_to_thread_id,omitempty"`
+	RepostOfThreadId string                 `protobuf:"bytes,10,opt,name=repost_of_thread_id,json=repostOfThreadId,proto3" json:"repost_of_thread_id,omitempty"`
+	RepostText       string                 `protobuf:"bytes,11,opt,name=repost_text,json=repostText,proto3" json:"repost_text,omitempty"`
 	Categories       []string               `protobuf:"bytes,12,rep,name=categories,proto3" json:"categories,omitempty"`
 	ReplyPolicy      ReplyPolicy            `protobuf:"varint,13,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"`
 	LikeCount        int32                  `protobuf:"varint,14,opt,name=like_count,json=likeCount,proto3" json:"like_count,omitempty"`
 	RepostCount      int32                  `protobuf:"varint,15,opt,name=repost_count,json=repostCount,proto3" json:"repost_count,omitempty"`
-	BookmarkCount    int32                  `protobuf:"varint,16,opt,name=bookmark_count,json=bookmarkCount,proto3" json:"bookmark_count,omitempty"`
+	ReplyCount       int32                  `protobuf:"varint,16,opt,name=reply_count,json=replyCount,proto3" json:"reply_count,omitempty"`
 	IsPinned         bool                   `protobuf:"varint,17,opt,name=is_pinned,json=isPinned,proto3" json:"is_pinned,omitempty"`
-	IsLiked          bool                   `protobuf:"varint,18,opt,name=is_liked,json=isLiked,proto3" json:"is_liked,omitempty"`                // Whether the requesting user has liked
-	IsBookmarked     bool                   `protobuf:"varint,19,opt,name=is_bookmarked,json=isBookmarked,proto3" json:"is_bookmarked,omitempty"` // Whether the requesting user has bookmarked
-	ScheduledAt      string                 `protobuf:"bytes,21,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`     // ISO 8601 timestamp for scheduled posts (optional)
-	CommunityId      string                 `protobuf:"bytes,23,opt,name=community_id,json=communityId,proto3" json:"community_id,omitempty"`     // Optional: Community ID (empty string for non-community threads)
+	IsLiked          bool                   `protobuf:"varint,18,opt,name=is_liked,json=isLiked,proto3" json:"is_liked,omitempty"`
+	IsBookmarked     bool                   `protobuf:"varint,19,opt,name=is_bookmarked,json=isBookmarked,proto3" json:"is_bookmarked,omitempty"`
+	ScheduledAt      string                 `protobuf:"bytes,20,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
+	CommunityId      string                 `protobuf:"bytes,21,opt,name=community_id,json=communityId,proto3" json:"community_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -339,9 +339,9 @@ func (x *Thread) GetRepostCount() int32 {
 	return 0
 }
 
-func (x *Thread) GetBookmarkCount() int32 {
+func (x *Thread) GetReplyCount() int32 {
 	if x != nil {
-		return x.BookmarkCount
+		return x.ReplyCount
 	}
 	return 0
 }
@@ -483,7 +483,7 @@ func (x *CreateThreadRequest) GetPoll() *Poll {
 
 type CreateThreadResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ThreadId      int32                  `protobuf:"varint,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // Changed to string
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -518,11 +518,11 @@ func (*CreateThreadResponse) Descriptor() ([]byte, []int) {
 	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *CreateThreadResponse) GetThreadId() int32 {
+func (x *CreateThreadResponse) GetThreadId() string {
 	if x != nil {
 		return x.ThreadId
 	}
-	return 0
+	return ""
 }
 
 type CreateReplyRequest struct {
@@ -2223,7 +2223,7 @@ func (x *GetPollVotesResponse) GetOptions() []*PollOption {
 
 type Category struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // Changed to string
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2260,11 +2260,11 @@ func (*Category) Descriptor() ([]byte, []int) {
 	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{37}
 }
 
-func (x *Category) GetId() int32 {
+func (x *Category) GetId() string {
 	if x != nil {
 		return x.Id
 	}
-	return 0
+	return ""
 }
 
 func (x *Category) GetName() string {
@@ -2335,7 +2335,7 @@ func (x *CreateCategoryRequest) GetDescription() string {
 
 type CreateCategoryResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // Changed to string
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2370,11 +2370,11 @@ func (*CreateCategoryResponse) Descriptor() ([]byte, []int) {
 	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{39}
 }
 
-func (x *CreateCategoryResponse) GetId() int32 {
+func (x *CreateCategoryResponse) GetId() string {
 	if x != nil {
 		return x.Id
 	}
-	return 0
+	return ""
 }
 
 type GetCategoryRequest struct {
@@ -2423,7 +2423,7 @@ func (x *GetCategoryRequest) GetId() string {
 
 type GetCategoryResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // Changed to string
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2460,11 +2460,11 @@ func (*GetCategoryResponse) Descriptor() ([]byte, []int) {
 	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{41}
 }
 
-func (x *GetCategoryResponse) GetId() int32 {
+func (x *GetCategoryResponse) GetId() string {
 	if x != nil {
 		return x.Id
 	}
-	return 0
+	return ""
 }
 
 func (x *GetCategoryResponse) GetName() string {
@@ -2767,7 +2767,7 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\voption_text\x18\x02 \x01(\tR\n" +
 	"optionText\x12\x1d\n" +
 	"\n" +
-	"vote_count\x18\x03 \x01(\x05R\tvoteCount\"\xb7\x05\n" +
+	"vote_count\x18\x03 \x01(\x05R\tvoteCount\"\xb1\x05\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
@@ -2788,13 +2788,14 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\freply_policy\x18\r \x01(\x0e2\x14.threads.ReplyPolicyR\vreplyPolicy\x12\x1d\n" +
 	"\n" +
 	"like_count\x18\x0e \x01(\x05R\tlikeCount\x12!\n" +
-	"\frepost_count\x18\x0f \x01(\x05R\vrepostCount\x12%\n" +
-	"\x0ebookmark_count\x18\x10 \x01(\x05R\rbookmarkCount\x12\x1b\n" +
+	"\frepost_count\x18\x0f \x01(\x05R\vrepostCount\x12\x1f\n" +
+	"\vreply_count\x18\x10 \x01(\x05R\n" +
+	"replyCount\x12\x1b\n" +
 	"\tis_pinned\x18\x11 \x01(\bR\bisPinned\x12\x19\n" +
 	"\bis_liked\x18\x12 \x01(\bR\aisLiked\x12#\n" +
 	"\ris_bookmarked\x18\x13 \x01(\bR\fisBookmarked\x12!\n" +
-	"\fscheduled_at\x18\x15 \x01(\tR\vscheduledAt\x12!\n" +
-	"\fcommunity_id\x18\x17 \x01(\tR\vcommunityId\"\xc0\x02\n" +
+	"\fscheduled_at\x18\x14 \x01(\tR\vscheduledAt\x12!\n" +
+	"\fcommunity_id\x18\x15 \x01(\tR\vcommunityId\"\xc0\x02\n" +
 	"\x13CreateThreadRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12!\n" +
@@ -2806,7 +2807,7 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\x04poll\x18\b \x01(\v2\r.threads.PollR\x04pollB\x0f\n" +
 	"\r_scheduled_at\"3\n" +
 	"\x14CreateThreadResponse\x12\x1b\n" +
-	"\tthread_id\x18\x01 \x01(\x05R\bthreadId\"\xd4\x01\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"\xd4\x01\n" +
 	"\x12CreateReplyRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12(\n" +
 	"\x10parent_thread_id\x18\x02 \x01(\tR\x0eparentThreadId\x12\x18\n" +
@@ -2916,18 +2917,18 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\x14GetPollVotesResponse\x12-\n" +
 	"\aoptions\x18\x01 \x03(\v2\x13.threads.PollOptionR\aoptions\"P\n" +
 	"\bCategory\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\"M\n" +
 	"\x15CreateCategoryRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\"(\n" +
 	"\x16CreateCategoryResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id\"$\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"$\n" +
 	"\x12GetCategoryRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"[\n" +
 	"\x13GetCategoryResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\"]\n" +
 	"\x15UpdateCategoryRequest\x12\x0e\n" +

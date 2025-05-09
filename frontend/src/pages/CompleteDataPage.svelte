@@ -9,7 +9,7 @@
         getSessionData,
         getUserByToken,
     } from "../lib/users";
-    import type { GetUserByTokenResponse } from "../models/models";
+    import type { GetUserByTokenResponse } from "../lib/users";
 
     let formData = $state({
         email: "",

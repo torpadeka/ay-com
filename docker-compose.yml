@@ -94,7 +94,7 @@ services:
             retries: 30
             start_period: 60s
         volumes:
-            - users-data:/var/lib/postgresql/data
+            - aycom-data:/var/lib/postgresql/data
             - ./init-db/init-aycom-db.sql:/docker-entrypoint-initdb.d/init-aycom-db.sql
         networks:
             - app-network
@@ -151,7 +151,7 @@ services:
             - app-network
 
 volumes:
-    users-data:
+    aycom-data:
     rabbitmq-lib:
         driver: local
     rabbitmq-log:

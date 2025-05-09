@@ -1,8 +1,6 @@
-import { AxiosError } from "axios";
+import { AxiosError, type AxiosResponse } from "axios";
 import api, { makeAuthenticatedRequest } from "./api";
-import type { GetUserByTokenResponse } from "src/models/models";
 import { session } from "./stores";
-import { navigate } from "svelte5-router";
 
 export interface SessionData {
     accessToken: string;
@@ -15,6 +13,36 @@ export interface SessionData {
 export interface RegistrationAvailability {
     emailAvailable: boolean;
     usernameAvailable: boolean;
+}
+
+export interface GetUserByTokenResponse {
+    userId: number;
+    name: string;
+    username: string;
+    email: string;
+    profilePictureUrl: string;
+    bannerUrl: string;
+    bio: string;
+    isBanned: boolean;
+    isPremium: boolean;
+    isPrivate: boolean;
+    isVerified: boolean;
+    registrationVerified: boolean;
+}
+
+export interface GetUserByIdResponse {
+    userId: number;
+    name: string;
+    username: string;
+    email: string;
+    profilePictureUrl: string;
+    bannerUrl: string;
+    bio: string;
+    isBanned: boolean;
+    isPremium: boolean;
+    isPrivate: boolean;
+    isVerified: boolean;
+    registrationVerified: boolean;
 }
 
 export async function getSessionData(): Promise<SessionData | null> {
@@ -40,14 +68,9 @@ export async function getSessionData(): Promise<SessionData | null> {
             };
         }
         return null;
-    } catch (error) {
-        if (error instanceof AxiosError) {
-            console.error(
-                "Failed to fetch session - Error:",
-                error.response?.data || error.message
-            );
-        }
-        return null;
+    } catch (error: unknown) {
+        if (error instanceof AxiosError) return null;
+        else return null;
     }
 }
 
@@ -59,13 +82,9 @@ export async function startSessionRefresh() {
         // Check if the app has a valid session with a refresh token
         const currentSession = await getSessionData();
         if (!currentSession || !currentSession.refreshToken) {
-            console.log(
-                "No valid session or refresh token found, skipping refresh."
-            );
             return;
         }
 
-        console.log("Attempting to refresh token...");
         try {
             const response = await api.post(
                 "/refresh-token",
@@ -73,7 +92,6 @@ export async function startSessionRefresh() {
                 { withCredentials: true }
             );
             if (response.status === 200) {
-                console.log("Token refreshed successfully:", response.data);
                 const sessionData = await getSessionData();
 
                 session.set(sessionData);
@@ -82,12 +100,8 @@ export async function startSessionRefresh() {
                     `Refresh failed with status ${response.status}`
                 );
             }
-        } catch (error: any) {
-            console.error("Refresh token error:", error);
-            if (error.response?.status === 401) {
-                console.log(
-                    "Unauthorized - stopping refresh and clearing session."
-                );
+        } catch (error: unknown) {
+            if (error instanceof AxiosError && error.response?.status === 401) {
                 if (intervalId) {
                     clearInterval(intervalId);
                 }
@@ -115,8 +129,11 @@ export async function checkRegistrationAvailability(
         } else {
             return null;
         }
-    } catch (error) {
-        console.error("Failed to check username/email availability:", error);
+    } catch (error: unknown) {
+        if (error instanceof AxiosError)
+            throw new Error(
+                `Error checkking credentials availability: ${error.response?.data.error}`
+            );
         return null;
     }
 }
@@ -125,17 +142,10 @@ export async function refreshSession(): Promise<SessionData | null> {
     // Check if the app has a valid session with a refresh token
     const currentSession = await getSessionData();
     if (!currentSession || !currentSession.refreshToken) {
-        console.log(
-            "No valid session or refresh token found, skipping refresh."
-        );
         return null;
     }
 
     try {
-        console.log(
-            "Attempting to refresh session with access token:",
-            currentSession.accessToken
-        );
         const response = await api.post(
             "/refresh-token",
             {},
@@ -147,16 +157,14 @@ export async function refreshSession(): Promise<SessionData | null> {
             if (!session) {
                 throw new Error("Failed to fetch session data after refresh");
             }
-            console.log("Session refreshed successfully:", session);
             return session;
         }
-        console.warn(
-            "Refresh token request succeeded but returned unexpected status:",
-            response.status
-        );
         return null;
-    } catch (error) {
-        console.error("Failed to refresh session:", error);
+    } catch (error: unknown) {
+        if (error instanceof AxiosError)
+            throw new Error(
+                `Failed to fetch session data: ${error.response?.data.error}`
+            );
         return null;
     }
 }
@@ -181,8 +189,11 @@ export async function registerUser(formData: FormData): Promise<void> {
         if (response.status !== 200) {
             throw new Error("Registration failed");
         }
-    } catch (error: any) {
-        throw new Error(error.response?.data?.error || "Registration failed");
+    } catch (error: unknown) {
+        if (error instanceof AxiosError)
+            throw new Error(
+                error.response?.data?.error || "Registration failed"
+            );
     }
 }
 
@@ -201,15 +212,16 @@ export async function loginUser(
         if (response.status !== 200) {
             throw new Error("Login failed");
         }
-    } catch (error: any) {
-        throw new Error(error.response?.data?.error || "Login failed");
+    } catch (error: unknown) {
+        if (error instanceof AxiosError)
+            throw new Error(error.response?.data?.error || "Login failed");
     }
 }
 
 export async function verifyUser(
     userId: string,
     verificationCode: string
-): Promise<{ success: boolean; message?: string }> {
+): Promise<{ success: boolean; message?: string } | null> {
     try {
         const response = await api.post(
             "/verify",
@@ -219,7 +231,6 @@ export async function verifyUser(
             },
             { withCredentials: true }
         );
-        console.log("Verification response:", response); // Debug log
 
         if (response.status === 200) {
             const data = response.data;
@@ -234,21 +245,19 @@ export async function verifyUser(
         } else {
             throw new Error("Verification failed");
         }
-    } catch (error: any) {
-        console.error(
-            "Verification error:",
-            error.response?.data || error.message
-        ); // Debug log
-        throw new Error(
-            error.response?.data?.error ||
-                "An error occurred during verification"
-        );
+    } catch (error: unknown) {
+        if (error instanceof AxiosError)
+            throw new Error(
+                error.response?.data?.error ||
+                    "An error occurred during verification"
+            );
+        return null;
     }
 }
 
 export async function resendVerificationCode(
     userId: string
-): Promise<{ success: boolean; message?: string }> {
+): Promise<{ success: boolean; message?: string } | null> {
     try {
         const response = await api.post("/resend", { user_id: userId });
 
@@ -260,17 +269,18 @@ export async function resendVerificationCode(
         } else {
             throw new Error("Failed to resend verification code");
         }
-    } catch (error: any) {
-        throw new Error(
-            error.response?.data?.error ||
-                "An error occurred while resending the code"
-        );
+    } catch (error: unknown) {
+        if (error instanceof AxiosError)
+            throw new Error(
+                error.response?.data?.error ||
+                    "An error occurred while resending the code"
+            );
+        return null;
     }
 }
 
 export async function getUserByToken(): Promise<GetUserByTokenResponse> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
-        console.log("Getting user by token, access token:", accessToken);
         const response = await api.get("/user/token", {
             headers: {
                 Authorization: `Bearer ${accessToken}`,
@@ -315,7 +325,7 @@ export async function completeGoogleUserData(
     formData: FormData
 ): Promise<void> {
     try {
-        const result = await makeAuthenticatedRequest(async (accessToken) => {
+        await makeAuthenticatedRequest(async (accessToken) => {
             const response = await api.post(
                 "/complete-google-user-data",
                 formData,
@@ -332,9 +342,70 @@ export async function completeGoogleUserData(
                 throw new Error("Data completion failed");
             }
         });
-    } catch (error: any) {
-        throw new Error(
-            error.response?.data?.error || "Data completion failed"
-        );
+    } catch (error: unknown) {
+        if (error instanceof AxiosError)
+            throw new Error(
+                error.response?.data?.error || "Data completion failed"
+            );
     }
+}
+
+export async function getUserById(
+    userId: string
+): Promise<GetUserByIdResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse<GetUserByIdResponse> = await api.get(
+                `/user/${userId}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch user data");
+            }
+
+            const {
+                userId: userIdFromResponse, // Rename to avoid shadowing
+                name,
+                username,
+                email,
+                profilePictureUrl,
+                bannerUrl,
+                bio,
+                isBanned,
+                isPremium,
+                isPrivate,
+                isVerified,
+                registrationVerified,
+            } = response.data;
+
+            return {
+                userId: userIdFromResponse,
+                name,
+                username,
+                email,
+                profilePictureUrl,
+                bannerUrl,
+                bio: bio || "",
+                isBanned,
+                isPremium,
+                isPrivate,
+                isVerified,
+                registrationVerified,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to fetch user data"
+                );
+            }
+            throw new Error("Failed to fetch user data");
+        }
+    });
+
+    return result;
 }

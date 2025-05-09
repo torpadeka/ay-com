@@ -9,6 +9,207 @@
     "host": "localhost:8080",
     "basePath": "/",
     "paths": {
+        "/api/categories": {
+            "get": {
+                "description": "Retrieves all non-deleted categories (admin only)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Categories"
+                ],
+                "summary": "Get all categories",
+                "responses": {
+                    "200": {
+                        "description": "Categories retrieved successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.GetCategoriesResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Creates a new category (admin only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Categories"
+                ],
+                "summary": "Create a new category",
+                "parameters": [
+                    {
+                        "description": "Category details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.CreateCategoryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Category created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.CreateCategoryResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/categories/{id}": {
+            "get": {
+                "description": "Retrieves a category by its ID (admin only)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Categories"
+                ],
+                "summary": "Get a category by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Category ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Category retrieved successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.GetCategoryResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - invalid ID",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Updates an existing category (admin only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Categories"
+                ],
+                "summary": "Update a category",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Category ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated category details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.UpdateCategoryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Category updated successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.UpdateCategoryResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - invalid input",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Soft-deletes a category by its ID (admin only)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Categories"
+                ],
+                "summary": "Delete a category",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Category ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Category deleted successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.DeleteCategoryResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - invalid ID",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/check-availability": {
             "post": {
                 "description": "Checks if the provided email and/or username are available for registration.",
@@ -636,6 +837,873 @@
                 }
             }
         },
+        "/api/threads": {
+            "get": {
+                "description": "Retrieves a paginated list of threads for a user with optional community_id and user_ids filters.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Get threads for a user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "user_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of threads per page",
+                        "name": "page_size",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Token for the next page",
+                        "name": "next_page_token",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Community ID to filter threads",
+                        "name": "community_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Comma-separated list of user IDs to filter threads",
+                        "name": "user_ids",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort by field (e.g., 'created_at')",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort order (e.g., 'asc', 'desc')",
+                        "name": "sort_order",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Threads retrieved successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.GetThreadsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or invalid page_size",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Creates a new thread with optional media attachments, categories, poll, and scheduling.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Create a new thread",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "user_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Thread content",
+                        "name": "content",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Media files (jpg, png, jpeg, mp4, etc., max 10MB each)",
+                        "name": "media",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Community ID (optional)",
+                        "name": "community_id",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reply policy (e.g., EVERYONE, ACCOUNTS_YOU_FOLLOW, VERIFIED_ACCOUNTS)",
+                        "name": "reply_policy",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Scheduled time (RFC3339 format, e.g., 2025-05-08T10:00:00Z)",
+                        "name": "scheduled_at",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Comma-separated category IDs",
+                        "name": "category_ids",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Poll question",
+                        "name": "poll_question",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Comma-separated poll options (at least 2 options required if poll_question is provided)",
+                        "name": "poll_options",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.CreateThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or content",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/bookmark": {
+            "post": {
+                "description": "Bookmarks a thread for a user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Bookmark a thread",
+                "parameters": [
+                    {
+                        "description": "Bookmark details (user_id, thread_id)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.BookmarkThreadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread bookmarked successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.BookmarkThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/bookmarks": {
+            "get": {
+                "description": "Retrieves a paginated list of threads bookmarked by a user.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Get bookmarked threads for a user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "user_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of threads per page",
+                        "name": "page_size",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Token for the next page",
+                        "name": "next_page_token",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort by field (e.g., 'created_at')",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort order (e.g., 'asc', 'desc')",
+                        "name": "sort_order",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Bookmarked threads retrieved successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.GetBookmarkedThreadsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or invalid page_size",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/delete": {
+            "delete": {
+                "description": "Deletes a thread (soft delete) for a user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Delete a thread",
+                "parameters": [
+                    {
+                        "description": "Delete details (user_id, thread_id)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.DeleteThreadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread deleted successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.DeleteThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/like": {
+            "post": {
+                "description": "Likes a thread for a user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Like a thread",
+                "parameters": [
+                    {
+                        "description": "Like details (user_id, thread_id)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.LikeThreadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread liked successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.LikeThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/pin": {
+            "post": {
+                "description": "Pins a thread for a user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Pin a thread",
+                "parameters": [
+                    {
+                        "description": "Pin details (user_id, thread_id)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.PinThreadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread pinned successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.PinThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/poll/vote": {
+            "post": {
+                "description": "Casts a vote on a specific poll option for a user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Cast a vote on a poll",
+                "parameters": [
+                    {
+                        "description": "Vote details (user_id, poll_id, poll_option_id)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.CastPollVoteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Vote cast successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.CastPollVoteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id, poll_id, or poll_option_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/repost": {
+            "post": {
+                "description": "Creates a repost of an existing thread with optional repost text.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Create a repost of a thread",
+                "parameters": [
+                    {
+                        "description": "Repost details (user_id, original_thread_id, repost_text)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.CreateRepostRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Repost created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.CreateRepostResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or original_thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/unbookmark": {
+            "post": {
+                "description": "Removes a bookmark from a thread for a user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Unbookmark a thread",
+                "parameters": [
+                    {
+                        "description": "Unbookmark details (user_id, thread_id)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.UnbookmarkThreadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread unbookmarked successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.UnbookmarkThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/unlike": {
+            "post": {
+                "description": "Removes a like from a thread for a user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Unlike a thread",
+                "parameters": [
+                    {
+                        "description": "Unlike details (user_id, thread_id)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.UnlikeThreadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread unliked successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.UnlikeThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/unpin": {
+            "post": {
+                "description": "Unpins a thread for a user.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Unpin a thread",
+                "parameters": [
+                    {
+                        "description": "Unpin details (user_id, thread_id)",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/proto.UnpinThreadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread unpinned successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.UnpinThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id or thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/{parent_thread_id}/replies": {
+            "post": {
+                "description": "Creates a reply to a thread with optional media attachments.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Create a reply to a thread",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "user_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Parent thread ID",
+                        "name": "parent_thread_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reply content",
+                        "name": "content",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Media files (jpg, png, jpeg, mp4, etc., max 10MB each)",
+                        "name": "media",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Community ID (optional, inherited from parent if not specified)",
+                        "name": "community_id",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reply created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.CreateReplyResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing user_id, parent_thread_id, or content",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/{thread_id}": {
+            "get": {
+                "description": "Retrieves details of a specific thread by thread_id.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Get a specific thread",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Thread ID",
+                        "name": "thread_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Thread retrieved successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.GetThreadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/{thread_id}/media": {
+            "get": {
+                "description": "Retrieves media URLs associated with a thread.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Get media for a thread",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Thread ID",
+                        "name": "thread_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Media retrieved successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.GetThreadMediaResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing thread_id",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/threads/{thread_id}/replies": {
+            "get": {
+                "description": "Retrieves a paginated list of replies for a thread with sorting options.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Threads"
+                ],
+                "summary": "Get replies for a thread",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Thread ID",
+                        "name": "thread_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of replies per page",
+                        "name": "page_size",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort by field (e.g., 'created_at')",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sort order (e.g., 'asc', 'desc')",
+                        "name": "sort_order",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Replies retrieved successfully",
+                        "schema": {
+                            "$ref": "#/definitions/proto.GetRepliesResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request - missing thread_id or invalid page_size",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/user/token": {
             "get": {
                 "security": [
@@ -855,6 +1923,61 @@
                 }
             }
         },
+        "proto.BookmarkThreadRequest": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.BookmarkThreadResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "proto.CastPollVoteRequest": {
+            "type": "object",
+            "properties": {
+                "poll_id": {
+                    "type": "string"
+                },
+                "poll_option_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.CastPollVoteResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "proto.Category": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "proto.CheckAvailabilityRequest": {
             "type": "object",
             "properties": {
@@ -866,11 +1989,203 @@
                 }
             }
         },
+        "proto.CreateCategoryRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.CreateCategoryResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "proto.CreateReplyResponse": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.CreateRepostRequest": {
+            "type": "object",
+            "properties": {
+                "original_thread_id": {
+                    "type": "string"
+                },
+                "repost_text": {
+                    "description": "Optional",
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.CreateRepostResponse": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.CreateThreadResponse": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "proto.DeleteCategoryResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "proto.DeleteThreadRequest": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.DeleteThreadResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "proto.GetBookmarkedThreadsResponse": {
+            "type": "object",
+            "properties": {
+                "next_page_token": {
+                    "description": "Token for the next page (empty if no more threads)",
+                    "type": "string"
+                },
+                "threads": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/proto.Thread"
+                    }
+                }
+            }
+        },
+        "proto.GetCategoriesResponse": {
+            "type": "object",
+            "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/proto.Category"
+                    }
+                }
+            }
+        },
+        "proto.GetCategoryResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.GetRepliesResponse": {
+            "type": "object",
+            "properties": {
+                "replies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/proto.Thread"
+                    }
+                },
+                "total_count": {
+                    "type": "integer"
+                }
+            }
+        },
         "proto.GetSecurityQuestionRequest": {
             "type": "object",
             "properties": {
                 "email": {
                     "type": "string"
+                }
+            }
+        },
+        "proto.GetThreadMediaResponse": {
+            "type": "object",
+            "properties": {
+                "file_urls": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "proto.GetThreadResponse": {
+            "type": "object",
+            "properties": {
+                "thread": {
+                    "$ref": "#/definitions/proto.Thread"
+                }
+            }
+        },
+        "proto.GetThreadsResponse": {
+            "type": "object",
+            "properties": {
+                "next_page_token": {
+                    "description": "Token for the next page (empty if no more threads)",
+                    "type": "string"
+                },
+                "threads": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/proto.Thread"
+                    }
+                }
+            }
+        },
+        "proto.LikeThreadRequest": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.LikeThreadResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
                 }
             }
         },
@@ -888,6 +2203,55 @@
                 }
             }
         },
+        "proto.PinThreadRequest": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.PinThreadResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "proto.Poll": {
+            "type": "object",
+            "properties": {
+                "options": {
+                    "description": "List of poll options",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "question": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.ReplyPolicy": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                3
+            ],
+            "x-enum-varnames": [
+                "ReplyPolicy_EVERYONE",
+                "ReplyPolicy_ACCOUNTS_YOU_FOLLOW",
+                "ReplyPolicy_VERIFIED_ACCOUNTS",
+                "ReplyPolicy_ONLY_MENTIONED"
+            ]
+        },
         "proto.ResendRequest": {
             "type": "object",
             "properties": {
@@ -904,6 +2268,164 @@
                 },
                 "new_password": {
                     "type": "string"
+                }
+            }
+        },
+        "proto.Thread": {
+            "type": "object",
+            "properties": {
+                "bookmark_count": {
+                    "type": "integer"
+                },
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "community_id": {
+                    "description": "Optional: Community ID (empty string for non-community threads)",
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "description": "ISO 8601 timestamp",
+                    "type": "string"
+                },
+                "file_urls": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_advertisement": {
+                    "type": "boolean"
+                },
+                "is_bookmarked": {
+                    "description": "Whether the requesting user has bookmarked",
+                    "type": "boolean"
+                },
+                "is_liked": {
+                    "description": "Whether the requesting user has liked",
+                    "type": "boolean"
+                },
+                "is_pinned": {
+                    "type": "boolean"
+                },
+                "like_count": {
+                    "type": "integer"
+                },
+                "poll": {
+                    "$ref": "#/definitions/proto.Poll"
+                },
+                "reply_policy": {
+                    "$ref": "#/definitions/proto.ReplyPolicy"
+                },
+                "reply_to_thread_id": {
+                    "description": "Nullable",
+                    "type": "string"
+                },
+                "repost_count": {
+                    "type": "integer"
+                },
+                "repost_of_thread_id": {
+                    "description": "Nullable",
+                    "type": "string"
+                },
+                "repost_text": {
+                    "description": "Optional",
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "description": "ISO 8601 timestamp for scheduled posts (optional)",
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.UnbookmarkThreadRequest": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.UnbookmarkThreadResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "proto.UnlikeThreadRequest": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.UnlikeThreadResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "proto.UnpinThreadRequest": {
+            "type": "object",
+            "properties": {
+                "thread_id": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.UnpinThreadResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "proto.UpdateCategoryRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "proto.UpdateCategoryResponse": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
                 }
             }
         },

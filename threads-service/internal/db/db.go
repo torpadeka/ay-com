@@ -33,7 +33,7 @@ func ConnectDB(dsn string, logger *logger.Logger) (*gorm.DB, error) {
 	}
 
 	// Run migrations
-	err = db.AutoMigrate(&model.Thread{}, &model.Poll{}, &model.File{}, &model.Like{}, &model.Bookmark{})
+	err = db.AutoMigrate(&model.Thread{}, &model.Category{}, &model.Poll{}, &model.PollOption{}, &model.PollVote{}, &model.File{}, &model.Like{}, &model.Bookmark{})
 	if err != nil {
 		logger.Error("Failed to run migrations: " + err.Error())
 		return nil, err

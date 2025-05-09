@@ -320,15 +320,6 @@ func (tc *ThreadsClient) CreateRepostHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary      Get a specific thread
-// @Description  Retrieves details of a specific thread by thread_id.
-// @Tags         Threads
-// @Produce      json
-// @Param        thread_id  path  string  true  "Thread ID"
-// @Success      200  {object}  proto.GetThreadResponse  "Thread retrieved successfully"
-// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing thread_id"
-// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
-// @Router       /api/threads/{thread_id} [get]
 func (tc *ThreadsClient) GetThreadHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		threadID := c.Param("thread_id")
@@ -348,25 +339,13 @@ func (tc *ThreadsClient) GetThreadHandler() gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, resp)
+		// Map the response including reply_count
+		c.JSON(http.StatusOK, gin.H{
+			"thread": mapThreadResponse(resp.Thread),
+		})
 	}
 }
 
-// @Summary      Get threads for a user
-// @Description  Retrieves a paginated list of threads for a user with optional community_id and user_ids filters.
-// @Tags         Threads
-// @Produce      json
-// @Param        user_id         query  string  true   "User ID"
-// @Param        page_size       query  int32   true   "Number of threads per page"
-// @Param        next_page_token query  string  false  "Token for the next page"
-// @Param        community_id    query  string  false  "Community ID to filter threads"
-// @Param        user_ids        query  string  false  "Comma-separated list of user IDs to filter threads"
-// @Param        sort_by         query  string  false  "Sort by field (e.g., 'created_at')"
-// @Param        sort_order      query  string  false  "Sort order (e.g., 'asc', 'desc')"
-// @Success      200  {object}  proto.GetThreadsResponse  "Threads retrieved successfully"
-// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid page_size"
-// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
-// @Router       /api/threads [get]
 func (tc *ThreadsClient) GetThreadsHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userID := c.Query("user_id")
@@ -388,7 +367,6 @@ func (tc *ThreadsClient) GetThreadsHandler() gin.HandlerFunc {
 			return
 		}
 
-		// Parse user_ids if provided
 		var userIDs []string
 		if userIDsStr != "" {
 			userIDs = splitCommaSeparated(userIDsStr)
@@ -414,77 +392,14 @@ func (tc *ThreadsClient) GetThreadsHandler() gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, resp)
+		// Map the response including reply_count
+		c.JSON(http.StatusOK, gin.H{
+			"threads":       mapThreadsResponse(resp.Threads),
+			"nextPageToken": resp.NextPageToken,
+		})
 	}
 }
 
-// @Summary      Get bookmarked threads for a user
-// @Description  Retrieves a paginated list of threads bookmarked by a user.
-// @Tags         Threads
-// @Produce      json
-// @Param        user_id         query  string  true   "User ID"
-// @Param        page_size       query  int32   true   "Number of threads per page"
-// @Param        next_page_token query  string  false  "Token for the next page"
-// @Param        sort_by         query  string  false  "Sort by field (e.g., 'created_at')"
-// @Param        sort_order      query  string  false  "Sort order (e.g., 'asc', 'desc')"
-// @Success      200  {object}  proto.GetBookmarkedThreadsResponse  "Bookmarked threads retrieved successfully"
-// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid page_size"
-// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
-// @Router       /api/threads/bookmarks [get]
-func (tc *ThreadsClient) GetBookmarkedThreadsHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		userID := c.Query("user_id")
-		pageSizeStr := c.Query("page_size")
-		nextPageToken := c.Query("next_page_token")
-		sortBy := c.Query("sort_by")
-		sortOrder := c.Query("sort_order")
-
-		if userID == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
-			return
-		}
-
-		pageSize := parseInt32(pageSizeStr)
-		if pageSize <= 0 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "page_size must be greater than 0"})
-			return
-		}
-
-		req := &proto.GetBookmarkedThreadsRequest{
-			UserId:        userID,
-			PageSize:      pageSize,
-			NextPageToken: nextPageToken,
-			SortBy:        sortBy,
-			SortOrder:     sortOrder,
-		}
-
-		resp, err := tc.client.GetBookmarkedThreads(c.Request.Context(), req)
-		if err != nil {
-			if st, ok := status.FromError(err); ok {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
-			} else {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			}
-			return
-		}
-
-		c.JSON(http.StatusOK, resp)
-	}
-}
-
-// @Summary      Get replies for a thread
-// @Description  Retrieves a paginated list of replies for a thread with sorting options.
-// @Tags         Threads
-// @Produce      json
-// @Param        thread_id  path  string  true  "Thread ID"
-// @Param        page_size  query  int32   true  "Number of replies per page"
-// @Param        page       query  int32   false  "Page number"
-// @Param        sort_by    query  string  false  "Sort by field (e.g., 'created_at')"
-// @Param        sort_order query  string  false  "Sort order (e.g., 'asc', 'desc')"
-// @Success      200  {object}  proto.GetRepliesResponse  "Replies retrieved successfully"
-// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing thread_id or invalid page_size"
-// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
-// @Router       /api/threads/{thread_id}/replies [get]
 func (tc *ThreadsClient) GetRepliesHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		threadID := c.Param("thread_id")
@@ -522,8 +437,91 @@ func (tc *ThreadsClient) GetRepliesHandler() gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, resp)
+		// Map the response including reply_count
+		c.JSON(http.StatusOK, gin.H{
+			"replies":    mapThreadsResponse(resp.Replies),
+			"totalCount": resp.TotalCount,
+		})
 	}
+}
+
+func (tc *ThreadsClient) GetBookmarkedThreadsHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userID := c.Query("user_id")
+		pageSizeStr := c.Query("page_size")
+		nextPageToken := c.Query("next_page_token")
+		sortBy := c.Query("sort_by")
+		sortOrder := c.Query("sort_order")
+
+		if userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
+			return
+		}
+
+		pageSize := parseInt32(pageSizeStr)
+		if pageSize <= 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "page_size must be greater than 0"})
+			return
+		}
+
+		req := &proto.GetBookmarkedThreadsRequest{
+			UserId:        userID,
+			PageSize:      pageSize,
+			NextPageToken: nextPageToken,
+			SortBy:        sortBy,
+			SortOrder:     sortOrder,
+		}
+
+		resp, err := tc.client.GetBookmarkedThreads(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		// Map the response including reply_count
+		c.JSON(http.StatusOK, gin.H{
+			"threads":       mapThreadsResponse(resp.Threads),
+			"nextPageToken": resp.NextPageToken,
+		})
+	}
+}
+
+// Helper function to map proto.Thread to a consistent response format
+func mapThreadResponse(thread *proto.Thread) gin.H {
+	return gin.H{
+		"id":                  thread.Id,
+		"user_id":             thread.UserId, // Match RawThreadResponse
+		"content":             thread.Content,
+		"poll":                thread.Poll,
+		"file_urls":           thread.FileUrls,         // Match RawThreadResponse
+		"created_at":          thread.CreatedAt,        // Match RawThreadResponse
+		"is_advertisement":    thread.IsAdvertisement,  // Match RawThreadResponse
+		"reply_to_thread_id":  thread.ReplyToThreadId,  // Match RawThreadResponse
+		"repost_of_thread_id": thread.RepostOfThreadId, // Match RawThreadResponse
+		"repost_text":         thread.RepostText,       // Match RawThreadResponse
+		"categories":          thread.Categories,
+		"reply_policy":        thread.ReplyPolicy.String(),
+		"like_count":          thread.LikeCount,    // Match RawThreadResponse
+		"repost_count":        thread.RepostCount,  // Match RawThreadResponse
+		"reply_count":         thread.ReplyCount,   // Match RawThreadResponse
+		"is_pinned":           thread.IsPinned,     // Match RawThreadResponse
+		"is_liked":            thread.IsLiked,      // Match RawThreadResponse
+		"is_bookmarked":       thread.IsBookmarked, // Match RawThreadResponse
+		"community_id":        thread.CommunityId,  // Match RawThreadResponse
+	}
+}
+
+// Helper function to map multiple proto.Threads
+func mapThreadsResponse(threads []*proto.Thread) []gin.H {
+	var mappedThreads []gin.H
+	for _, thread := range threads {
+		mappedThreads = append(mappedThreads, mapThreadResponse(thread))
+	}
+	return mappedThreads
 }
 
 // @Summary      Get media for a thread
