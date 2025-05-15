@@ -9,6 +9,8 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+
+	"github.com/google/uuid"
 )
 
 type SupabaseStorage struct {
@@ -25,7 +27,7 @@ func NewSupabaseStorage(url, key, bucket string) (*SupabaseStorage, error) {
 	}, nil
 }
 
-// UploadFile uploads a file to Supabase Storage and returns the public URL
+// UploadUserFile uploads a file to Supabase Storage and returns the public URL
 func (s *SupabaseStorage) UploadUserFile(ctx context.Context, file io.Reader, fileName string, userID string) (string, error) {
 	path := fmt.Sprintf("users/%s/%s", userID, fileName)
 
@@ -69,7 +71,7 @@ func (s *SupabaseStorage) UploadUserFile(ctx context.Context, file io.Reader, fi
 	return publicURL, nil
 }
 
-func (s *SupabaseStorage) UploadThreadFile(ctx context.Context, fileHeader *multipart.FileHeader, pathPrefix string) (string, error) {
+func (s *SupabaseStorage) UploadThreadFile(ctx context.Context, fileHeader *multipart.FileHeader) (string, error) {
 	// Open the file from the multipart.FileHeader
 	file, err := fileHeader.Open()
 	if err != nil {
@@ -93,9 +95,10 @@ func (s *SupabaseStorage) UploadThreadFile(ctx context.Context, fileHeader *mult
 		contentType = "application/octet-stream"
 	}
 
-	// Construct the full path for the file in Supabase
-	// Use the pathPrefix (e.g., "threads/{threadId}") and append the file name
-	path := fmt.Sprintf("%s/%s", pathPrefix, fileName)
+	// Generate a unique folder name using UUID
+	uniqueFolder := uuid.New().String()
+	folderPath := fmt.Sprintf("threads/%s", uniqueFolder)
+	path := fmt.Sprintf("%s/%s", folderPath, fileName)
 
 	// Construct the upload URL for Supabase Storage API
 	uploadURL := fmt.Sprintf("%s/object/%s/%s", s.url, s.bucket, path)

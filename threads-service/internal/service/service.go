@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -28,6 +29,29 @@ type ThreadsService struct {
 	repo     *repository.ThreadRepository
 	logger   *logger.Logger
 	rabbitMQ *rabbitmq.RabbitMQClient
+}
+
+func (s *ThreadsService) GetFileTypeFromURL(fileURL string) (model.FileTypeEnum, error) {
+	// Extract the file extension from the URL
+	ext := strings.ToLower(filepath.Ext(fileURL))
+	if ext == "" {
+		return "", status.Error(codes.InvalidArgument, "File URL has no extension")
+	}
+
+	// Remove the leading dot from the extension (e.g., ".png" -> "png")
+	ext = strings.TrimPrefix(ext, ".")
+
+	// Map extensions to FileTypeEnum
+	switch ext {
+	case "jpg", "jpeg", "png":
+		return model.FileTypeEnumImage, nil
+	case "gif":
+		return model.FileTypeEnumGIF, nil
+	case "mp4", "webm", "ogg":
+		return model.FileTypeEnumVideo, nil
+	default:
+		return "", status.Error(codes.InvalidArgument, "Unsupported file type")
+	}
 }
 
 func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thread, userID int) *proto.Thread {
@@ -175,9 +199,6 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
-	if req.Content == "" {
-		return nil, status.Error(codes.InvalidArgument, "Content is required")
-	}
 
 	// Map proto.ReplyPolicy to model.ReplyPolicyEnum
 	var replyPolicy model.ReplyPolicyEnum
@@ -282,13 +303,27 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		}
 	}
 
-	for _, urlStr := range req.FileUrls {
-		file := &model.File{
-			ThreadID: id,
-			FileURL:  urlStr,
+	for i, fileURL := range req.FileUrls {
+		if _, err := url.ParseRequestURI(fileURL); err != nil {
+			s.logger.Errorf("Invalid file URL: %s", fileURL)
+			return nil, status.Error(codes.InvalidArgument, "Invalid file URL")
 		}
-		if err := s.repo.CreateFile(ctx, file); err != nil {
-			return nil, status.Error(codes.InvalidArgument, "Failed to create file")
+
+		fileType, err := s.GetFileTypeFromURL(fileURL)
+		if err != nil {
+			s.logger.Errorf("Failed to determine file type for URL %s: %v", fileURL, err)
+			return nil, err
+		}
+
+		fileModel := &model.File{
+			ThreadID:   id,
+			FileURL:    fileURL,
+			FileType:   fileType,
+			OrderIndex: i,
+		}
+		if err := s.repo.CreateFile(ctx, fileModel); err != nil {
+			s.logger.Errorf("Failed to create file for thread: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to create file for thread")
 		}
 	}
 
@@ -366,14 +401,22 @@ func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReply
 			s.logger.Errorf("Invalid file URL: %s", fileURL)
 			return nil, status.Error(codes.InvalidArgument, "Invalid file URL")
 		}
+
+		fileType, err := s.GetFileTypeFromURL(fileURL)
+		if err != nil {
+			s.logger.Errorf("Failed to determine file type for URL %s: %v", fileURL, err)
+			return nil, err
+		}
+
 		fileModel := &model.File{
 			ThreadID:   replyThreadID,
 			FileURL:    fileURL,
+			FileType:   fileType,
 			OrderIndex: i,
 		}
 		if err := s.repo.CreateFile(ctx, fileModel); err != nil {
-			s.logger.Errorf("Failed to create file for reply: %v", err)
-			return nil, status.Error(codes.Internal, "Failed to create file for reply")
+			s.logger.Errorf("Failed to create file for thread: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to create file for thread")
 		}
 	}
 

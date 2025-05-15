@@ -142,6 +142,19 @@ func (uc *UsersClient) GoogleCallbackHandler(config model.Config) gin.HandlerFun
 		}
 		googleID := strings.TrimPrefix(person.ResourceName, "people/")
 
+		// Warm up google's servers so the profile picture doesn't just give up loading
+		if profilePicture != "" {
+			go func(url string) {
+				resp, err := http.Get(url)
+				if err != nil {
+					uc.logger.Errorf("Failed to pre-warm profile picture: %v", err)
+					return
+				}
+				defer resp.Body.Close()
+				uc.logger.Infof("Pre-warmed profile picture: %s", url)
+			}(profilePicture)
+		}
+
 		req := &proto.GoogleLoginRequest{
 			GoogleId:          googleID,
 			Email:             email,

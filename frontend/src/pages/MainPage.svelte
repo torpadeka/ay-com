@@ -297,6 +297,7 @@
     }
 
     .left-bottom-bar {
+        width: 100%;
         display: flex;
         flex-direction: column;
         justify-content: start;
@@ -375,7 +376,7 @@
         width: 95%;
         display: flex;
         flex-direction: row;
-        justify-content: center;
+        justify-content: space-between;
         align-items: center;
         border-radius: 1rem;
         padding-left: 0.7rem;

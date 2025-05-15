@@ -8,6 +8,7 @@
         MapPin,
         MessageCircle,
         Repeat2,
+        X,
     } from "lucide-svelte";
     import {
         getUserByToken,
@@ -37,10 +38,12 @@
 
     let postInputValue = $state("");
     let textareaElement = $state<HTMLTextAreaElement | null>(null);
+    let fileInput = $state<HTMLInputElement | null>(null);
+    let selectedFiles = $state<File[]>([]);
 
     function adjustTextareaHeight() {
         if (textareaElement) {
-            textareaElement.style.height = "auto";
+            textareaElement.style.height = "1rem";
             const maxHeight = 800;
             const newHeight = Math.min(textareaElement.scrollHeight, maxHeight);
             textareaElement.style.height = `${newHeight}px`;
@@ -69,12 +72,6 @@
         replySetting = value;
     }
 
-    function closeReplySetting(event: MouseEvent) {
-        if (!(event.target as HTMLElement).closest(".reply-setting-popup")) {
-            showReplySetting = false;
-        }
-    }
-
     // Map replySetting to the API's expected replyPolicy values
     function mapReplySettingToPolicy(setting: string): string {
         switch (setting) {
@@ -90,17 +87,54 @@
         }
     }
 
+    function handleFileSelect(event: Event) {
+        const input = event.target as HTMLInputElement;
+        if (input.files) {
+            const files = Array.from(input.files);
+            // Validate files (e.g., type, size, count)
+            const validFiles = files.filter((file) => {
+                const isValidType = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/gif",
+                    "video/mp4",
+                    "video/webm",
+                ].includes(file.type);
+                const isValidSize = file.size <= 50 * 1024 * 1024; // 50 MB limit
+                return isValidType && isValidSize;
+            });
+            // Limit to 4 files (like X)
+            selectedFiles = validFiles.slice(0, 4);
+            // Reset input to allow re-selecting the same file
+            input.value = "";
+        }
+    }
+
+    // Trigger file input click
+    function openFilePicker() {
+        if (fileInput) {
+            fileInput.click();
+        }
+    }
+
+    // Remove a selected file
+    function removeFile(index: number) {
+        selectedFiles = selectedFiles.filter((_, i) => i !== index);
+    }
+
     // Create a new thread
     async function handleCreateThread() {
-        if (!userData?.userId || !postInputValue.trim()) return;
+        if (!userData?.userId) return;
 
         try {
             await createThread({
                 userId: userData.userId.toString(),
                 content: postInputValue,
                 replyPolicy: mapReplySettingToPolicy(replySetting),
+                media: selectedFiles,
             });
-            postInputValue = ""; // Clear input
+            postInputValue = "";
+            selectedFiles = [];
             adjustTextareaHeight();
             await fetchThreads(); // Refresh threads after posting
             await fetchUserDataForThreads(); // Refresh user data
@@ -130,7 +164,9 @@
     async function fetchUserDataForThreads() {
         if (!threads.length) return;
 
-        const userIds = [...new Set(threads.map((thread) => thread.userId.toString()))]; // Ensure userId is a string
+        const userIds = [
+            ...new Set(threads.map((thread) => thread.userId.toString())),
+        ]; // Ensure userId is a string
         const newMap = new Map(userMap); // Clone the current map
         for (const userId of userIds) {
             if (!newMap.get(userId)) {
@@ -189,6 +225,8 @@
         if (videoExtensions.includes(extension)) return "video";
         return "unknown";
     }
+
+    function openThreadReply(threadId: string) {}
 </script>
 
 <main>
@@ -231,6 +269,45 @@
                     placeholder="What's happening?"
                 >
                 </textarea>
+                {#if selectedFiles && selectedFiles.length > 0}
+                    <div class="thread-media-wrapper">
+                        <div class="thread-media">
+                            {#each selectedFiles as file, index}
+                                <div
+                                    class="media-item-container"
+                                    class:span-full={selectedFiles.length %
+                                        2 !==
+                                        0 && index === selectedFiles.length - 1}
+                                >
+                                    <button
+                                        class="remove-post-file-button"
+                                        aria-label="Remove File"
+                                        onclick={() => removeFile(index)}
+                                    >
+                                        <X size={15}></X>
+                                    </button>
+                                    {#if file.type.startsWith("image/")}
+                                        <img
+                                            src={URL.createObjectURL(file)}
+                                            alt="Media"
+                                            class="media-item"
+                                        />
+                                    {:else if file.type.startsWith("video/")}
+                                        <video controls class="media-item">
+                                            <track kind="captions" />
+                                            <source
+                                                src={URL.createObjectURL(file)}
+                                                type="video/mp4"
+                                            />
+                                            Your browser does not support the video
+                                            tag.
+                                        </video>
+                                    {/if}
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+                {/if}
                 <div class="reply-setting-menu">
                     <button
                         class="reply-setting blue-text"
@@ -296,8 +373,17 @@
                     <div class="post-thread-options-menu">
                         <button
                             class="post-thread-options-button transparent-button"
+                            onclick={openFilePicker}
                         >
                             <Image size={18} />
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/gif,video/mp4,video/webm"
+                                multiple
+                                bind:this={fileInput}
+                                onchange={handleFileSelect}
+                                class="hidden"
+                            />
                         </button>
                         <button
                             class="post-thread-options-button transparent-button"
@@ -325,19 +411,41 @@
         <!-- Public rendered threads -->
         <div class="threads">
             {#each threads as thread}
-                <div class="thread-box">
+                <div
+                    class="thread-box"
+                    role="button"
+                    tabindex="0"
+                    onkeydown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            openThreadReply(thread.id);
+                        }
+                    }}
+                    onclick={() => openThreadReply(thread.id)}
+                >
                     {#if userMap.get(thread.userId.toString())}
                         <img
-                            src={userMap.get(thread.userId.toString())?.profilePictureUrl || "#"}
-                            alt="Profile"
+                            src={userMap.get(thread.userId.toString())
+                                ?.profilePictureUrl || "#"}
+                            alt="#"
                             class="profile-picture"
                         />
-                        <div class="post-thread-input-menu">
+                        <div class="thread-box-menu">
                             <div class="thread-owner-info themed-text-invert">
-                                <span class="name">{userMap.get(thread.userId.toString())?.name || "Unknown"}</span>
-                                <span class="username pale-text">@{userMap.get(thread.userId.toString())?.username || "unknown"}</span>
+                                <span class="name"
+                                    >{userMap.get(thread.userId.toString())
+                                        ?.name || "Unknown"}</span
+                                >
+                                <span class="username pale-text"
+                                    >@{userMap.get(thread.userId.toString())
+                                        ?.username || "unknown"}</span
+                                >
                                 <span class="pale-text">•</span>
-                                <span class="time pale-text">{formatRelativeTime(thread.createdAt)}</span>
+                                <span class="time pale-text"
+                                    >{formatRelativeTime(
+                                        thread.createdAt
+                                    )}</span
+                                >
                             </div>
                             <div class="thread-content themed-text-invert">
                                 {thread.content}
@@ -353,7 +461,8 @@
                                                     2 !==
                                                     0 &&
                                                     index ===
-                                                        thread.fileUrls.length - 1}
+                                                        thread.fileUrls.length -
+                                                            1}
                                             >
                                                 {#if getMediaType(url) === "image" || getMediaType(url) === "gif"}
                                                     <img
@@ -366,7 +475,9 @@
                                                         controls
                                                         class="media-item"
                                                     >
-                                                        <track kind="captions" />
+                                                        <track
+                                                            kind="captions"
+                                                        />
                                                         <source
                                                             src={url}
                                                             type="video/mp4"
@@ -382,15 +493,21 @@
                             {/if}
                             <div class="thread-options">
                                 <div class="thread-info">
-                                    <button class="reply thread-action pale-text">
+                                    <button
+                                        class="reply thread-action pale-text"
+                                    >
                                         <MessageCircle size={20} />
                                         <span>{thread.replyCount}</span>
                                     </button>
-                                    <button class="repost thread-action pale-text">
+                                    <button
+                                        class="repost thread-action pale-text"
+                                    >
                                         <Repeat2 size={20} />
                                         <span>{thread.repostCount}</span>
                                     </button>
-                                    <button class="like thread-action pale-text">
+                                    <button
+                                        class="like thread-action pale-text"
+                                    >
                                         <Heart size={20} />
                                         <span>{thread.likeCount}</span>
                                     </button>
@@ -457,7 +574,7 @@
         border-bottom: 1px solid rgb(47, 51, 54);
         display: flex;
         flex-direction: row;
-        justify-content: center;
+        justify-content: start;
         align-items: start;
         padding: 0.5rem 0.5rem;
         gap: 1rem;
@@ -471,7 +588,7 @@
     }
 
     .post-thread-input-menu {
-        width: 90%;
+        width: 92%;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -491,6 +608,7 @@
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
         padding-right: 0.5rem;
         padding-top: 0.5rem;
+        margin-bottom: 0.5rem;
     }
 
     .reply-setting-menu {
@@ -583,15 +701,25 @@
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 
         .thread-box {
+            cursor: pointer;
             width: 100%;
             min-height: 6rem;
             border-bottom: 1px solid rgb(47, 51, 54);
             display: flex;
             flex-direction: row;
-            justify-content: center;
+            justify-content: start;
             align-items: start;
             padding: 0.5rem 0.5rem;
             gap: 1rem;
+
+            .thread-box-menu {
+                width: 90%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: start;
+                gap: 0.3rem;
+            }
 
             .thread-info {
                 display: flex;
@@ -602,54 +730,10 @@
             }
 
             .thread-content {
-                margin-bottom: 0.5rem;
-            }
-
-            .thread-media-wrapper {
-                width: 98%;
-                border-radius: 1rem;
-                overflow: hidden;
-                background-color: #000; // Enhance rounded frame
-                border: 1px solid rgb(47, 51, 54); // Define the frame
-            }
-
-            .thread-media {
-                display: grid;
-                grid-template-columns: repeat(2, 1fr);
-                grid-auto-rows: minmax(
-                    0,
-                    16rem
-                ); // Match the max-height of media items
-                gap: 0.1rem; // Consistent gap for both horizontal and vertical
                 width: 100%;
-                padding: 0; // Remove padding to avoid extra space
-
-                .media-item-container {
-                    width: 100%;
-                    height: 100%; // Ensure container fills the grid cell
-                    overflow: hidden; // Prevent content from overflowing the grid cell
-                }
-
-                .media-item-container.span-full {
-                    grid-column: span 2; // Span both columns for the last item when odd
-                }
-
-                .media-item {
-                    max-width: 100%;
-                    width: 100%; // Ensure full width within container
-                    max-height: 16rem; // Cap the height at 12rem
-                    height: auto; // Allow height to adjust within max-height
-                    object-fit: cover;
-                    display: block; // Ensure proper rendering
-                }
-
-                video.media-item {
-                    background-color: #000; // Better contrast for videos
-                    max-width: 100%;
-                    width: 100%;
-                    max-height: 12rem; // Match the max-height for consistency
-                    height: auto;
-                }
+                word-wrap: break-word;
+                margin-bottom: 0.5rem;
+                padding-right: 0.5rem;
             }
 
             .thread-action {
@@ -702,6 +786,70 @@
             .name {
                 font-weight: bold;
             }
+        }
+    }
+
+    .thread-media-wrapper {
+        width: 98%;
+        border-radius: 1rem;
+        overflow: hidden;
+        background-color: #000; // Enhance rounded frame
+        border: 1px solid rgb(47, 51, 54); // Define the frame
+    }
+
+    .thread-media {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-auto-rows: minmax(0, 100%); // Match the max-height of media items
+        gap: 0.1rem; // Consistent gap for both horizontal and vertical
+        width: 100%;
+        padding: 0; // Remove padding to avoid extra space
+
+        .remove-post-file-button {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 1rem;
+            height: 1rem;
+            outline: none;
+            border: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 1rem;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        .media-item-container {
+            width: 100%;
+            height: 100%; // Ensure container fills the grid cell
+            overflow: hidden; // Prevent content from overflowing the grid cell
+            position: relative;
+        }
+
+        .media-item-container.span-full {
+            grid-column: span 2; // Span both columns for the last item when odd
+        }
+
+        .media-item {
+            max-width: 100%;
+            width: 100%; // Ensure full width within container
+            max-height: 16rem; // Cap the height at 12rem
+            height: 100%; // Allow height to adjust within max-height
+            object-fit: cover;
+            display: block; // Ensure proper rendering
+        }
+
+        video.media-item {
+            background-color: #000; // Better contrast for videos
+            max-width: 100%;
+            width: 100%;
+            max-height: 12rem; // Match the max-height for consistency
+            height: auto;
         }
     }
 </style>

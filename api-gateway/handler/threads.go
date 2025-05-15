@@ -78,7 +78,7 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 		pollQuestion := c.Request.FormValue("poll_question")
 		pollOptionsStr := c.Request.FormValue("poll_options")
 
-		if userID == "" || content == "" {
+		if userID == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and content are required"})
 			return
 		}
@@ -87,13 +87,12 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 		fileURLs := make([]string, 0)
 		if files := c.Request.MultipartForm.File["media"]; len(files) > 0 {
 			for _, fileHeader := range files {
-				if fileHeader.Size > 10*1024*1024 {
-					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 10MB"})
+				if fileHeader.Size > 50*1024*1024 { // or 10*1024*1024 for replies
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 50MB"})
 					return
 				}
 
-				pathPrefix := fmt.Sprintf("threads/%s", userID)
-				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader, pathPrefix)
+				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader)
 				if err != nil {
 					tc.logger.Errorf("Failed to upload file to Supabase: %v", err)
 					continue
@@ -239,13 +238,12 @@ func (tc *ThreadsClient) CreateReplyHandler() gin.HandlerFunc {
 		fileURLs := make([]string, 0)
 		if files := c.Request.MultipartForm.File["media"]; len(files) > 0 {
 			for _, fileHeader := range files {
-				if fileHeader.Size > 10*1024*1024 {
-					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 10MB"})
+				if fileHeader.Size > 50*1024*1024 { // or 10*1024*1024 for replies
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 50MB"})
 					return
 				}
 
-				pathPrefix := fmt.Sprintf("threads/%s", parentThreadID)
-				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader, pathPrefix)
+				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader)
 				if err != nil {
 					tc.logger.Errorf("Failed to upload file to Supabase: %v", err)
 					continue
@@ -253,7 +251,6 @@ func (tc *ThreadsClient) CreateReplyHandler() gin.HandlerFunc {
 				fileURLs = append(fileURLs, url)
 			}
 		}
-
 		req := &proto.CreateReplyRequest{
 			UserId:         userID,
 			ParentThreadId: parentThreadID,
