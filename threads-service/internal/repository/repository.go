@@ -169,7 +169,7 @@ func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*mo
 }
 
 // GetThreads retrieves a list of threads with cursor-based pagination, filtering, and sorting.
-func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communityID *int, nextPageToken *string, limit int, sortBy, sortOrder string, userIDs []int) ([]model.Thread, string, error) {
+func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communityID *int, nextPageToken *string, limit int, sortBy, sortOrder string, userIDs []int, searchQuery string, categoryIDs []int) ([]model.Thread, string, error) {
 	r.logger.Debug("Fetching threads...")
 
 	query := r.db.WithContext(ctx).Model(&model.Thread{})
@@ -190,6 +190,20 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 	// Apply userIDs filter if provided (multiple users, e.g., for Following tab)
 	if len(userIDs) > 0 {
 		query = query.Where("user_id IN ?", userIDs)
+	}
+
+	// Apply searchQuery filter if provided (for Explore Page)
+	if searchQuery != "" {
+		// Use ILIKE for case-insensitive search
+		query = query.Where("content ILIKE ?", "%"+searchQuery+"%")
+	}
+
+	// Apply categoryIDs filter if provided (for Explore Page)
+	if len(categoryIDs) > 0 {
+		// Join with the thread_categories table and filter by category IDs
+		query = query.Joins("JOIN thread_categories ON thread_categories.thread_id = threads.id").
+			Where("thread_categories.category_id IN ?", categoryIDs).
+			Group("threads.id") // Ensure distinct threads
 	}
 
 	// Exclude scheduled threads that aren't ready yet

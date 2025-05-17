@@ -26,6 +26,7 @@
     let userData = $state<GetUserByTokenResponse | null>(null);
     let selectedHeaderTab = $state(1);
     let threads = $state<Thread[]>([]); // Store fetched threads
+    let nextPageToken = $state("");
     let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map()); // Map userId to user data
 
     onMount(async () => {
@@ -36,10 +37,17 @@
         }
     });
 
+    interface PollDraft {
+        question: string;
+        options: string[];
+        participantSetting: string; // "Everyone", "Accounts You Follow", or "Verified Accounts"
+    }
+
     let postInputValue = $state("");
     let textareaElement = $state<HTMLTextAreaElement | null>(null);
     let fileInput = $state<HTMLInputElement | null>(null);
     let selectedFiles = $state<File[]>([]);
+    let postPoll = $state<PollDraft | null>(null);
 
     function adjustTextareaHeight() {
         if (textareaElement) {
@@ -84,6 +92,52 @@
             case "Everyone":
             default:
                 return "EVERYONE";
+        }
+    }
+
+    // Toggle poll creation form
+    function togglePollForm() {
+        if (postPoll) {
+            // Reset poll when closing the form
+            postPoll = null;
+        } else {
+            // Initialize a new poll draft
+            postPoll = {
+                question: "",
+                options: ["", ""], // Start with 2 empty options
+                participantSetting: "Everyone",
+            };
+            // Clear media files since they are mutually exclusive
+            selectedFiles = [];
+        }
+    }
+
+    // Update poll question
+    function updatePollQuestion(event: Event) {
+        const input = event.target as HTMLInputElement;
+        if (postPoll) {
+            postPoll.question = input.value;
+        }
+    }
+
+    // Update a poll option
+    function updatePollOption(index: number, value: string) {
+        if (postPoll) {
+            postPoll.options[index] = value;
+        }
+    }
+
+    // Add a new poll option (max 4 options)
+    function addPollOption() {
+        if (postPoll && postPoll.options.length < 4) {
+            postPoll.options = [...postPoll.options, ""];
+        }
+    }
+
+    // Remove a poll option (minimum 2 options)
+    function removePollOption(index: number) {
+        if (postPoll && postPoll.options.length > 2) {
+            postPoll.options = postPoll.options.filter((_, i) => i !== index);
         }
     }
 
@@ -155,6 +209,8 @@
 
             threads = response.threads;
             console.log(threads);
+
+            nextPageToken = response.nextPageToken || "";
         } catch (error) {
             console.error("Failed to fetch threads:", error);
         }
@@ -269,6 +325,62 @@
                     placeholder="What's happening?"
                 >
                 </textarea>
+                {#if postPoll}
+                    <div class="poll-form themed-background themed-text-invert">
+                        <div class="poll-question">
+                            <input
+                                type="text"
+                                placeholder="Ask a question"
+                                value={postPoll.question}
+                                oninput={updatePollQuestion}
+                                class="poll-input themed-background themed-text-invert"
+                            />
+                        </div>
+                        <div class="poll-options">
+                            {#each postPoll.options as option, index}
+                                <div class="poll-option">
+                                    <input
+                                        type="text"
+                                        placeholder={`Option ${index + 1}`}
+                                        value={option}
+                                        oninput={(e) =>
+                                            updatePollOption(
+                                                index,
+                                                (e.target as HTMLInputElement)
+                                                    .value
+                                            )}
+                                        class="poll-input themed-background themed-text-invert"
+                                    />
+                                    {#if postPoll.options.length > 2}
+                                        <button
+                                            class="remove-option-button"
+                                            onclick={() =>
+                                                removePollOption(index)}
+                                        >
+                                            <X size={15} />
+                                        </button>
+                                    {/if}
+                                </div>
+                            {/each}
+                            {#if postPoll.options.length < 4}
+                                <div>
+                                    <button
+                                        class="add-option-button button"
+                                        onclick={addPollOption}
+                                    >
+                                        Add option
+                                    </button>
+                                    <button
+                                        class="remove-poll-button"
+                                        onclick={togglePollForm}
+                                    >
+                                        Remove Poll
+                                    </button>
+                                </div>
+                            {/if}
+                        </div>
+                    </div>
+                {/if}
                 {#if selectedFiles && selectedFiles.length > 0}
                     <div class="thread-media-wrapper">
                         <div class="thread-media">
@@ -374,6 +486,7 @@
                         <button
                             class="post-thread-options-button transparent-button"
                             onclick={openFilePicker}
+                            disabled={postPoll !== null}
                         >
                             <Image size={18} />
                             <input
@@ -387,6 +500,8 @@
                         </button>
                         <button
                             class="post-thread-options-button transparent-button"
+                            disabled={selectedFiles.length !== 0 || postPoll !== null}
+                            onclick={togglePollForm}
                         >
                             <LayoutList size={18} />
                         </button>
@@ -403,7 +518,9 @@
                     </div>
                     <button
                         onclick={handleCreateThread}
-                        class="post-button button">Post</button
+                        class="post-button button"
+                        disabled={postInputValue === "" &&
+                            selectedFiles.length === 0}>Post</button
                     >
                 </div>
             </div>
@@ -611,6 +728,81 @@
         margin-bottom: 0.5rem;
     }
 
+    .poll-form {
+        width: 95%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 1rem;
+        border: 1px solid rgb(47, 51, 54);
+        padding: 0.75rem 0.75rem;
+        border-radius: 1rem;
+    }
+
+    .poll-question {
+        width: 100%;
+    }
+
+    .poll-options {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 0.5rem;
+    }
+
+    .poll-option {
+        width: 100%;
+        position: relative;
+    }
+
+    .remove-option-button {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        z-index: 10;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 1rem;
+        height: 1rem;
+        outline: none;
+        border: none;
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 1rem;
+        background-color: white;
+        cursor: pointer;
+    }
+
+    .poll-input {
+        width: 100%;
+        resize: none;
+        max-height: 30rem;
+        box-sizing: border-box;
+        border: none;
+        outline: none;
+        font-size: 1rem;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        border: 1px solid rgb(47, 51, 54);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.5rem;
+        padding-right: 2rem;
+    }
+
+    .remove-poll-button {
+        background-color: red;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        cursor: pointer;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
     .reply-setting-menu {
         position: relative;
     }
@@ -677,6 +869,15 @@
             border: none;
             background: none;
             padding: 0.25rem 0.3rem;
+        }
+
+        .post-thread-options-button:disabled {
+            color: #00a6ff;
+            outline: none;
+            border: none;
+            background: none;
+            padding: 0.25rem 0.3rem;
+            filter: brightness(60%);
         }
 
         .post-thread-options-menu {

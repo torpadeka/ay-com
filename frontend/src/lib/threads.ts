@@ -45,6 +45,11 @@ export interface Thread {
     communityId?: string;
 }
 
+export interface Poll {
+    question: string;
+    options: string[];
+}
+
 export interface GetThreadsResponse {
     threads: Thread[];
     nextPageToken?: string;

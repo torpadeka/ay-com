@@ -117,14 +117,13 @@ message GetThreadResponse {
 message GetThreadsRequest {
   string user_id = 1;
   string search_query = 2;
-  repeated string filters = 3;
-  repeated string categories = 4;
-  string next_page_token = 5; // Cursor for pagination (replaces page)
-  int32 page_size = 6;
-  string sort_by = 7;
-  string sort_order = 8;
-  string community_id = 9; // Optional: Filter by community ID
-  repeated string user_ids = 10; // Optional: Filter by user IDs (for following tab)
+  repeated string categories = 3;
+  string next_page_token = 4;
+  int32 page_size = 5;     
+  string sort_by = 6;
+  string sort_order = 7;
+  string community_id = 8;
+  repeated string user_ids = 9;
 }
 
 message GetThreadsResponse {

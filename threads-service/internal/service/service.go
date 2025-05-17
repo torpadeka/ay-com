@@ -555,13 +555,28 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		}
 	}
 
-	threads, nextToken, err := s.repo.GetThreads(ctx, &userID, communityID, nextPageToken, limit, req.SortBy, req.SortOrder, userIDs)
+	// Handle categories filter (for Explore Page)
+	var categoryIDs []int
+	if len(req.Categories) > 0 {
+		categoryIDs = make([]int, len(req.Categories))
+		for i, catID := range req.Categories {
+			catIDInt, err := strconv.Atoi(catID)
+			if err != nil {
+				s.logger.Errorf("Invalid category ID: %s", catID)
+				return nil, status.Error(codes.InvalidArgument, "Invalid category ID")
+			}
+			categoryIDs[i] = catIDInt
+		}
+	}
+
+	// Fetch threads with search query and categories
+	threads, nextToken, err := s.repo.GetThreads(ctx, &userID, communityID, nextPageToken, limit, req.SortBy, req.SortOrder, userIDs, req.SearchQuery, categoryIDs)
 	if err != nil {
 		s.logger.Errorf("Failed to fetch threads: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to fetch threads")
 	}
 
-	// No need for validation here; repository already filters invalid threads
+	// Map threads to proto
 	protoThreads := make([]*proto.Thread, len(threads))
 	for i, thread := range threads {
 		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
