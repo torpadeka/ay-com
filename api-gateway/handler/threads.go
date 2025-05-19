@@ -495,28 +495,29 @@ func (tc *ThreadsClient) GetBookmarkedThreadsHandler() gin.HandlerFunc {
 	}
 }
 
-// Helper function to map proto.Thread to a consistent response format
 func mapThreadResponse(thread *proto.Thread) gin.H {
 	return gin.H{
 		"id":                  thread.Id,
-		"user_id":             thread.UserId, // Match RawThreadResponse
+		"user_id":             thread.UserId,
 		"content":             thread.Content,
 		"poll":                thread.Poll,
-		"file_urls":           thread.FileUrls,         // Match RawThreadResponse
-		"created_at":          thread.CreatedAt,        // Match RawThreadResponse
-		"is_advertisement":    thread.IsAdvertisement,  // Match RawThreadResponse
-		"reply_to_thread_id":  thread.ReplyToThreadId,  // Match RawThreadResponse
-		"repost_of_thread_id": thread.RepostOfThreadId, // Match RawThreadResponse
-		"repost_text":         thread.RepostText,       // Match RawThreadResponse
+		"file_urls":           thread.FileUrls,
+		"created_at":          thread.CreatedAt,
+		"is_advertisement":    thread.IsAdvertisement,
+		"reply_to_thread_id":  thread.ReplyToThreadId,
+		"repost_of_thread_id": thread.RepostOfThreadId,
+		"repost_text":         thread.RepostText,
 		"categories":          thread.Categories,
 		"reply_policy":        thread.ReplyPolicy.String(),
-		"like_count":          thread.LikeCount,    // Match RawThreadResponse
-		"repost_count":        thread.RepostCount,  // Match RawThreadResponse
-		"reply_count":         thread.ReplyCount,   // Match RawThreadResponse
-		"is_pinned":           thread.IsPinned,     // Match RawThreadResponse
-		"is_liked":            thread.IsLiked,      // Match RawThreadResponse
-		"is_bookmarked":       thread.IsBookmarked, // Match RawThreadResponse
-		"community_id":        thread.CommunityId,  // Match RawThreadResponse
+		"like_count":          thread.LikeCount,
+		"repost_count":        thread.RepostCount,
+		"reply_count":         thread.ReplyCount,
+		"is_pinned":           thread.IsPinned,
+		"is_liked":            thread.IsLiked,
+		"is_bookmarked":       thread.IsBookmarked,
+		"community_id":        thread.CommunityId,
+		"is_replied":          thread.IsReplied,
+		"is_reposted":         thread.IsReposted,
 	}
 }
 

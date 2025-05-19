@@ -149,6 +149,26 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		}
 	}
 
+	isReplied := false
+	if userID != 0 {
+		exists, err := s.repo.CheckReplyExists(ctx, userID, int(thread.ID))
+		if err != nil {
+			s.logger.Errorf("Failed to check reply for thread %d and user %d: %v", thread.ID, userID, err)
+		} else {
+			isReplied = exists
+		}
+	}
+
+	isReposted := false
+	if userID != 0 {
+		exists, err := s.repo.CheckRepostExists(ctx, userID, int(thread.ID))
+		if err != nil {
+			s.logger.Errorf("Failed to check repost for thread %d and user %d: %v", thread.ID, userID, err)
+		} else {
+			isReposted = exists
+		}
+	}
+
 	return &proto.Thread{
 		Id:               strconv.Itoa(int(thread.ID)),
 		UserId:           userIDStr,
@@ -170,6 +190,8 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		IsPinned:         thread.IsPinned,
 		IsLiked:          isLiked,
 		IsBookmarked:     isBookmarked,
+		IsReplied:        isReplied,
+		IsReposted:       isReposted,
 	}
 }
 

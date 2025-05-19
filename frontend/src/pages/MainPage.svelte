@@ -381,7 +381,7 @@
         border-radius: 1rem;
         padding-left: 0.7rem;
         padding-right: 1rem;
-        gap: 1rem;
+        gap: 0.3rem;
         cursor: pointer;
     }
 
@@ -391,6 +391,13 @@
         justify-content: center;
         align-items: center;
         gap: 0.5rem;
+    }
+
+    .profile-names {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
     }
 
     .username {

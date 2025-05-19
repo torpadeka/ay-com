@@ -223,6 +223,8 @@ type Thread struct {
 	IsBookmarked     bool                   `protobuf:"varint,19,opt,name=is_bookmarked,json=isBookmarked,proto3" json:"is_bookmarked,omitempty"`
 	ScheduledAt      string                 `protobuf:"bytes,20,opt,name=scheduled_at,json=scheduledAt,proto3" json:"scheduled_at,omitempty"`
 	CommunityId      string                 `protobuf:"bytes,21,opt,name=community_id,json=communityId,proto3" json:"community_id,omitempty"`
+	IsReplied        bool                   `protobuf:"varint,22,opt,name=is_replied,json=isReplied,proto3" json:"is_replied,omitempty"`    // True if the user has replied to this thread
+	IsReposted       bool                   `protobuf:"varint,23,opt,name=is_reposted,json=isReposted,proto3" json:"is_reposted,omitempty"` // True if the user has reposted this thread
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -395,6 +397,20 @@ func (x *Thread) GetCommunityId() string {
 		return x.CommunityId
 	}
 	return ""
+}
+
+func (x *Thread) GetIsReplied() bool {
+	if x != nil {
+		return x.IsReplied
+	}
+	return false
+}
+
+func (x *Thread) GetIsReposted() bool {
+	if x != nil {
+		return x.IsReposted
+	}
+	return false
 }
 
 type CreateThreadRequest struct {
@@ -2784,7 +2800,7 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\aoptions\x18\x03 \x03(\v2\x13.threads.PollOptionR\aoptions\x12 \n" +
 	"\vpercentages\x18\x04 \x03(\x02R\vpercentages\x12\x1d\n" +
 	"\n" +
-	"user_votes\x18\x05 \x03(\bR\tuserVotes\"\xb1\x05\n" +
+	"user_votes\x18\x05 \x03(\bR\tuserVotes\"\xf1\x05\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
@@ -2812,7 +2828,11 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\bis_liked\x18\x12 \x01(\bR\aisLiked\x12#\n" +
 	"\ris_bookmarked\x18\x13 \x01(\bR\fisBookmarked\x12!\n" +
 	"\fscheduled_at\x18\x14 \x01(\tR\vscheduledAt\x12!\n" +
-	"\fcommunity_id\x18\x15 \x01(\tR\vcommunityId\"\xc0\x02\n" +
+	"\fcommunity_id\x18\x15 \x01(\tR\vcommunityId\x12\x1d\n" +
+	"\n" +
+	"is_replied\x18\x16 \x01(\bR\tisReplied\x12\x1f\n" +
+	"\vis_reposted\x18\x17 \x01(\bR\n" +
+	"isReposted\"\xc0\x02\n" +
 	"\x13CreateThreadRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12!\n" +

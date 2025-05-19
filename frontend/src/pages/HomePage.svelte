@@ -626,9 +626,14 @@
                                     )}</span
                                 >
                             </div>
+                            <div class="thread-content themed-text-invert">
+                                {thread.content}
+                            </div>
                             {#if thread.poll}
                                 <div class="thread-poll">
-                                    <div class="thread-poll-question">
+                                    <div
+                                        class="thread-poll-question thread-poll-option-item-text"
+                                    >
                                         {thread.poll.question}
                                     </div>
                                     {#each thread.poll.options as option, index}
@@ -644,31 +649,43 @@
                                                     handleVote(thread, index);
                                                 }
                                             }}
-                                            class="thread-poll-option"
                                             onclick={() =>
                                                 handleVote(thread, index)}
+                                            class="thread-poll-option-wrapper"
                                         >
-                                            <span
-                                                >{thread.poll.percentages?.[
-                                                    index
-                                                ] || 0}%</span
-                                            >
-                                            <span>{option.text}</span>
                                             <div
-                                                class={"thread-poll-option-fill " +
-                                                    (thread.poll.userVotes &&
-                                                    thread.poll.userVotes[index]
-                                                        ? "voted"
-                                                        : "")}
-                                                style={`width: ${thread.poll.percentages?.[index] ?? 0}%;`}
-                                            ></div>
+                                                class="thread-poll-option themed-background"
+                                            >
+                                                <div
+                                                    class="thread-poll-option-item"
+                                                >
+                                                    <span
+                                                        class="thread-poll-option-item themed-text"
+                                                        >{option.text}</span
+                                                    >
+                                                    <span class="themed-text"
+                                                        >{thread.poll
+                                                            .percentages?.[
+                                                            index
+                                                        ] || 0}%</span
+                                                    >
+                                                </div>
+                                                <div
+                                                    class={"thread-poll-option-fill " +
+                                                        (thread.poll
+                                                            .userVotes &&
+                                                        thread.poll.userVotes[
+                                                            index
+                                                        ]
+                                                            ? "voted"
+                                                            : "")}
+                                                    style={`width: ${thread.poll.percentages?.[index] ?? 0}%;`}
+                                                ></div>
+                                            </div>
                                         </div>
                                     {/each}
                                 </div>
                             {/if}
-                            <div class="thread-content themed-text-invert">
-                                {thread.content}
-                            </div>
                             {#if thread.fileUrls && thread.fileUrls.length > 0}
                                 <div class="thread-media-wrapper">
                                     <div class="thread-media">
@@ -715,7 +732,7 @@
                                     <button
                                         class="reply thread-action pale-text"
                                     >
-                                        <MessageCircle size={20} />
+                                        <MessageCircle size={17} />
                                         <span>{thread.replyCount}</span>
                                     </button>
                                     <button
@@ -727,7 +744,7 @@
                                     <button
                                         class="like thread-action pale-text"
                                     >
-                                        <Heart size={20} />
+                                        <Heart size={17} />
                                         <span>{thread.likeCount}</span>
                                     </button>
                                 </div>
@@ -1004,9 +1021,6 @@
     }
 
     .skeleton {
-        background-color: rgb(47, 51, 54); /* Base color (light gray) */
-        animation: skeleton-loading 1.5s ease-in-out infinite;
-
         &.profile-picture {
             width: 2rem;
             height: 2rem;
@@ -1030,18 +1044,6 @@
             width: 30rem;
             height: 10rem;
             border-radius: 1rem;
-        }
-    }
-
-    @keyframes skeleton-loading {
-        0% {
-            background-color: rgb(103, 108, 112); /* Light gray */
-        }
-        50% {
-            background-color: rgb(75, 79, 82); /* Slightly darker gray */
-        }
-        100% {
-            background-color: rgb(103, 108, 112); /* Back to light gray */
         }
     }
 
@@ -1090,6 +1092,10 @@
                 padding: 0.5rem 0.5rem;
                 cursor: default;
 
+                .thread-poll-option-wrapper {
+                    cursor: pointer;
+                }
+
                 .thread-poll-option {
                     width: 100%;
                     height: 100%;
@@ -1099,6 +1105,25 @@
                     margin-top: 0.5rem;
                     position: relative;
                     cursor: pointer;
+                    z-index: -2;
+                }
+
+                .thread-poll-option-item-text {
+                    display: flex;
+                    flex-direction: row;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 0 0.5rem;
+                }
+
+                .thread-poll-option-item {
+                    display: flex;
+                    flex-direction: row;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 1rem;
+                    padding: 0 0.25rem;
+                    pointer-events: none;
                 }
 
                 .thread-poll-option-fill {
@@ -1106,9 +1131,10 @@
                     position: absolute;
                     top: 0;
                     left: 0;
-                    background-color: rgb(190, 190, 190);
+                    background-color: rgb(119, 119, 119);
                     z-index: -1;
-                    border-radius: 0.5rem;
+                    pointer-events: none;
+                    border-radius: 0.45rem;
 
                     &.voted {
                         background-color: #00a6ff;

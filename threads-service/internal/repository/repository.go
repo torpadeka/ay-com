@@ -225,11 +225,6 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 
 	query := r.db.WithContext(ctx).Model(&model.Thread{})
 
-	// Apply userID filter if provided (single user)
-	if userID != nil {
-		query = query.Where("user_id = ?", *userID)
-	}
-
 	// Apply communityID filter if provided
 	if communityID != nil {
 		query = query.Where("community_id = ?", *communityID)
@@ -652,4 +647,30 @@ func (r *ThreadRepository) GetPollOptionsByPollID(ctx context.Context, pollID in
 		return nil, err
 	}
 	return pollOptions, nil
+}
+
+// CheckReplyExists checks if a user has replied to a thread.
+func (r *ThreadRepository) CheckReplyExists(ctx context.Context, userID, threadID int) (bool, error) {
+	r.logger.Debugf("Checking if reply exists for user_id=%d, thread_id=%d", userID, threadID)
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&model.Thread{}).
+		Where("user_id = ? AND reply_to_thread_id = ? AND deleted_at IS NULL", userID, threadID).
+		Count(&count).Error; err != nil {
+		r.logger.Errorf("Failed to check reply existence: %v", err)
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// CheckRepostExists checks if a user has reposted a thread.
+func (r *ThreadRepository) CheckRepostExists(ctx context.Context, userID, threadID int) (bool, error) {
+	r.logger.Debugf("Checking if repost exists for user_id=%d, thread_id=%d", userID, threadID)
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&model.Thread{}).
+		Where("user_id = ? AND repost_of_thread_id = ? AND deleted_at IS NULL", userID, threadID).
+		Count(&count).Error; err != nil {
+		r.logger.Errorf("Failed to check repost existence: %v", err)
+		return false, err
+	}
+	return count > 0, nil
 }

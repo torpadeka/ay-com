@@ -46,6 +46,8 @@ export interface Thread {
     isLiked: boolean;
     isBookmarked: boolean;
     communityId?: string;
+    isReplied: boolean;
+    isReposted: boolean;
 }
 
 export interface Poll {
@@ -85,6 +87,8 @@ interface RawThreadResponse {
     is_liked: boolean;
     is_bookmarked: boolean;
     community_id?: string;
+    is_replied: boolean;
+    is_reposted: boolean;
 }
 
 export async function createThread(
@@ -179,8 +183,8 @@ export async function getThreads(params: {
                                       question: thread.poll.question || "",
                                       options:
                                           thread.poll.options.map((opt) => ({
-                                              id: opt.id, // Use the id from the option object
-                                              text: opt.text, // Use option_text from the option object
+                                              id: opt.id,
+                                              text: opt.text,
                                           })) || [],
                                       percentages:
                                           thread.poll.percentages || [],
@@ -189,7 +193,7 @@ export async function getThreads(params: {
                                 : undefined,
                             fileUrls: thread.file_urls || [],
                             createdAt: thread.created_at || "",
-                            isAdvertisement: thread.is_advertisement || false,
+                            isAdvertisement: thread.is_advertisement,
                             replyToThreadId: thread.reply_to_thread_id,
                             repostOfThreadId: thread.repost_of_thread_id,
                             repostText: thread.repost_text,
@@ -199,10 +203,12 @@ export async function getThreads(params: {
                             repostCount: thread.repost_count ?? 0,
                             bookmarkCount: thread.bookmark_count ?? 0,
                             replyCount: thread.reply_count ?? 0,
-                            isPinned: thread.is_pinned || false,
-                            isLiked: thread.is_liked || false,
-                            isBookmarked: thread.is_bookmarked || false,
+                            isPinned: thread.is_pinned,
+                            isLiked: thread.is_liked,
+                            isBookmarked: thread.is_bookmarked,
                             communityId: thread.community_id,
+                            isReplied: thread.is_replied,
+                            isReposted: thread.is_reposted,
                         };
                     }
                 ),
@@ -276,6 +282,8 @@ export async function castPollVote(
                 isLiked: rawThread.is_liked || false,
                 isBookmarked: rawThread.is_bookmarked || false,
                 communityId: rawThread.community_id,
+                isReplied: rawThread.is_replied,
+                isReposted: rawThread.is_reposted,
             };
             return thread;
         } catch (error: unknown) {

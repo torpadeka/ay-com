@@ -61,6 +61,8 @@ message Thread {
   bool is_bookmarked = 19;
   string scheduled_at = 20;
   string community_id = 21;
+  bool is_replied = 22;    // True if the user has replied to this thread
+  bool is_reposted = 23;   // True if the user has reposted this thread
 }
 
 enum ReplyPolicy {
