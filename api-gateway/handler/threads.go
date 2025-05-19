@@ -137,9 +137,17 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 				return
 			}
 
+			pollOptions := []*proto.PollOption{}
+			for _, opt := range strings.Split(pollOptionsStr, ",") {
+				opt = strings.TrimSpace(opt)
+				if opt != "" {
+					pollOptions = append(pollOptions, &proto.PollOption{Text: opt})
+				}
+			}
+
 			poll = &proto.Poll{
 				Question: pollQuestion,
-				Options:  options,
+				Options:  pollOptions,
 			}
 		} else if pollOptionsStr != "" {
 			// If poll_options are provided but poll_question is not, return an error
@@ -830,6 +838,10 @@ func (tc *ThreadsClient) CastPollVoteHandler() gin.HandlerFunc {
 			return
 		}
 
+		tc.logger.Debug(req.PollId)
+		tc.logger.Debug(req.PollOptionId)
+		tc.logger.Debug(req.UserId)
+
 		if req.UserId == "" || req.PollId == "" || req.PollOptionId == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id, poll_id, and poll_option_id are required"})
 			return
@@ -838,10 +850,10 @@ func (tc *ThreadsClient) CastPollVoteHandler() gin.HandlerFunc {
 		resp, err := tc.client.CastPollVote(c.Request.Context(), &req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
-				c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
-				if st.Code() == codes.AlreadyExists || st.Code() == codes.PermissionDenied || st.Code() == codes.NotFound {
+				switch st.Code() {
+				case codes.AlreadyExists, codes.NotFound, codes.InvalidArgument:
 					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
-				} else {
+				default:
 					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
 				}
 			} else {

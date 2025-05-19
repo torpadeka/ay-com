@@ -16,6 +16,7 @@
         type GetUserByTokenResponse,
     } from "../lib/users";
     import {
+        castPollVote,
         createThread,
         getThreads,
         type GetThreadsResponse,
@@ -23,24 +24,26 @@
     } from "../lib/threads";
     import { onMount } from "svelte";
 
+    let loading = $state(true);
+
     let userData = $state<GetUserByTokenResponse | null>(null);
     let selectedHeaderTab = $state(1);
-    let threads = $state<Thread[]>([]); // Store fetched threads
+    let threads = $state<Thread[]>([]);
     let nextPageToken = $state("");
-    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map()); // Map userId to user data
+    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map());
 
     onMount(async () => {
         userData = await getUserByToken();
         if (userData?.userId) {
-            await fetchThreads(); // Fetch threads on mount
-            await fetchUserDataForThreads(); // Fetch user data after threads
+            await fetchThreads();
+            await fetchUserDataForThreads();
+            loading = false;
         }
     });
 
     interface PollDraft {
         question: string;
         options: string[];
-        participantSetting: string; // "Everyone", "Accounts You Follow", or "Verified Accounts"
     }
 
     let postInputValue = $state("");
@@ -105,7 +108,6 @@
             postPoll = {
                 question: "",
                 options: ["", ""], // Start with 2 empty options
-                participantSetting: "Everyone",
             };
             // Clear media files since they are mutually exclusive
             selectedFiles = [];
@@ -186,6 +188,8 @@
                 content: postInputValue,
                 replyPolicy: mapReplySettingToPolicy(replySetting),
                 media: selectedFiles,
+                pollQuestion: postPoll?.question,
+                pollOptions: postPoll?.options.join(","),
             });
             postInputValue = "";
             selectedFiles = [];
@@ -280,6 +284,33 @@
         if (imageExtensions.includes(extension)) return "image";
         if (videoExtensions.includes(extension)) return "video";
         return "unknown";
+    }
+
+    async function handleVote(thread: Thread, optionIndex: number) {
+        if (!userData?.userId || !thread?.poll) return;
+
+        try {
+            const pollId = thread.poll.id;
+            const pollOptionId = thread.poll.options[optionIndex].id; // Access id from the object
+            console.log("Voting with:", {
+                userId: userData.userId,
+                pollId,
+                pollOptionId,
+                optionIndex,
+            });
+            const updatedThread = await castPollVote(
+                userData.userId.toString(),
+                pollId,
+                pollOptionId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to cast vote:", error);
+        }
     }
 
     function openThreadReply(threadId: string) {}
@@ -500,7 +531,8 @@
                         </button>
                         <button
                             class="post-thread-options-button transparent-button"
-                            disabled={selectedFiles.length !== 0 || postPoll !== null}
+                            disabled={selectedFiles.length !== 0 ||
+                                postPoll !== null}
                             onclick={togglePollForm}
                         >
                             <LayoutList size={18} />
@@ -520,13 +552,43 @@
                         onclick={handleCreateThread}
                         class="post-button button"
                         disabled={postInputValue === "" &&
-                            selectedFiles.length === 0}>Post</button
+                            selectedFiles.length === 0 &&
+                            (!postPoll ||
+                                postPoll.question === "" ||
+                                postPoll.options.some((opt) => opt === ""))}
+                        >Post</button
                     >
                 </div>
             </div>
         </div>
         <!-- Public rendered threads -->
         <div class="threads">
+            {#if loading === true}
+                <div class="thread-box">
+                    <div class="skeleton profile-picture"></div>
+                    <div class="thread-skeleton-menu">
+                        <div class="skeleton top"></div>
+                        <div class="skeleton middle"></div>
+                        <div class="skeleton bottom"></div>
+                    </div>
+                </div>
+                <div class="thread-box">
+                    <div class="skeleton profile-picture"></div>
+                    <div class="thread-skeleton-menu">
+                        <div class="skeleton top"></div>
+                        <div class="skeleton middle"></div>
+                        <div class="skeleton bottom"></div>
+                    </div>
+                </div>
+                <div class="thread-box">
+                    <div class="skeleton profile-picture"></div>
+                    <div class="thread-skeleton-menu">
+                        <div class="skeleton top"></div>
+                        <div class="skeleton middle"></div>
+                        <div class="skeleton bottom"></div>
+                    </div>
+                </div>
+            {/if}
             {#each threads as thread}
                 <div
                     class="thread-box"
@@ -564,6 +626,46 @@
                                     )}</span
                                 >
                             </div>
+                            {#if thread.poll}
+                                <div class="thread-poll">
+                                    <div class="thread-poll-question">
+                                        {thread.poll.question}
+                                    </div>
+                                    {#each thread.poll.options as option, index}
+                                        <div
+                                            role="button"
+                                            tabindex="0"
+                                            onkeydown={(event) => {
+                                                if (
+                                                    event.key === "Enter" ||
+                                                    event.key === " "
+                                                ) {
+                                                    event.preventDefault();
+                                                    handleVote(thread, index);
+                                                }
+                                            }}
+                                            class="thread-poll-option"
+                                            onclick={() =>
+                                                handleVote(thread, index)}
+                                        >
+                                            <span
+                                                >{thread.poll.percentages?.[
+                                                    index
+                                                ] || 0}%</span
+                                            >
+                                            <span>{option.text}</span>
+                                            <div
+                                                class={"thread-poll-option-fill " +
+                                                    (thread.poll.userVotes &&
+                                                    thread.poll.userVotes[index]
+                                                        ? "voted"
+                                                        : "")}
+                                                style={`width: ${thread.poll.percentages?.[index] ?? 0}%;`}
+                                            ></div>
+                                        </div>
+                                    {/each}
+                                </div>
+                            {/if}
                             <div class="thread-content themed-text-invert">
                                 {thread.content}
                             </div>
@@ -893,6 +995,56 @@
         font-weight: bold;
     }
 
+    .thread-skeleton-menu {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 1rem;
+    }
+
+    .skeleton {
+        background-color: rgb(47, 51, 54); /* Base color (light gray) */
+        animation: skeleton-loading 1.5s ease-in-out infinite;
+
+        &.profile-picture {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+        }
+
+        &.top {
+            width: 10rem;
+            height: 0.75rem;
+            border-radius: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        &.middle {
+            width: 28rem;
+            height: 0.75rem;
+            border-radius: 1rem;
+        }
+
+        &.bottom {
+            width: 30rem;
+            height: 10rem;
+            border-radius: 1rem;
+        }
+    }
+
+    @keyframes skeleton-loading {
+        0% {
+            background-color: rgb(103, 108, 112); /* Light gray */
+        }
+        50% {
+            background-color: rgb(75, 79, 82); /* Slightly darker gray */
+        }
+        100% {
+            background-color: rgb(103, 108, 112); /* Back to light gray */
+        }
+    }
+
     .threads {
         width: 100%;
         display: flex;
@@ -928,6 +1080,40 @@
                 justify-content: center;
                 align-items: center;
                 gap: 1rem;
+            }
+
+            .thread-poll {
+                width: 98%;
+                height: 100%;
+                border: 1px solid rgb(45, 48, 51);
+                border-radius: 1rem;
+                padding: 0.5rem 0.5rem;
+                cursor: default;
+
+                .thread-poll-option {
+                    width: 100%;
+                    height: 100%;
+                    border: 1px solid rgb(45, 48, 51);
+                    border-radius: 0.5rem;
+                    padding: 0.5rem 0.5rem;
+                    margin-top: 0.5rem;
+                    position: relative;
+                    cursor: pointer;
+                }
+
+                .thread-poll-option-fill {
+                    height: 100%;
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    background-color: rgb(190, 190, 190);
+                    z-index: -1;
+                    border-radius: 0.5rem;
+
+                    &.voted {
+                        background-color: #00a6ff;
+                    }
+                }
             }
 
             .thread-content {

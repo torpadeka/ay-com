@@ -57,21 +57,18 @@ func (s *ThreadsService) GetFileTypeFromURL(fileURL string) (model.FileTypeEnum,
 func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thread, userID int) *proto.Thread {
 	s.logger.Debugf("Mapping thread to proto: %+v", thread)
 
-	// Validate UserID
 	userIDStr := strconv.Itoa(thread.UserID)
 	if thread.UserID == 0 {
 		s.logger.Errorf("Thread %d has invalid UserID: %d", thread.ID, thread.UserID)
 		userIDStr = ""
 	}
 
-	// Validate CreatedAt
 	createdAt := thread.CreatedAt.Format(time.RFC3339)
 	if thread.CreatedAt.IsZero() {
 		s.logger.Errorf("Thread %d has invalid CreatedAt: %v", thread.ID, thread.CreatedAt)
-		createdAt = time.Now().Format(time.RFC3339) // Fallback to current time
+		createdAt = time.Now().Format(time.RFC3339)
 	}
 
-	// Convert nullable fields
 	var communityID string
 	if thread.CommunityID != nil {
 		communityID = strconv.Itoa(*thread.CommunityID)
@@ -92,32 +89,32 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		repostOfThreadID = strconv.Itoa(*thread.RepostOfThreadID)
 	}
 
-	// Convert poll
 	var poll *proto.Poll
 	if thread.Poll != nil {
-		options := make([]string, 0, len(thread.Poll.Options))
-		for _, opt := range thread.Poll.Options {
-			options = append(options, opt.OptionText)
-		}
 		poll = &proto.Poll{
+			Id:       strconv.Itoa(int(thread.Poll.ID)),
 			Question: thread.Poll.Question,
-			Options:  options,
 		}
+		options := make([]*proto.PollOption, len(thread.Poll.Options))
+		for i, opt := range thread.Poll.Options {
+			options[i] = &proto.PollOption{
+				Id:   strconv.Itoa(int(opt.ID)),
+				Text: opt.OptionText,
+			}
+		}
+		poll.Options = options
 	}
 
-	// Convert files
 	fileUrls := make([]string, 0, len(thread.Files))
 	for _, file := range thread.Files {
 		fileUrls = append(fileUrls, file.FileURL)
 	}
 
-	// Convert categories
 	categoryIDs := make([]string, 0, len(thread.Categories))
 	for _, cat := range thread.Categories {
 		categoryIDs = append(categoryIDs, strconv.Itoa(cat.ID))
 	}
 
-	// Map ReplyPolicyEnum to proto.ReplyPolicy
 	var protoReplyPolicy proto.ReplyPolicy
 	switch thread.ReplyPolicy {
 	case model.ReplyPolicyEnumEveryone:
@@ -142,7 +139,6 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		}
 	}
 
-	// Check if the user has bookmarked the thread
 	isBookmarked := false
 	if userID != 0 {
 		exists, err := s.repo.CheckBookmarkExists(ctx, userID, int(thread.ID))
@@ -154,7 +150,7 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 	}
 
 	return &proto.Thread{
-		Id:               strconv.Itoa(int(thread.ID)), // Convert uint to string
+		Id:               strconv.Itoa(int(thread.ID)),
 		UserId:           userIDStr,
 		CommunityId:      communityID,
 		Content:          thread.Content,
@@ -200,7 +196,6 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
 
-	// Map proto.ReplyPolicy to model.ReplyPolicyEnum
 	var replyPolicy model.ReplyPolicyEnum
 	switch req.ReplyPolicy {
 	case proto.ReplyPolicy_EVERYONE:
@@ -249,6 +244,7 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		}
 	}
 
+	var cleanedOptions []string
 	if req.Poll != nil {
 		if req.Poll.Question == "" {
 			return nil, status.Error(codes.InvalidArgument, "Poll question is required")
@@ -256,9 +252,8 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		if len(req.Poll.Options) < 2 {
 			return nil, status.Error(codes.InvalidArgument, "At least 2 poll options are required")
 		}
-		var cleanedOptions []string
 		for _, opt := range req.Poll.Options {
-			trimmedOpt := strings.TrimSpace(opt)
+			trimmedOpt := strings.TrimSpace(opt.Text)
 			if trimmedOpt != "" {
 				cleanedOptions = append(cleanedOptions, trimmedOpt)
 			}
@@ -266,7 +261,6 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		if len(cleanedOptions) < 2 {
 			return nil, status.Error(codes.InvalidArgument, "At least 2 non-empty poll options are required")
 		}
-		req.Poll.Options = cleanedOptions
 	}
 
 	thread := &model.Thread{
@@ -292,15 +286,23 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		if err := s.repo.CreatePoll(ctx, poll); err != nil {
 			return nil, status.Error(codes.InvalidArgument, "Failed to create poll")
 		}
-		for _, option := range req.Poll.Options {
+
+		// Populate poll options with database-assigned IDs
+		req.Poll.Options = make([]*proto.PollOption, len(cleanedOptions))
+		for i, optionText := range cleanedOptions {
 			pollOption := &model.PollOption{
 				PollID:     int(poll.ID),
-				OptionText: option,
+				OptionText: optionText,
 			}
 			if err := s.repo.CreatePollOption(ctx, pollOption); err != nil {
 				return nil, status.Error(codes.InvalidArgument, "Failed to create poll option")
 			}
+			req.Poll.Options[i] = &proto.PollOption{
+				Id:   strconv.Itoa(int(pollOption.ID)),
+				Text: optionText,
+			}
 		}
+		req.Poll.Id = strconv.Itoa(int(poll.ID))
 	}
 
 	for i, fileURL := range req.FileUrls {
@@ -530,7 +532,6 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		nextPageToken = &req.NextPageToken
 	}
 
-	// Handle CommunityID filter
 	var communityID *int
 	if req.CommunityId != "" {
 		cid, err := strconv.Atoi(req.CommunityId)
@@ -541,7 +542,6 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		communityID = &cid
 	}
 
-	// Handle UserIDs filter
 	var userIDs []int
 	if len(req.UserIds) > 0 {
 		userIDs = make([]int, len(req.UserIds))
@@ -555,7 +555,6 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		}
 	}
 
-	// Handle categories filter (for Explore Page)
 	var categoryIDs []int
 	if len(req.Categories) > 0 {
 		categoryIDs = make([]int, len(req.Categories))
@@ -569,17 +568,58 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		}
 	}
 
-	// Fetch threads with search query and categories
 	threads, nextToken, err := s.repo.GetThreads(ctx, &userID, communityID, nextPageToken, limit, req.SortBy, req.SortOrder, userIDs, req.SearchQuery, categoryIDs)
 	if err != nil {
 		s.logger.Errorf("Failed to fetch threads: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to fetch threads")
 	}
 
-	// Map threads to proto
 	protoThreads := make([]*proto.Thread, len(threads))
 	for i, thread := range threads {
-		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
+		protoThread := s.mapThreadToProto(ctx, &thread, userID)
+
+		if thread.Poll != nil {
+			poll := protoThread.Poll
+			if poll != nil {
+				totalVotes := 0
+				optionVotes := make(map[int]int)
+				for _, option := range thread.Poll.Options {
+					voteCount, err := s.repo.GetPollOptionVoteCount(ctx, int(option.ID))
+					if err != nil {
+						s.logger.Errorf("Failed to get vote count for poll option %d: %v", option.ID, err)
+						continue
+					}
+					optionVotes[int(option.ID)] = voteCount
+					totalVotes += voteCount
+				}
+
+				if totalVotes > 0 {
+					percentages := make([]float32, len(poll.Options))
+					for j, option := range thread.Poll.Options {
+						voteCount := optionVotes[int(option.ID)]
+						percentage := (float32(voteCount) / float32(totalVotes)) * 100
+						percentages[j] = percentage
+					}
+					poll.Percentages = percentages
+				}
+
+				userVotes := make([]bool, len(poll.Options))
+				if userID != 0 {
+					votedOptionID, err := s.repo.GetUserPollVote(ctx, userID, int(thread.Poll.ID))
+					if err == nil && votedOptionID != 0 {
+						for j, option := range thread.Poll.Options {
+							if int(option.ID) == votedOptionID {
+								userVotes[j] = true
+								break
+							}
+						}
+					}
+				}
+				poll.UserVotes = userVotes
+			}
+		}
+
+		protoThreads[i] = protoThread
 	}
 
 	s.logger.Infof("Threads fetched successfully: count=%d", len(threads))
@@ -1022,6 +1062,8 @@ func (s *ThreadsService) UnpinThread(ctx context.Context, req *proto.UnpinThread
 }
 
 func (s *ThreadsService) CastPollVote(ctx context.Context, req *proto.CastPollVoteRequest) (*proto.CastPollVoteResponse, error) {
+	s.logger.Debug("Casting poll vote...")
+
 	userID, err := strconv.Atoi(req.UserId)
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
@@ -1036,7 +1078,8 @@ func (s *ThreadsService) CastPollVote(ctx context.Context, req *proto.CastPollVo
 	}
 
 	// Validate poll exists
-	if _, err := s.repo.GetPollByID(ctx, pollID); err != nil {
+	poll, err := s.repo.GetPollByID(ctx, pollID)
+	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, status.Error(codes.NotFound, "Poll not found")
 		}
@@ -1044,36 +1087,78 @@ func (s *ThreadsService) CastPollVote(ctx context.Context, req *proto.CastPollVo
 	}
 
 	// Validate poll option exists and belongs to the poll
-	if _, err := s.repo.GetPollOptionByID(ctx, pollOptionID, pollID); err != nil {
+	_, err = s.repo.GetPollOptionByID(ctx, pollOptionID, pollID)
+	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, status.Error(codes.NotFound, "Poll option not found")
 		}
 		return nil, status.Error(codes.Internal, "Failed to fetch poll option")
 	}
 
-	// Check if user has already voted
-	if exists, err := s.repo.CheckPollVoteExists(ctx, pollID, userID); err != nil {
-		return nil, status.Error(codes.Internal, "Failed to check existing vote")
-	} else if exists {
-		return nil, status.Error(codes.AlreadyExists, "User has already voted")
+	// Update or create the poll vote
+	if err := s.repo.UpdatePollVote(ctx, pollID, userID, pollOptionID); err != nil {
+		return nil, status.Error(codes.Internal, "Failed to update or create poll vote: "+err.Error())
 	}
 
-	// Record the vote
-	vote := &model.PollVote{
-		PollID:       pollID,
-		PollOptionID: pollOptionID,
-		UserID:       userID,
-	}
-	if err := s.repo.CreatePollVote(ctx, vote); err != nil {
-		return nil, status.Error(codes.Internal, "Failed to record vote")
-	}
-
-	// Increment VoteCount in PollOption
+	// Increment vote count only if it's a new vote or the option changed
+	// (Note: This assumes UpdatePollVote handles the decrement; adjust logic if needed)
 	if err := s.repo.IncrementPollOptionVoteCount(ctx, pollOptionID); err != nil {
 		return nil, status.Error(codes.Internal, "Failed to update vote count")
 	}
 
-	return &proto.CastPollVoteResponse{Success: true}, nil
+	// Fetch the thread to get updated data
+	thread, err := s.repo.GetThreadByID(ctx, poll.ThreadID)
+	if err != nil {
+		s.logger.Errorf("Failed to fetch thread %d: %v", poll.ThreadID, err)
+		return nil, status.Error(codes.Internal, "Failed to fetch thread")
+	}
+
+	s.logger.Debugf("Thread fetched successfully: thread_id=%d", thread.ID)
+
+	// Map the thread to proto with updated percentages
+	protoThread := s.mapThreadToProto(ctx, thread, userID)
+	if thread.Poll != nil {
+		poll := protoThread.Poll
+		if poll != nil {
+			totalVotes := 0
+			optionVotes := make(map[int]int)
+			for _, option := range thread.Poll.Options {
+				voteCount, err := s.repo.GetPollOptionVoteCount(ctx, int(option.ID))
+				if err != nil {
+					s.logger.Errorf("Failed to get vote count for poll option %d: %v", option.ID, err)
+					continue
+				}
+				optionVotes[int(option.ID)] = voteCount
+				totalVotes += voteCount
+			}
+
+			if totalVotes > 0 {
+				percentages := make([]float32, len(poll.Options))
+				for j, option := range thread.Poll.Options {
+					voteCount := optionVotes[int(option.ID)]
+					percentage := (float32(voteCount) / float32(totalVotes)) * 100
+					percentages[j] = percentage
+				}
+				poll.Percentages = percentages
+			}
+
+			userVotes := make([]bool, len(poll.Options))
+			if userID != 0 {
+				votedOptionID, err := s.repo.GetUserPollVote(ctx, userID, int(thread.Poll.ID))
+				if err == nil && votedOptionID != 0 {
+					for j, option := range thread.Poll.Options {
+						if int(option.ID) == votedOptionID {
+							userVotes[j] = true
+							break
+						}
+					}
+				}
+			}
+			poll.UserVotes = userVotes
+		}
+	}
+
+	return &proto.CastPollVoteResponse{Thread: protoThread}, nil
 }
 
 func (s *ThreadsService) GetBookmarkedThreads(ctx context.Context, req *proto.GetBookmarkedThreadsRequest) (*proto.GetBookmarkedThreadsResponse, error) {

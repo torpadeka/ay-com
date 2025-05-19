@@ -73,70 +73,17 @@ func (ReplyPolicy) EnumDescriptor() ([]byte, []int) {
 	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{0}
 }
 
-type Poll struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Question      string                 `protobuf:"bytes,1,opt,name=question,proto3" json:"question,omitempty"`
-	Options       []string               `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"` // List of poll options
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Poll) Reset() {
-	*x = Poll{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Poll) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Poll) ProtoMessage() {}
-
-func (x *Poll) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Poll.ProtoReflect.Descriptor instead.
-func (*Poll) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *Poll) GetQuestion() string {
-	if x != nil {
-		return x.Question
-	}
-	return ""
-}
-
-func (x *Poll) GetOptions() []string {
-	if x != nil {
-		return x.Options
-	}
-	return nil
-}
-
 type PollOption struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	OptionText    string                 `protobuf:"bytes,2,opt,name=option_text,json=optionText,proto3" json:"option_text,omitempty"`
-	VoteCount     int32                  `protobuf:"varint,3,opt,name=vote_count,json=voteCount,proto3" json:"vote_count,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PollOption) Reset() {
 	*x = PollOption{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[1]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -148,7 +95,7 @@ func (x *PollOption) String() string {
 func (*PollOption) ProtoMessage() {}
 
 func (x *PollOption) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[1]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -161,7 +108,7 @@ func (x *PollOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PollOption.ProtoReflect.Descriptor instead.
 func (*PollOption) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{1}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *PollOption) GetId() string {
@@ -171,23 +118,92 @@ func (x *PollOption) GetId() string {
 	return ""
 }
 
-func (x *PollOption) GetOptionText() string {
+func (x *PollOption) GetText() string {
 	if x != nil {
-		return x.OptionText
+		return x.Text
 	}
 	return ""
 }
 
-func (x *PollOption) GetVoteCount() int32 {
+type Poll struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Question      string                 `protobuf:"bytes,2,opt,name=question,proto3" json:"question,omitempty"`
+	Options       []*PollOption          `protobuf:"bytes,3,rep,name=options,proto3" json:"options,omitempty"`
+	Percentages   []float32              `protobuf:"fixed32,4,rep,packed,name=percentages,proto3" json:"percentages,omitempty"`
+	UserVotes     []bool                 `protobuf:"varint,5,rep,packed,name=user_votes,json=userVotes,proto3" json:"user_votes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Poll) Reset() {
+	*x = Poll{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Poll) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Poll) ProtoMessage() {}
+
+func (x *Poll) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[1]
 	if x != nil {
-		return x.VoteCount
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
 	}
-	return 0
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Poll.ProtoReflect.Descriptor instead.
+func (*Poll) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Poll) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Poll) GetQuestion() string {
+	if x != nil {
+		return x.Question
+	}
+	return ""
+}
+
+func (x *Poll) GetOptions() []*PollOption {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *Poll) GetPercentages() []float32 {
+	if x != nil {
+		return x.Percentages
+	}
+	return nil
+}
+
+func (x *Poll) GetUserVotes() []bool {
+	if x != nil {
+		return x.UserVotes
+	}
+	return nil
 }
 
 type Thread struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
-	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // Changed to string
+	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	UserId           string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Content          string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
 	Poll             *Poll                  `protobuf:"bytes,4,opt,name=poll,proto3" json:"poll,omitempty"`
@@ -2083,7 +2099,8 @@ func (x *CastPollVoteRequest) GetPollOptionId() string {
 
 type CastPollVoteResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Thread        *Thread                `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`    // Return the updated thread
+	Success       bool                   `protobuf:"varint,2,opt,name=success,proto3" json:"success,omitempty"` // Optional, for confirmation
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2116,6 +2133,13 @@ func (x *CastPollVoteResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use CastPollVoteResponse.ProtoReflect.Descriptor instead.
 func (*CastPollVoteResponse) Descriptor() ([]byte, []int) {
 	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *CastPollVoteResponse) GetThread() *Thread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
 }
 
 func (x *CastPollVoteResponse) GetSuccess() bool {
@@ -2749,17 +2773,18 @@ var File_threads_service_proto_threads_proto protoreflect.FileDescriptor
 
 const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\n" +
-	"#threads-service/proto/threads.proto\x12\athreads\"<\n" +
-	"\x04Poll\x12\x1a\n" +
-	"\bquestion\x18\x01 \x01(\tR\bquestion\x12\x18\n" +
-	"\aoptions\x18\x02 \x03(\tR\aoptions\"\\\n" +
+	"#threads-service/proto/threads.proto\x12\athreads\"0\n" +
 	"\n" +
 	"PollOption\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
-	"\voption_text\x18\x02 \x01(\tR\n" +
-	"optionText\x12\x1d\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\xa2\x01\n" +
+	"\x04Poll\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\bquestion\x18\x02 \x01(\tR\bquestion\x12-\n" +
+	"\aoptions\x18\x03 \x03(\v2\x13.threads.PollOptionR\aoptions\x12 \n" +
+	"\vpercentages\x18\x04 \x03(\x02R\vpercentages\x12\x1d\n" +
 	"\n" +
-	"vote_count\x18\x03 \x01(\x05R\tvoteCount\"\xb1\x05\n" +
+	"user_votes\x18\x05 \x03(\bR\tuserVotes\"\xb1\x05\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
@@ -2899,9 +2924,10 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\x13CastPollVoteRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x17\n" +
 	"\apoll_id\x18\x02 \x01(\tR\x06pollId\x12$\n" +
-	"\x0epoll_option_id\x18\x03 \x01(\tR\fpollOptionId\"0\n" +
-	"\x14CastPollVoteResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess\".\n" +
+	"\x0epoll_option_id\x18\x03 \x01(\tR\fpollOptionId\"Y\n" +
+	"\x14CastPollVoteResponse\x12'\n" +
+	"\x06thread\x18\x01 \x01(\v2\x0f.threads.ThreadR\x06thread\x12\x18\n" +
+	"\asuccess\x18\x02 \x01(\bR\asuccess\".\n" +
 	"\x13GetPollVotesRequest\x12\x17\n" +
 	"\apoll_id\x18\x01 \x01(\tR\x06pollId\"E\n" +
 	"\x14GetPollVotesResponse\x12-\n" +
@@ -2984,8 +3010,8 @@ var file_threads_service_proto_threads_proto_enumTypes = make([]protoimpl.EnumIn
 var file_threads_service_proto_threads_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
 var file_threads_service_proto_threads_proto_goTypes = []any{
 	(ReplyPolicy)(0),                     // 0: threads.ReplyPolicy
-	(*Poll)(nil),                         // 1: threads.Poll
-	(*PollOption)(nil),                   // 2: threads.PollOption
+	(*PollOption)(nil),                   // 1: threads.PollOption
+	(*Poll)(nil),                         // 2: threads.Poll
 	(*Thread)(nil),                       // 3: threads.Thread
 	(*CreateThreadRequest)(nil),          // 4: threads.CreateThreadRequest
 	(*CreateThreadResponse)(nil),         // 5: threads.CreateThreadResponse
@@ -3034,65 +3060,67 @@ var file_threads_service_proto_threads_proto_goTypes = []any{
 	(*GetCategoriesResponse)(nil),        // 48: threads.GetCategoriesResponse
 }
 var file_threads_service_proto_threads_proto_depIdxs = []int32{
-	1,  // 0: threads.Thread.poll:type_name -> threads.Poll
-	0,  // 1: threads.Thread.reply_policy:type_name -> threads.ReplyPolicy
-	0,  // 2: threads.CreateThreadRequest.reply_policy:type_name -> threads.ReplyPolicy
-	1,  // 3: threads.CreateThreadRequest.poll:type_name -> threads.Poll
-	3,  // 4: threads.GetThreadResponse.thread:type_name -> threads.Thread
-	3,  // 5: threads.GetThreadsResponse.threads:type_name -> threads.Thread
-	3,  // 6: threads.GetRepliesResponse.replies:type_name -> threads.Thread
-	3,  // 7: threads.GetBookmarkedThreadsResponse.threads:type_name -> threads.Thread
-	2,  // 8: threads.GetPollVotesResponse.options:type_name -> threads.PollOption
-	38, // 9: threads.GetCategoriesResponse.categories:type_name -> threads.Category
-	4,  // 10: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
-	6,  // 11: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
-	8,  // 12: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
-	10, // 13: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
-	12, // 14: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
-	14, // 15: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
-	16, // 16: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
-	18, // 17: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
-	20, // 18: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
-	22, // 19: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
-	24, // 20: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
-	26, // 21: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
-	28, // 22: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
-	30, // 23: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
-	32, // 24: threads.ThreadService.GetBookmarkedThreads:input_type -> threads.GetBookmarkedThreadsRequest
-	34, // 25: threads.ThreadService.CastPollVote:input_type -> threads.CastPollVoteRequest
-	36, // 26: threads.ThreadService.GetPollVotes:input_type -> threads.GetPollVotesRequest
-	39, // 27: threads.ThreadService.CreateCategory:input_type -> threads.CreateCategoryRequest
-	41, // 28: threads.ThreadService.GetCategory:input_type -> threads.GetCategoryRequest
-	43, // 29: threads.ThreadService.UpdateCategory:input_type -> threads.UpdateCategoryRequest
-	45, // 30: threads.ThreadService.DeleteCategory:input_type -> threads.DeleteCategoryRequest
-	47, // 31: threads.ThreadService.GetCategories:input_type -> threads.GetCategoriesRequest
-	5,  // 32: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
-	7,  // 33: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
-	9,  // 34: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
-	11, // 35: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
-	13, // 36: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
-	15, // 37: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
-	17, // 38: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
-	19, // 39: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
-	21, // 40: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
-	23, // 41: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
-	25, // 42: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
-	27, // 43: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
-	29, // 44: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
-	31, // 45: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
-	33, // 46: threads.ThreadService.GetBookmarkedThreads:output_type -> threads.GetBookmarkedThreadsResponse
-	35, // 47: threads.ThreadService.CastPollVote:output_type -> threads.CastPollVoteResponse
-	37, // 48: threads.ThreadService.GetPollVotes:output_type -> threads.GetPollVotesResponse
-	40, // 49: threads.ThreadService.CreateCategory:output_type -> threads.CreateCategoryResponse
-	42, // 50: threads.ThreadService.GetCategory:output_type -> threads.GetCategoryResponse
-	44, // 51: threads.ThreadService.UpdateCategory:output_type -> threads.UpdateCategoryResponse
-	46, // 52: threads.ThreadService.DeleteCategory:output_type -> threads.DeleteCategoryResponse
-	48, // 53: threads.ThreadService.GetCategories:output_type -> threads.GetCategoriesResponse
-	32, // [32:54] is the sub-list for method output_type
-	10, // [10:32] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	1,  // 0: threads.Poll.options:type_name -> threads.PollOption
+	2,  // 1: threads.Thread.poll:type_name -> threads.Poll
+	0,  // 2: threads.Thread.reply_policy:type_name -> threads.ReplyPolicy
+	0,  // 3: threads.CreateThreadRequest.reply_policy:type_name -> threads.ReplyPolicy
+	2,  // 4: threads.CreateThreadRequest.poll:type_name -> threads.Poll
+	3,  // 5: threads.GetThreadResponse.thread:type_name -> threads.Thread
+	3,  // 6: threads.GetThreadsResponse.threads:type_name -> threads.Thread
+	3,  // 7: threads.GetRepliesResponse.replies:type_name -> threads.Thread
+	3,  // 8: threads.GetBookmarkedThreadsResponse.threads:type_name -> threads.Thread
+	3,  // 9: threads.CastPollVoteResponse.thread:type_name -> threads.Thread
+	1,  // 10: threads.GetPollVotesResponse.options:type_name -> threads.PollOption
+	38, // 11: threads.GetCategoriesResponse.categories:type_name -> threads.Category
+	4,  // 12: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
+	6,  // 13: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
+	8,  // 14: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
+	10, // 15: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
+	12, // 16: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
+	14, // 17: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
+	16, // 18: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
+	18, // 19: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
+	20, // 20: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
+	22, // 21: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
+	24, // 22: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
+	26, // 23: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
+	28, // 24: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
+	30, // 25: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
+	32, // 26: threads.ThreadService.GetBookmarkedThreads:input_type -> threads.GetBookmarkedThreadsRequest
+	34, // 27: threads.ThreadService.CastPollVote:input_type -> threads.CastPollVoteRequest
+	36, // 28: threads.ThreadService.GetPollVotes:input_type -> threads.GetPollVotesRequest
+	39, // 29: threads.ThreadService.CreateCategory:input_type -> threads.CreateCategoryRequest
+	41, // 30: threads.ThreadService.GetCategory:input_type -> threads.GetCategoryRequest
+	43, // 31: threads.ThreadService.UpdateCategory:input_type -> threads.UpdateCategoryRequest
+	45, // 32: threads.ThreadService.DeleteCategory:input_type -> threads.DeleteCategoryRequest
+	47, // 33: threads.ThreadService.GetCategories:input_type -> threads.GetCategoriesRequest
+	5,  // 34: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
+	7,  // 35: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
+	9,  // 36: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
+	11, // 37: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
+	13, // 38: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
+	15, // 39: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
+	17, // 40: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
+	19, // 41: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
+	21, // 42: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
+	23, // 43: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
+	25, // 44: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
+	27, // 45: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
+	29, // 46: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
+	31, // 47: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
+	33, // 48: threads.ThreadService.GetBookmarkedThreads:output_type -> threads.GetBookmarkedThreadsResponse
+	35, // 49: threads.ThreadService.CastPollVote:output_type -> threads.CastPollVoteResponse
+	37, // 50: threads.ThreadService.GetPollVotes:output_type -> threads.GetPollVotesResponse
+	40, // 51: threads.ThreadService.CreateCategory:output_type -> threads.CreateCategoryResponse
+	42, // 52: threads.ThreadService.GetCategory:output_type -> threads.GetCategoryResponse
+	44, // 53: threads.ThreadService.UpdateCategory:output_type -> threads.UpdateCategoryResponse
+	46, // 54: threads.ThreadService.DeleteCategory:output_type -> threads.DeleteCategoryResponse
+	48, // 55: threads.ThreadService.GetCategories:output_type -> threads.GetCategoriesResponse
+	34, // [34:56] is the sub-list for method output_type
+	12, // [12:34] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_threads_service_proto_threads_proto_init() }

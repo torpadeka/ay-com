@@ -24,8 +24,11 @@ export interface Thread {
     userId: string;
     content: string;
     poll?: {
+        id: string; // Add poll ID
         question: string;
-        options: string[];
+        options: { id: string; text: string }[]; // Change to objects with IDs
+        percentages?: number[];
+        userVotes?: boolean[];
     };
     fileUrls: string[];
     createdAt: string;
@@ -56,18 +59,21 @@ export interface GetThreadsResponse {
 }
 
 interface RawThreadResponse {
-    id: string; // Changed to string
+    id: string;
     user_id: string;
     content: string;
     poll?: {
+        id: string;
         question: string;
-        options: string[];
+        options: { id: string; text: string }[];
+        percentages?: number[];
+        user_votes?: boolean[];
     };
     file_urls: string[];
     created_at: string;
     is_advertisement: boolean;
-    reply_to_thread_id?: string; // Changed to string
-    repost_of_thread_id?: string; // Changed to string
+    reply_to_thread_id?: string;
+    repost_of_thread_id?: string;
     repost_text?: string;
     categories: string[];
     reply_policy: string;
@@ -165,16 +171,24 @@ export async function getThreads(params: {
                     (thread: RawThreadResponse) => {
                         return {
                             id: thread.id,
-                            userId: thread.user_id || "", // Defensive fallback
+                            userId: thread.user_id || "",
                             content: thread.content || "",
                             poll: thread.poll
                                 ? {
+                                      id: thread.poll.id || "",
                                       question: thread.poll.question || "",
-                                      options: thread.poll.options || [],
+                                      options:
+                                          thread.poll.options.map((opt) => ({
+                                              id: opt.id, // Use the id from the option object
+                                              text: opt.text, // Use option_text from the option object
+                                          })) || [],
+                                      percentages:
+                                          thread.poll.percentages || [],
+                                      userVotes: thread.poll.user_votes || [],
                                   }
                                 : undefined,
                             fileUrls: thread.file_urls || [],
-                            createdAt: thread.created_at || "", // Defensive fallback
+                            createdAt: thread.created_at || "",
                             isAdvertisement: thread.is_advertisement || false,
                             replyToThreadId: thread.reply_to_thread_id,
                             repostOfThreadId: thread.repost_of_thread_id,
@@ -201,6 +215,76 @@ export async function getThreads(params: {
                 );
             }
             throw new Error("Failed to fetch threads");
+        }
+    });
+}
+
+export async function castPollVote(
+    userId: string,
+    pollId: string,
+    pollOptionId: string
+): Promise<Thread> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post(
+                "/threads/poll/vote",
+                {
+                    user_id: userId,
+                    poll_id: pollId,
+                    poll_option_id: pollOptionId,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            const rawThread = response.data.thread as RawThreadResponse;
+            // Map the raw response to the Thread interface
+            const thread: Thread = {
+                id: rawThread.id || "",
+                userId: rawThread.user_id || "",
+                content: rawThread.content || "",
+                poll: rawThread.poll
+                    ? {
+                          id: rawThread.poll.id || "",
+                          question: rawThread.poll.question || "",
+                          options:
+                              rawThread.poll.options.map((opt) => ({
+                                  id: opt.id,
+                                  text: opt.text,
+                              })) || [],
+                          percentages: rawThread.poll.percentages || [],
+                          userVotes: rawThread.poll.user_votes || [],
+                      }
+                    : undefined,
+                fileUrls: rawThread.file_urls || [],
+                createdAt: rawThread.created_at || "",
+                isAdvertisement: rawThread.is_advertisement || false,
+                replyToThreadId: rawThread.reply_to_thread_id,
+                repostOfThreadId: rawThread.repost_of_thread_id,
+                repostText: rawThread.repost_text,
+                categories: rawThread.categories || [],
+                replyPolicy: rawThread.reply_policy || "",
+                likeCount: rawThread.like_count ?? 0,
+                repostCount: rawThread.repost_count ?? 0,
+                bookmarkCount: rawThread.bookmark_count ?? 0,
+                replyCount: rawThread.reply_count ?? 0,
+                isPinned: rawThread.is_pinned || false,
+                isLiked: rawThread.is_liked || false,
+                isBookmarked: rawThread.is_bookmarked || false,
+                communityId: rawThread.community_id,
+            };
+            return thread;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to cast vote"
+                );
+            }
+            throw new Error("Failed to cast vote");
         }
     });
 }
