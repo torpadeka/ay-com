@@ -63,6 +63,8 @@ message Thread {
   string community_id = 21;
   bool is_replied = 22;    // True if the user has replied to this thread
   bool is_reposted = 23;   // True if the user has reposted this thread
+  repeated string hashtags = 24; // List of hashtags (e.g., ["golang", "coding"])
+  repeated string mentions = 25; // List of user IDs mentioned (e.g., ["123", "456"])
 }
 
 enum ReplyPolicy {
@@ -81,6 +83,8 @@ message CreateThreadRequest {
   repeated int32 category_ids = 6;
   ReplyPolicy reply_policy = 7;
   Poll poll = 8;
+  repeated string hashtags = 9; // List of hashtags (e.g., ["golang", "coding"])
+  repeated string mentions = 10; // List of user IDs to mention (e.g., ["123", "456"])
 }
 
 message CreateThreadResponse {
@@ -94,6 +98,9 @@ message CreateReplyRequest {
   string community_id = 4;
   repeated string file_urls = 5;
   repeated int32 category_ids = 6;
+  ReplyPolicy reply_policy = 7;
+  repeated string hashtags = 8; // List of hashtags (e.g., ["golang", "coding"])
+  repeated string mentions = 9; // List of user IDs to mention (e.g., ["123", "456"])
 }
 
 message CreateReplyResponse {
@@ -103,7 +110,13 @@ message CreateReplyResponse {
 message CreateRepostRequest {
   string user_id = 1;
   string original_thread_id = 2;
-  string repost_text = 3; // Optional
+  optional string repost_text = 3; // Optional repost comment
+  string community_id = 4;
+  repeated string file_urls = 5;
+  repeated int32 category_ids = 6;
+  ReplyPolicy reply_policy = 7;
+  repeated string hashtags = 8; // List of hashtags (e.g., ["golang", "coding"])
+  repeated string mentions = 9; // List of user IDs to mention (e.g., ["123", "456"])
 }
 
 message CreateRepostResponse {

@@ -295,11 +295,46 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		ReplyCount:  0,
 	}
 
+	// Create the thread first to get the thread ID
 	id, err := s.repo.CreateThread(ctx, thread)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "Failed to create thread: "+err.Error())
 	}
 
+	// Handle hashtags
+	for _, tag := range req.Hashtags {
+		if tag == "" {
+			continue
+		}
+		hashtag, err := s.repo.CreateHashtag(ctx, tag)
+		if err != nil {
+			s.logger.Errorf("Failed to create hashtag %s: %v", tag, err)
+			return nil, status.Error(codes.Internal, "Failed to create hashtag")
+		}
+		if err := s.repo.AssociateHashtagWithThread(ctx, id, hashtag.ID); err != nil {
+			s.logger.Errorf("Failed to associate hashtag %s with thread %d: %v", tag, id, err)
+			return nil, status.Error(codes.Internal, "Failed to associate hashtag with thread")
+		}
+	}
+
+	// Handle mentions
+	for _, mentionUserIDStr := range req.Mentions {
+		mentionUserID, err := strconv.Atoi(mentionUserIDStr)
+		if err != nil {
+			s.logger.Errorf("Invalid user ID in mentions: %s", mentionUserIDStr)
+			return nil, status.Error(codes.InvalidArgument, "Invalid user ID in mentions")
+		}
+		mention := &model.Mention{
+			ThreadID: id,
+			UserID:   mentionUserID,
+		}
+		if err := s.repo.CreateMention(ctx, mention); err != nil {
+			s.logger.Errorf("Failed to create mention for user %d in thread %d: %v", mentionUserID, id, err)
+			return nil, status.Error(codes.Internal, "Failed to create mention")
+		}
+	}
+
+	// Handle poll if present
 	if req.Poll != nil {
 		poll := &model.Poll{
 			ThreadID: id,
@@ -327,6 +362,7 @@ func (s *ThreadsService) CreateThread(ctx context.Context, req *proto.CreateThre
 		req.Poll.Id = strconv.Itoa(int(poll.ID))
 	}
 
+	// Handle files
 	for i, fileURL := range req.FileUrls {
 		if _, err := url.ParseRequestURI(fileURL); err != nil {
 			s.logger.Errorf("Invalid file URL: %s", fileURL)
@@ -384,6 +420,21 @@ func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReply
 		return nil, status.Error(codes.Internal, "Failed to fetch parent thread")
 	}
 
+	var replyPolicy model.ReplyPolicyEnum
+	switch req.ReplyPolicy {
+	case proto.ReplyPolicy_EVERYONE:
+		replyPolicy = model.ReplyPolicyEnumEveryone
+	case proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW:
+		replyPolicy = model.ReplyPolicyEnumAccountsYouFollow
+	case proto.ReplyPolicy_VERIFIED_ACCOUNTS:
+		replyPolicy = model.ReplyPolicyEnumVerifiedAccounts
+	case proto.ReplyPolicy_ONLY_MENTIONED:
+		replyPolicy = model.ReplyPolicyEnumOnlyMentioned
+	default:
+		replyPolicy = parentThread.ReplyPolicy // Inherit from parent if not specified
+		s.logger.Debugf("No reply_policy specified, inheriting from parent: %q", replyPolicy)
+	}
+
 	// Use the parent thread's community_id if not specified
 	var communityID *int
 	if req.CommunityId != "" {
@@ -397,29 +448,71 @@ func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReply
 		communityID = parentThread.CommunityID
 	}
 
-	// Categories are not supported in CreateReplyRequest; omit this section
+	var categories []model.Category
+	if len(req.CategoryIds) > 0 {
+		for _, catID := range req.CategoryIds {
+			category, err := s.repo.GetCategoryByID(ctx, int(catID))
+			if err != nil {
+				if err == gorm.ErrRecordNotFound {
+					return nil, status.Error(codes.NotFound, "Category not found")
+				}
+				return nil, status.Error(codes.Internal, "Failed to fetch category")
+			}
+			categories = append(categories, *category)
+		}
+	}
+
 	replyThread := &model.Thread{
 		UserID:          userID,
 		Content:         req.Content,
 		ReplyToThreadID: &parentThreadID,
-		ReplyPolicy:     parentThread.ReplyPolicy,
+		ReplyPolicy:     replyPolicy,
 		CommunityID:     communityID,
+		Categories:      categories,
 		ReplyCount:      0,
 	}
 
+	// Create the reply thread
 	replyThreadID, err := s.repo.CreateThread(ctx, replyThread)
 	if err != nil {
 		s.logger.Errorf("Failed to create reply thread: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to create reply thread")
 	}
 
-	// Increment ReplyCount of the parent thread
-	parentThread.ReplyCount++
-	if err := s.repo.UpdateThread(ctx, parentThread); err != nil {
-		s.logger.Errorf("Failed to update parent thread reply count: %v", err)
-		return nil, status.Error(codes.Internal, "Failed to update parent thread reply count")
+	// Handle hashtags
+	for _, tag := range req.Hashtags {
+		if tag == "" {
+			continue
+		}
+		hashtag, err := s.repo.CreateHashtag(ctx, tag)
+		if err != nil {
+			s.logger.Errorf("Failed to create hashtag %s: %v", tag, err)
+			return nil, status.Error(codes.Internal, "Failed to create hashtag")
+		}
+		if err := s.repo.AssociateHashtagWithThread(ctx, replyThreadID, hashtag.ID); err != nil {
+			s.logger.Errorf("Failed to associate hashtag %s with thread %d: %v", tag, replyThreadID, err)
+			return nil, status.Error(codes.Internal, "Failed to associate hashtag with thread")
+		}
 	}
 
+	// Handle mentions
+	for _, mentionUserIDStr := range req.Mentions {
+		mentionUserID, err := strconv.Atoi(mentionUserIDStr)
+		if err != nil {
+			s.logger.Errorf("Invalid user ID in mentions: %s", mentionUserIDStr)
+			return nil, status.Error(codes.InvalidArgument, "Invalid user ID in mentions")
+		}
+		mention := &model.Mention{
+			ThreadID: replyThreadID,
+			UserID:   mentionUserID,
+		}
+		if err := s.repo.CreateMention(ctx, mention); err != nil {
+			s.logger.Errorf("Failed to create mention for user %d in thread %d: %v", mentionUserID, replyThreadID, err)
+			return nil, status.Error(codes.Internal, "Failed to create mention")
+		}
+	}
+
+	// Handle files
 	for i, fileURL := range req.FileUrls {
 		if _, err := url.ParseRequestURI(fileURL); err != nil {
 			s.logger.Errorf("Invalid file URL: %s", fileURL)
@@ -442,6 +535,13 @@ func (s *ThreadsService) CreateReply(ctx context.Context, req *proto.CreateReply
 			s.logger.Errorf("Failed to create file for thread: %v", err)
 			return nil, status.Error(codes.Internal, "Failed to create file for thread")
 		}
+	}
+
+	// Increment ReplyCount of the parent thread
+	parentThread.ReplyCount++
+	if err := s.repo.UpdateThread(ctx, parentThread); err != nil {
+		s.logger.Errorf("Failed to update parent thread reply count: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to update parent thread reply count")
 	}
 
 	s.logger.Infof("Reply created successfully: thread_id=%d, parent_thread_id=%d", replyThreadID, parentThreadID)
@@ -480,23 +580,131 @@ func (s *ThreadsService) CreateRepost(ctx context.Context, req *proto.CreateRepo
 		return nil, status.Error(codes.Internal, "Failed to fetch original thread")
 	}
 
+	var replyPolicy model.ReplyPolicyEnum
+	switch req.ReplyPolicy {
+	case proto.ReplyPolicy_EVERYONE:
+		replyPolicy = model.ReplyPolicyEnumEveryone
+	case proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW:
+		replyPolicy = model.ReplyPolicyEnumAccountsYouFollow
+	case proto.ReplyPolicy_VERIFIED_ACCOUNTS:
+		replyPolicy = model.ReplyPolicyEnumVerifiedAccounts
+	case proto.ReplyPolicy_ONLY_MENTIONED:
+		replyPolicy = model.ReplyPolicyEnumOnlyMentioned
+	default:
+		replyPolicy = originalThread.ReplyPolicy // Inherit from original thread if not specified
+		s.logger.Debugf("No reply_policy specified, inheriting from original: %q", replyPolicy)
+	}
+
+	var communityID *int
+	if req.CommunityId != "" {
+		cid, err := strconv.Atoi(req.CommunityId)
+		if err != nil {
+			s.logger.Errorf("Invalid community ID: %s", req.CommunityId)
+			return nil, status.Error(codes.InvalidArgument, "Invalid community ID")
+		}
+		communityID = &cid
+	} else {
+		communityID = originalThread.CommunityID
+	}
+
+	var categories []model.Category
+	if len(req.CategoryIds) > 0 {
+		for _, catID := range req.CategoryIds {
+			category, err := s.repo.GetCategoryByID(ctx, int(catID))
+			if err != nil {
+				if err == gorm.ErrRecordNotFound {
+					return nil, status.Error(codes.NotFound, "Category not found")
+				}
+				return nil, status.Error(codes.Internal, "Failed to fetch category")
+			}
+			categories = append(categories, *category)
+		}
+	} else {
+		categories = originalThread.Categories // Inherit categories if not specified
+	}
+
+	repostText := ""
+	if req.RepostText != nil {
+		repostText = *req.RepostText
+	}
+
 	repostThread := &model.Thread{
 		UserID:           userID,
 		Content:          originalThread.Content,
 		RepostOfThreadID: &originalThreadID,
-		RepostText:       req.RepostText,
-		ReplyPolicy:      originalThread.ReplyPolicy,
-		CommunityID:      originalThread.CommunityID,
-		Categories:       originalThread.Categories,
+		RepostText:       repostText,
+		ReplyPolicy:      replyPolicy,
+		CommunityID:      communityID,
+		Categories:       categories,
 		ReplyCount:       0,
 	}
 
+	// Create the repost thread
 	repostThreadID, err := s.repo.CreateThread(ctx, repostThread)
 	if err != nil {
 		s.logger.Errorf("Failed to create repost thread: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to create repost thread")
 	}
 
+	// Handle hashtags
+	for _, tag := range req.Hashtags {
+		if tag == "" {
+			continue
+		}
+		hashtag, err := s.repo.CreateHashtag(ctx, tag)
+		if err != nil {
+			s.logger.Errorf("Failed to create hashtag %s: %v", tag, err)
+			return nil, status.Error(codes.Internal, "Failed to create hashtag")
+		}
+		if err := s.repo.AssociateHashtagWithThread(ctx, repostThreadID, hashtag.ID); err != nil {
+			s.logger.Errorf("Failed to associate hashtag %s with thread %d: %v", tag, repostThreadID, err)
+			return nil, status.Error(codes.Internal, "Failed to associate hashtag with thread")
+		}
+	}
+
+	// Handle mentions
+	for _, mentionUserIDStr := range req.Mentions {
+		mentionUserID, err := strconv.Atoi(mentionUserIDStr)
+		if err != nil {
+			s.logger.Errorf("Invalid user ID in mentions: %s", mentionUserIDStr)
+			return nil, status.Error(codes.InvalidArgument, "Invalid user ID in mentions")
+		}
+		mention := &model.Mention{
+			ThreadID: repostThreadID,
+			UserID:   mentionUserID,
+		}
+		if err := s.repo.CreateMention(ctx, mention); err != nil {
+			s.logger.Errorf("Failed to create mention for user %d in thread %d: %v", mentionUserID, repostThreadID, err)
+			return nil, status.Error(codes.Internal, "Failed to create mention")
+		}
+	}
+
+	// Handle files
+	for i, fileURL := range req.FileUrls {
+		if _, err := url.ParseRequestURI(fileURL); err != nil {
+			s.logger.Errorf("Invalid file URL: %s", fileURL)
+			return nil, status.Error(codes.InvalidArgument, "Invalid file URL")
+		}
+
+		fileType, err := s.GetFileTypeFromURL(fileURL)
+		if err != nil {
+			s.logger.Errorf("Failed to determine file type for URL %s: %v", fileURL, err)
+			return nil, err
+		}
+
+		fileModel := &model.File{
+			ThreadID:   repostThreadID,
+			FileURL:    fileURL,
+			FileType:   fileType,
+			OrderIndex: i,
+		}
+		if err := s.repo.CreateFile(ctx, fileModel); err != nil {
+			s.logger.Errorf("Failed to create file for thread: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to create file for thread")
+		}
+	}
+
+	// Increment repost count of the original thread
 	originalThread.RepostCount++
 	if err := s.repo.UpdateThread(ctx, originalThread); err != nil {
 		s.logger.Errorf("Failed to update repost count: %v", err)

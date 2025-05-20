@@ -225,6 +225,8 @@ type Thread struct {
 	CommunityId      string                 `protobuf:"bytes,21,opt,name=community_id,json=communityId,proto3" json:"community_id,omitempty"`
 	IsReplied        bool                   `protobuf:"varint,22,opt,name=is_replied,json=isReplied,proto3" json:"is_replied,omitempty"`    // True if the user has replied to this thread
 	IsReposted       bool                   `protobuf:"varint,23,opt,name=is_reposted,json=isReposted,proto3" json:"is_reposted,omitempty"` // True if the user has reposted this thread
+	Hashtags         []string               `protobuf:"bytes,24,rep,name=hashtags,proto3" json:"hashtags,omitempty"`                        // List of hashtags (e.g., ["golang", "coding"])
+	Mentions         []string               `protobuf:"bytes,25,rep,name=mentions,proto3" json:"mentions,omitempty"`                        // List of user IDs mentioned (e.g., ["123", "456"])
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -413,6 +415,20 @@ func (x *Thread) GetIsReposted() bool {
 	return false
 }
 
+func (x *Thread) GetHashtags() []string {
+	if x != nil {
+		return x.Hashtags
+	}
+	return nil
+}
+
+func (x *Thread) GetMentions() []string {
+	if x != nil {
+		return x.Mentions
+	}
+	return nil
+}
+
 type CreateThreadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -423,6 +439,8 @@ type CreateThreadRequest struct {
 	CategoryIds   []int32                `protobuf:"varint,6,rep,packed,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
 	ReplyPolicy   ReplyPolicy            `protobuf:"varint,7,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"`
 	Poll          *Poll                  `protobuf:"bytes,8,opt,name=poll,proto3" json:"poll,omitempty"`
+	Hashtags      []string               `protobuf:"bytes,9,rep,name=hashtags,proto3" json:"hashtags,omitempty"`  // List of hashtags (e.g., ["golang", "coding"])
+	Mentions      []string               `protobuf:"bytes,10,rep,name=mentions,proto3" json:"mentions,omitempty"` // List of user IDs to mention (e.g., ["123", "456"])
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -513,6 +531,20 @@ func (x *CreateThreadRequest) GetPoll() *Poll {
 	return nil
 }
 
+func (x *CreateThreadRequest) GetHashtags() []string {
+	if x != nil {
+		return x.Hashtags
+	}
+	return nil
+}
+
+func (x *CreateThreadRequest) GetMentions() []string {
+	if x != nil {
+		return x.Mentions
+	}
+	return nil
+}
+
 type CreateThreadResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // Changed to string
@@ -565,6 +597,9 @@ type CreateReplyRequest struct {
 	CommunityId    string                 `protobuf:"bytes,4,opt,name=community_id,json=communityId,proto3" json:"community_id,omitempty"`
 	FileUrls       []string               `protobuf:"bytes,5,rep,name=file_urls,json=fileUrls,proto3" json:"file_urls,omitempty"`
 	CategoryIds    []int32                `protobuf:"varint,6,rep,packed,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
+	ReplyPolicy    ReplyPolicy            `protobuf:"varint,7,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"`
+	Hashtags       []string               `protobuf:"bytes,8,rep,name=hashtags,proto3" json:"hashtags,omitempty"` // List of hashtags (e.g., ["golang", "coding"])
+	Mentions       []string               `protobuf:"bytes,9,rep,name=mentions,proto3" json:"mentions,omitempty"` // List of user IDs to mention (e.g., ["123", "456"])
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -641,6 +676,27 @@ func (x *CreateReplyRequest) GetCategoryIds() []int32 {
 	return nil
 }
 
+func (x *CreateReplyRequest) GetReplyPolicy() ReplyPolicy {
+	if x != nil {
+		return x.ReplyPolicy
+	}
+	return ReplyPolicy_EVERYONE
+}
+
+func (x *CreateReplyRequest) GetHashtags() []string {
+	if x != nil {
+		return x.Hashtags
+	}
+	return nil
+}
+
+func (x *CreateReplyRequest) GetMentions() []string {
+	if x != nil {
+		return x.Mentions
+	}
+	return nil
+}
+
 type CreateReplyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
@@ -689,7 +745,13 @@ type CreateRepostRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	UserId           string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	OriginalThreadId string                 `protobuf:"bytes,2,opt,name=original_thread_id,json=originalThreadId,proto3" json:"original_thread_id,omitempty"`
-	RepostText       string                 `protobuf:"bytes,3,opt,name=repost_text,json=repostText,proto3" json:"repost_text,omitempty"` // Optional
+	RepostText       *string                `protobuf:"bytes,3,opt,name=repost_text,json=repostText,proto3,oneof" json:"repost_text,omitempty"` // Optional repost comment
+	CommunityId      string                 `protobuf:"bytes,4,opt,name=community_id,json=communityId,proto3" json:"community_id,omitempty"`
+	FileUrls         []string               `protobuf:"bytes,5,rep,name=file_urls,json=fileUrls,proto3" json:"file_urls,omitempty"`
+	CategoryIds      []int32                `protobuf:"varint,6,rep,packed,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
+	ReplyPolicy      ReplyPolicy            `protobuf:"varint,7,opt,name=reply_policy,json=replyPolicy,proto3,enum=threads.ReplyPolicy" json:"reply_policy,omitempty"`
+	Hashtags         []string               `protobuf:"bytes,8,rep,name=hashtags,proto3" json:"hashtags,omitempty"` // List of hashtags (e.g., ["golang", "coding"])
+	Mentions         []string               `protobuf:"bytes,9,rep,name=mentions,proto3" json:"mentions,omitempty"` // List of user IDs to mention (e.g., ["123", "456"])
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -739,10 +801,52 @@ func (x *CreateRepostRequest) GetOriginalThreadId() string {
 }
 
 func (x *CreateRepostRequest) GetRepostText() string {
-	if x != nil {
-		return x.RepostText
+	if x != nil && x.RepostText != nil {
+		return *x.RepostText
 	}
 	return ""
+}
+
+func (x *CreateRepostRequest) GetCommunityId() string {
+	if x != nil {
+		return x.CommunityId
+	}
+	return ""
+}
+
+func (x *CreateRepostRequest) GetFileUrls() []string {
+	if x != nil {
+		return x.FileUrls
+	}
+	return nil
+}
+
+func (x *CreateRepostRequest) GetCategoryIds() []int32 {
+	if x != nil {
+		return x.CategoryIds
+	}
+	return nil
+}
+
+func (x *CreateRepostRequest) GetReplyPolicy() ReplyPolicy {
+	if x != nil {
+		return x.ReplyPolicy
+	}
+	return ReplyPolicy_EVERYONE
+}
+
+func (x *CreateRepostRequest) GetHashtags() []string {
+	if x != nil {
+		return x.Hashtags
+	}
+	return nil
+}
+
+func (x *CreateRepostRequest) GetMentions() []string {
+	if x != nil {
+		return x.Mentions
+	}
+	return nil
 }
 
 type CreateRepostResponse struct {
@@ -2800,7 +2904,7 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\aoptions\x18\x03 \x03(\v2\x13.threads.PollOptionR\aoptions\x12 \n" +
 	"\vpercentages\x18\x04 \x03(\x02R\vpercentages\x12\x1d\n" +
 	"\n" +
-	"user_votes\x18\x05 \x03(\bR\tuserVotes\"\xf1\x05\n" +
+	"user_votes\x18\x05 \x03(\bR\tuserVotes\"\xa9\x06\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
@@ -2832,7 +2936,9 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\n" +
 	"is_replied\x18\x16 \x01(\bR\tisReplied\x12\x1f\n" +
 	"\vis_reposted\x18\x17 \x01(\bR\n" +
-	"isReposted\"\xc0\x02\n" +
+	"isReposted\x12\x1a\n" +
+	"\bhashtags\x18\x18 \x03(\tR\bhashtags\x12\x1a\n" +
+	"\bmentions\x18\x19 \x03(\tR\bmentions\"\xf8\x02\n" +
 	"\x13CreateThreadRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12!\n" +
@@ -2841,24 +2947,37 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\tfile_urls\x18\x05 \x03(\tR\bfileUrls\x12!\n" +
 	"\fcategory_ids\x18\x06 \x03(\x05R\vcategoryIds\x127\n" +
 	"\freply_policy\x18\a \x01(\x0e2\x14.threads.ReplyPolicyR\vreplyPolicy\x12!\n" +
-	"\x04poll\x18\b \x01(\v2\r.threads.PollR\x04pollB\x0f\n" +
+	"\x04poll\x18\b \x01(\v2\r.threads.PollR\x04poll\x12\x1a\n" +
+	"\bhashtags\x18\t \x03(\tR\bhashtags\x12\x1a\n" +
+	"\bmentions\x18\n" +
+	" \x03(\tR\bmentionsB\x0f\n" +
 	"\r_scheduled_at\"3\n" +
 	"\x14CreateThreadResponse\x12\x1b\n" +
-	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"\xd4\x01\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"\xc5\x02\n" +
 	"\x12CreateReplyRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12(\n" +
 	"\x10parent_thread_id\x18\x02 \x01(\tR\x0eparentThreadId\x12\x18\n" +
 	"\acontent\x18\x03 \x01(\tR\acontent\x12!\n" +
 	"\fcommunity_id\x18\x04 \x01(\tR\vcommunityId\x12\x1b\n" +
 	"\tfile_urls\x18\x05 \x03(\tR\bfileUrls\x12!\n" +
-	"\fcategory_ids\x18\x06 \x03(\x05R\vcategoryIds\"2\n" +
+	"\fcategory_ids\x18\x06 \x03(\x05R\vcategoryIds\x127\n" +
+	"\freply_policy\x18\a \x01(\x0e2\x14.threads.ReplyPolicyR\vreplyPolicy\x12\x1a\n" +
+	"\bhashtags\x18\b \x03(\tR\bhashtags\x12\x1a\n" +
+	"\bmentions\x18\t \x03(\tR\bmentions\"2\n" +
 	"\x13CreateReplyResponse\x12\x1b\n" +
-	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"}\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"\xe6\x02\n" +
 	"\x13CreateRepostRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12,\n" +
-	"\x12original_thread_id\x18\x02 \x01(\tR\x10originalThreadId\x12\x1f\n" +
-	"\vrepost_text\x18\x03 \x01(\tR\n" +
-	"repostText\"3\n" +
+	"\x12original_thread_id\x18\x02 \x01(\tR\x10originalThreadId\x12$\n" +
+	"\vrepost_text\x18\x03 \x01(\tH\x00R\n" +
+	"repostText\x88\x01\x01\x12!\n" +
+	"\fcommunity_id\x18\x04 \x01(\tR\vcommunityId\x12\x1b\n" +
+	"\tfile_urls\x18\x05 \x03(\tR\bfileUrls\x12!\n" +
+	"\fcategory_ids\x18\x06 \x03(\x05R\vcategoryIds\x127\n" +
+	"\freply_policy\x18\a \x01(\x0e2\x14.threads.ReplyPolicyR\vreplyPolicy\x12\x1a\n" +
+	"\bhashtags\x18\b \x03(\tR\bhashtags\x12\x1a\n" +
+	"\bmentions\x18\t \x03(\tR\bmentionsB\x0e\n" +
+	"\f_repost_text\"3\n" +
 	"\x14CreateRepostResponse\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"/\n" +
 	"\x10GetThreadRequest\x12\x1b\n" +
@@ -3085,62 +3204,64 @@ var file_threads_service_proto_threads_proto_depIdxs = []int32{
 	0,  // 2: threads.Thread.reply_policy:type_name -> threads.ReplyPolicy
 	0,  // 3: threads.CreateThreadRequest.reply_policy:type_name -> threads.ReplyPolicy
 	2,  // 4: threads.CreateThreadRequest.poll:type_name -> threads.Poll
-	3,  // 5: threads.GetThreadResponse.thread:type_name -> threads.Thread
-	3,  // 6: threads.GetThreadsResponse.threads:type_name -> threads.Thread
-	3,  // 7: threads.GetRepliesResponse.replies:type_name -> threads.Thread
-	3,  // 8: threads.GetBookmarkedThreadsResponse.threads:type_name -> threads.Thread
-	3,  // 9: threads.CastPollVoteResponse.thread:type_name -> threads.Thread
-	1,  // 10: threads.GetPollVotesResponse.options:type_name -> threads.PollOption
-	38, // 11: threads.GetCategoriesResponse.categories:type_name -> threads.Category
-	4,  // 12: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
-	6,  // 13: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
-	8,  // 14: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
-	10, // 15: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
-	12, // 16: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
-	14, // 17: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
-	16, // 18: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
-	18, // 19: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
-	20, // 20: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
-	22, // 21: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
-	24, // 22: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
-	26, // 23: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
-	28, // 24: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
-	30, // 25: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
-	32, // 26: threads.ThreadService.GetBookmarkedThreads:input_type -> threads.GetBookmarkedThreadsRequest
-	34, // 27: threads.ThreadService.CastPollVote:input_type -> threads.CastPollVoteRequest
-	36, // 28: threads.ThreadService.GetPollVotes:input_type -> threads.GetPollVotesRequest
-	39, // 29: threads.ThreadService.CreateCategory:input_type -> threads.CreateCategoryRequest
-	41, // 30: threads.ThreadService.GetCategory:input_type -> threads.GetCategoryRequest
-	43, // 31: threads.ThreadService.UpdateCategory:input_type -> threads.UpdateCategoryRequest
-	45, // 32: threads.ThreadService.DeleteCategory:input_type -> threads.DeleteCategoryRequest
-	47, // 33: threads.ThreadService.GetCategories:input_type -> threads.GetCategoriesRequest
-	5,  // 34: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
-	7,  // 35: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
-	9,  // 36: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
-	11, // 37: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
-	13, // 38: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
-	15, // 39: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
-	17, // 40: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
-	19, // 41: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
-	21, // 42: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
-	23, // 43: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
-	25, // 44: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
-	27, // 45: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
-	29, // 46: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
-	31, // 47: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
-	33, // 48: threads.ThreadService.GetBookmarkedThreads:output_type -> threads.GetBookmarkedThreadsResponse
-	35, // 49: threads.ThreadService.CastPollVote:output_type -> threads.CastPollVoteResponse
-	37, // 50: threads.ThreadService.GetPollVotes:output_type -> threads.GetPollVotesResponse
-	40, // 51: threads.ThreadService.CreateCategory:output_type -> threads.CreateCategoryResponse
-	42, // 52: threads.ThreadService.GetCategory:output_type -> threads.GetCategoryResponse
-	44, // 53: threads.ThreadService.UpdateCategory:output_type -> threads.UpdateCategoryResponse
-	46, // 54: threads.ThreadService.DeleteCategory:output_type -> threads.DeleteCategoryResponse
-	48, // 55: threads.ThreadService.GetCategories:output_type -> threads.GetCategoriesResponse
-	34, // [34:56] is the sub-list for method output_type
-	12, // [12:34] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	0,  // 5: threads.CreateReplyRequest.reply_policy:type_name -> threads.ReplyPolicy
+	0,  // 6: threads.CreateRepostRequest.reply_policy:type_name -> threads.ReplyPolicy
+	3,  // 7: threads.GetThreadResponse.thread:type_name -> threads.Thread
+	3,  // 8: threads.GetThreadsResponse.threads:type_name -> threads.Thread
+	3,  // 9: threads.GetRepliesResponse.replies:type_name -> threads.Thread
+	3,  // 10: threads.GetBookmarkedThreadsResponse.threads:type_name -> threads.Thread
+	3,  // 11: threads.CastPollVoteResponse.thread:type_name -> threads.Thread
+	1,  // 12: threads.GetPollVotesResponse.options:type_name -> threads.PollOption
+	38, // 13: threads.GetCategoriesResponse.categories:type_name -> threads.Category
+	4,  // 14: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
+	6,  // 15: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
+	8,  // 16: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
+	10, // 17: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
+	12, // 18: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
+	14, // 19: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
+	16, // 20: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
+	18, // 21: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
+	20, // 22: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
+	22, // 23: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
+	24, // 24: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
+	26, // 25: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
+	28, // 26: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
+	30, // 27: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
+	32, // 28: threads.ThreadService.GetBookmarkedThreads:input_type -> threads.GetBookmarkedThreadsRequest
+	34, // 29: threads.ThreadService.CastPollVote:input_type -> threads.CastPollVoteRequest
+	36, // 30: threads.ThreadService.GetPollVotes:input_type -> threads.GetPollVotesRequest
+	39, // 31: threads.ThreadService.CreateCategory:input_type -> threads.CreateCategoryRequest
+	41, // 32: threads.ThreadService.GetCategory:input_type -> threads.GetCategoryRequest
+	43, // 33: threads.ThreadService.UpdateCategory:input_type -> threads.UpdateCategoryRequest
+	45, // 34: threads.ThreadService.DeleteCategory:input_type -> threads.DeleteCategoryRequest
+	47, // 35: threads.ThreadService.GetCategories:input_type -> threads.GetCategoriesRequest
+	5,  // 36: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
+	7,  // 37: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
+	9,  // 38: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
+	11, // 39: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
+	13, // 40: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
+	15, // 41: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
+	17, // 42: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
+	19, // 43: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
+	21, // 44: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
+	23, // 45: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
+	25, // 46: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
+	27, // 47: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
+	29, // 48: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
+	31, // 49: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
+	33, // 50: threads.ThreadService.GetBookmarkedThreads:output_type -> threads.GetBookmarkedThreadsResponse
+	35, // 51: threads.ThreadService.CastPollVote:output_type -> threads.CastPollVoteResponse
+	37, // 52: threads.ThreadService.GetPollVotes:output_type -> threads.GetPollVotesResponse
+	40, // 53: threads.ThreadService.CreateCategory:output_type -> threads.CreateCategoryResponse
+	42, // 54: threads.ThreadService.GetCategory:output_type -> threads.GetCategoryResponse
+	44, // 55: threads.ThreadService.UpdateCategory:output_type -> threads.UpdateCategoryResponse
+	46, // 56: threads.ThreadService.DeleteCategory:output_type -> threads.DeleteCategoryResponse
+	48, // 57: threads.ThreadService.GetCategories:output_type -> threads.GetCategoriesResponse
+	36, // [36:58] is the sub-list for method output_type
+	14, // [14:36] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_threads_service_proto_threads_proto_init() }
@@ -3149,6 +3270,7 @@ func file_threads_service_proto_threads_proto_init() {
 		return
 	}
 	file_threads_service_proto_threads_proto_msgTypes[3].OneofWrappers = []any{}
+	file_threads_service_proto_threads_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

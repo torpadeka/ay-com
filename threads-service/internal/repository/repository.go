@@ -200,6 +200,59 @@ func (r *ThreadRepository) CreateFile(ctx context.Context, file *model.File) err
 	return nil
 }
 
+// CreateHashtag creates a new hashtag or retrieves an existing one.
+func (r *ThreadRepository) CreateHashtag(ctx context.Context, tag string) (*model.Hashtag, error) {
+	r.logger.Debugf("Creating or fetching hashtag: tag=%s...", tag)
+
+	var hashtag model.Hashtag
+	if err := r.db.WithContext(ctx).
+		Where("tag = ?", tag).
+		FirstOrCreate(&hashtag, model.Hashtag{Tag: tag}).Error; err != nil {
+		r.logger.Errorf("Failed to create or fetch hashtag: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Hashtag processed successfully: id=%d, tag=%s", hashtag.ID, hashtag.Tag)
+	return &hashtag, nil
+}
+
+// AssociateHashtagWithThread associates a hashtag with a thread.
+func (r *ThreadRepository) AssociateHashtagWithThread(ctx context.Context, threadID, hashtagID int) error {
+	r.logger.Debugf("Associating hashtag_id=%d with thread_id=%d...", hashtagID, threadID)
+
+	// GORM's Association method doesn't work directly with many-to-many, so we insert into the junction table
+	type ThreadHashtag struct {
+		ThreadID  int
+		HashtagID int
+	}
+	threadHashtag := ThreadHashtag{
+		ThreadID:  threadID,
+		HashtagID: hashtagID,
+	}
+	if err := r.db.WithContext(ctx).
+		Table("thread_hashtags").
+		Create(&threadHashtag).Error; err != nil {
+		r.logger.Errorf("Failed to associate hashtag with thread: %v", err)
+		return err
+	}
+
+	r.logger.Debugf("Hashtag associated successfully with thread_id=%d", threadID)
+	return nil
+}
+
+// CreateMention creates a new mention for a thread.
+func (r *ThreadRepository) CreateMention(ctx context.Context, mention *model.Mention) error {
+	r.logger.Debugf("Creating mention for thread_id=%d, user_id=%d...", mention.ThreadID, mention.UserID)
+
+	if err := r.db.WithContext(ctx).Create(mention).Error; err != nil {
+		r.logger.Errorf("Failed to create mention: %v", err)
+		return err
+	}
+
+	r.logger.Debugf("Mention created successfully for thread_id=%d", mention.ThreadID)
+	return nil
+}
+
 // GetThreadByID retrieves a thread by its ID, preloading associated data.
 func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*model.Thread, error) {
 	r.logger.Debugf("Fetching thread by ID: %d...", threadID)
@@ -211,6 +264,9 @@ func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*mo
 			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
 		}).
 		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
 		First(&thread, threadID).Error; err != nil {
 		r.logger.Errorf("Failed to fetch thread: %v", err)
 		return nil, err
@@ -285,9 +341,16 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 
 	// Fetch threads with preloaded associations
 	var threads []model.Thread
-	if err := query.Preload("Poll").Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
-		return db.Order("poll_options.id ASC") // Order by id to ensure consistency
-	}).Preload("Files").Find(&threads).Error; err != nil {
+	if err := query.
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Find(&threads).Error; err != nil {
 		r.logger.Errorf("Failed to fetch threads: %v", err)
 		return nil, "", err
 	}
@@ -331,9 +394,16 @@ func (r *ThreadRepository) GetReplies(ctx context.Context, threadID int, offset,
 
 	// Fetch replies with preloaded associations
 	var replies []model.Thread
-	if err := query.Preload("Poll").Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
-		return db.Order("poll_options.id ASC") // Order by id to ensure consistency
-	}).Preload("Files").Find(&replies).Error; err != nil {
+	if err := query.
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Find(&replies).Error; err != nil {
 		r.logger.Errorf("Failed to fetch replies: %v", err)
 		return nil, 0, err
 	}
@@ -396,9 +466,16 @@ func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int,
 
 	// Fetch bookmarked threads with preloaded associations
 	var threads []model.Thread
-	if err := query.Preload("Poll").Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
-		return db.Order("poll_options.id ASC") // Order by id to ensure consistency
-	}).Preload("Files").Find(&threads).Error; err != nil {
+	if err := query.
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Find(&threads).Error; err != nil {
 		r.logger.Errorf("Failed to fetch bookmarked threads: %v", err)
 		return nil, "", err
 	}

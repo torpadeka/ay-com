@@ -12,6 +12,8 @@ export interface ThreadData {
     categoryIds?: string; // Comma-separated string of category IDs
     pollQuestion?: string;
     pollOptions?: string; // Comma-separated string of poll options
+    hashtags?: string;
+    mentions?: string;
 }
 
 export interface CreateThreadResponse {
@@ -48,6 +50,8 @@ export interface Thread {
     communityId?: string;
     isReplied: boolean;
     isReposted: boolean;
+    hashtags: string[];
+    mentions: string[];
 }
 
 export interface Poll {
@@ -89,6 +93,8 @@ interface RawThreadResponse {
     community_id?: string;
     is_replied: boolean;
     is_reposted: boolean;
+    hashtags: string[];
+    mentions: string[];
 }
 
 export async function createThread(
@@ -98,6 +104,9 @@ export async function createThread(
     formData.append("user_id", data.userId);
     formData.append("content", data.content);
     formData.append("reply_policy", data.replyPolicy);
+
+    if (data.hashtags) formData.append("hashtags", data.hashtags);
+    if (data.mentions) formData.append("mentions", data.mentions);
 
     if (data.communityId) formData.append("community_id", data.communityId);
     if (data.scheduledAt) formData.append("scheduled_at", data.scheduledAt);
@@ -284,6 +293,8 @@ export async function castPollVote(
                 communityId: rawThread.community_id,
                 isReplied: rawThread.is_replied,
                 isReposted: rawThread.is_reposted,
+                hashtags: rawThread.hashtags,
+                mentions: rawThread.mentions,
             };
             return thread;
         } catch (error: unknown) {

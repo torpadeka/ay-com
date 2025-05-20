@@ -39,6 +39,8 @@ type Thread struct {
 	RepostOfThreadID *int
 	RepostText       string
 	Categories       []Category `gorm:"many2many:thread_categories;"`
+	Hashtags         []Hashtag  `gorm:"many2many:thread_hashtags;"`
+	Mentions         []Mention  `gorm:"foreignKey:ThreadID"` // One-to-many with Mention
 	ReplyPolicy      ReplyPolicyEnum
 	LikeCount        int
 	RepostCount      int
@@ -55,6 +57,22 @@ type Category struct {
 	CreatedAt   time.Time  `gorm:"autoCreateTime"`
 	UpdatedAt   time.Time  `gorm:"autoUpdateTime"`
 	DeletedAt   *time.Time `gorm:"index"`
+}
+
+type Hashtag struct {
+	ID        int        `gorm:"primaryKey"`
+	Tag       string     `gorm:"type:varchar(255);unique;not null"` // e.g., "golang"
+	Threads   []Thread   `gorm:"many2many:thread_hashtags;"`
+	CreatedAt time.Time  `gorm:"autoCreateTime"`
+	UpdatedAt time.Time  `gorm:"autoUpdateTime"`
+	DeletedAt *time.Time `gorm:"index"`
+}
+
+type Mention struct {
+	gorm.Model
+	ThreadID  int `gorm:"index:idx_thread_user,unique"` // Unique constraint to prevent duplicate mentions
+	UserID    int `gorm:"index:idx_thread_user,unique"` // The user being mentioned
+	CreatedAt time.Time
 }
 
 type Poll struct {
