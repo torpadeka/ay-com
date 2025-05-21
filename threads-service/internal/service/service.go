@@ -192,6 +192,7 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		IsBookmarked:     isBookmarked,
 		IsReplied:        isReplied,
 		IsReposted:       isReposted,
+		BookmarkCount:    int32(thread.BookmarkCount),
 	}
 }
 
@@ -1000,8 +1001,11 @@ func (s *ThreadsService) LikeThread(ctx context.Context, req *proto.LikeThreadRe
 		return nil, status.Error(codes.Internal, "Failed to update like count")
 	}
 
+	protoThread := s.mapThreadToProto(ctx, thread, userID)
+
 	s.logger.Infof("Thread liked successfully: thread_id=%d, user_id=%d", threadID, userID)
 	return &proto.LikeThreadResponse{
+		Thread:  protoThread,
 		Success: true,
 	}, nil
 }
@@ -1059,8 +1063,11 @@ func (s *ThreadsService) UnlikeThread(ctx context.Context, req *proto.UnlikeThre
 		}
 	}
 
+	protoThread := s.mapThreadToProto(ctx, thread, userID)
+
 	s.logger.Infof("Thread unliked successfully: thread_id=%d, user_id=%d", threadID, userID)
 	return &proto.UnlikeThreadResponse{
+		Thread:  protoThread,
 		Success: true,
 	}, nil
 }
@@ -1104,8 +1111,26 @@ func (s *ThreadsService) BookmarkThread(ctx context.Context, req *proto.Bookmark
 		return nil, status.Error(codes.Internal, "Failed to create bookmark")
 	}
 
+	thread, err := s.repo.GetThreadByID(ctx, threadID)
+	if err != nil {
+		s.logger.Errorf("Failed to fetch thread %d: %v", threadID, err)
+		return nil, status.Error(codes.Internal, "Failed to fetch thread")
+	}
+
+	thread.BookmarkCount++
+	if err := s.repo.UpdateThread(ctx, thread); err != nil {
+		s.logger.Errorf("Failed to update bookmark count: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to update bookmark count")
+	}
+
+	s.logger.Debugf("Thread fetched successfully: thread_id=%d", thread.ID)
+
+	// Map the thread to proto with updated percentages
+	protoThread := s.mapThreadToProto(ctx, thread, userID)
+
 	s.logger.Infof("Thread bookmarked successfully: thread_id=%d, user_id=%d", threadID, userID)
 	return &proto.BookmarkThreadResponse{
+		Thread:  protoThread,
 		Success: true,
 	}, nil
 }
@@ -1145,8 +1170,28 @@ func (s *ThreadsService) UnbookmarkThread(ctx context.Context, req *proto.Unbook
 		return nil, status.Error(codes.Internal, "Failed to delete bookmark")
 	}
 
+	thread, err := s.repo.GetThreadByID(ctx, threadID)
+	if err != nil {
+		s.logger.Errorf("Failed to fetch thread %d: %v", threadID, err)
+		return nil, status.Error(codes.Internal, "Failed to fetch thread")
+	}
+
+	if thread.BookmarkCount > 0 {
+		thread.BookmarkCount--
+		if err := s.repo.UpdateThread(ctx, thread); err != nil {
+			s.logger.Errorf("Failed to update bookmark count: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to update bookmark count")
+		}
+	}
+
+	s.logger.Debugf("Thread fetched successfully: thread_id=%d", thread.ID)
+
+	// Map the thread to proto with updated percentages
+	protoThread := s.mapThreadToProto(ctx, thread, userID)
+
 	s.logger.Infof("Thread unbookmarked successfully: thread_id=%d, user_id=%d", threadID, userID)
 	return &proto.UnbookmarkThreadResponse{
+		Thread:  protoThread,
 		Success: true,
 	}, nil
 }

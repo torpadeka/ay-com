@@ -85,7 +85,6 @@ interface RawThreadResponse {
     reply_policy: string;
     like_count: number;
     repost_count: number;
-    bookmark_count: number;
     reply_count: number;
     is_pinned: boolean;
     is_liked: boolean;
@@ -95,6 +94,7 @@ interface RawThreadResponse {
     is_reposted: boolean;
     hashtags: string[];
     mentions: string[];
+    bookmark_count: number;
 }
 
 export async function createThread(
@@ -178,6 +178,8 @@ export async function getThreads(params: {
             if (response.status !== 200) {
                 throw new Error("Failed to fetch threads");
             }
+
+            console.log("RAW THREADS:", response.data.threads);
 
             return {
                 threads: response.data.threads.map(
@@ -304,6 +306,294 @@ export async function castPollVote(
                 );
             }
             throw new Error("Failed to cast vote");
+        }
+    });
+}
+
+export async function likeThread(
+    userId: string,
+    threadId: string
+): Promise<Thread> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post(
+                "/threads/like",
+                {
+                    user_id: userId,
+                    thread_id: threadId,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            const rawThread = response.data.thread as RawThreadResponse;
+            // Map the raw response to the Thread interface
+            const thread: Thread = {
+                id: rawThread.id || "",
+                userId: rawThread.user_id || "",
+                content: rawThread.content || "",
+                poll: rawThread.poll
+                    ? {
+                          id: rawThread.poll.id || "",
+                          question: rawThread.poll.question || "",
+                          options:
+                              rawThread.poll.options.map((opt) => ({
+                                  id: opt.id,
+                                  text: opt.text,
+                              })) || [],
+                          percentages: rawThread.poll.percentages || [],
+                          userVotes: rawThread.poll.user_votes || [],
+                      }
+                    : undefined,
+                fileUrls: rawThread.file_urls || [],
+                createdAt: rawThread.created_at || "",
+                isAdvertisement: rawThread.is_advertisement || false,
+                replyToThreadId: rawThread.reply_to_thread_id,
+                repostOfThreadId: rawThread.repost_of_thread_id,
+                repostText: rawThread.repost_text,
+                categories: rawThread.categories || [],
+                replyPolicy: rawThread.reply_policy || "",
+                likeCount: rawThread.like_count ?? 0,
+                repostCount: rawThread.repost_count ?? 0,
+                bookmarkCount: rawThread.bookmark_count ?? 0,
+                replyCount: rawThread.reply_count ?? 0,
+                isPinned: rawThread.is_pinned || false,
+                isLiked: rawThread.is_liked || false,
+                isBookmarked: rawThread.is_bookmarked || false,
+                communityId: rawThread.community_id,
+                isReplied: rawThread.is_replied,
+                isReposted: rawThread.is_reposted,
+                hashtags: rawThread.hashtags,
+                mentions: rawThread.mentions,
+            };
+            return thread;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to like thread"
+                );
+            }
+            throw new Error("Failed to like thread");
+        }
+    });
+}
+
+export async function unlikeThread(
+    userId: string,
+    threadId: string
+): Promise<Thread> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post(
+                "/threads/unlike",
+                {
+                    user_id: userId,
+                    thread_id: threadId,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            const rawThread = response.data.thread as RawThreadResponse;
+            // Map the raw response to the Thread interface
+            const thread: Thread = {
+                id: rawThread.id || "",
+                userId: rawThread.user_id || "",
+                content: rawThread.content || "",
+                poll: rawThread.poll
+                    ? {
+                          id: rawThread.poll.id || "",
+                          question: rawThread.poll.question || "",
+                          options:
+                              rawThread.poll.options.map((opt) => ({
+                                  id: opt.id,
+                                  text: opt.text,
+                              })) || [],
+                          percentages: rawThread.poll.percentages || [],
+                          userVotes: rawThread.poll.user_votes || [],
+                      }
+                    : undefined,
+                fileUrls: rawThread.file_urls || [],
+                createdAt: rawThread.created_at || "",
+                isAdvertisement: rawThread.is_advertisement || false,
+                replyToThreadId: rawThread.reply_to_thread_id,
+                repostOfThreadId: rawThread.repost_of_thread_id,
+                repostText: rawThread.repost_text,
+                categories: rawThread.categories || [],
+                replyPolicy: rawThread.reply_policy || "",
+                likeCount: rawThread.like_count ?? 0,
+                repostCount: rawThread.repost_count ?? 0,
+                bookmarkCount: rawThread.bookmark_count ?? 0,
+                replyCount: rawThread.reply_count ?? 0,
+                isPinned: rawThread.is_pinned || false,
+                isLiked: rawThread.is_liked || false,
+                isBookmarked: rawThread.is_bookmarked || false,
+                communityId: rawThread.community_id,
+                isReplied: rawThread.is_replied,
+                isReposted: rawThread.is_reposted,
+                hashtags: rawThread.hashtags,
+                mentions: rawThread.mentions,
+            };
+            return thread;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to unlike thread"
+                );
+            }
+            throw new Error("Failed to unlike thread");
+        }
+    });
+}
+
+export async function bookmarkThread(
+    userId: string,
+    threadId: string
+): Promise<Thread> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post(
+                "/threads/bookmark",
+                {
+                    user_id: userId,
+                    thread_id: threadId,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            const rawThread = response.data.thread as RawThreadResponse;
+            // Map the raw response to the Thread interface
+            const thread: Thread = {
+                id: rawThread.id || "",
+                userId: rawThread.user_id || "",
+                content: rawThread.content || "",
+                poll: rawThread.poll
+                    ? {
+                          id: rawThread.poll.id || "",
+                          question: rawThread.poll.question || "",
+                          options:
+                              rawThread.poll.options.map((opt) => ({
+                                  id: opt.id,
+                                  text: opt.text,
+                              })) || [],
+                          percentages: rawThread.poll.percentages || [],
+                          userVotes: rawThread.poll.user_votes || [],
+                      }
+                    : undefined,
+                fileUrls: rawThread.file_urls || [],
+                createdAt: rawThread.created_at || "",
+                isAdvertisement: rawThread.is_advertisement || false,
+                replyToThreadId: rawThread.reply_to_thread_id,
+                repostOfThreadId: rawThread.repost_of_thread_id,
+                repostText: rawThread.repost_text,
+                categories: rawThread.categories || [],
+                replyPolicy: rawThread.reply_policy || "",
+                likeCount: rawThread.like_count ?? 0,
+                repostCount: rawThread.repost_count ?? 0,
+                bookmarkCount: rawThread.bookmark_count ?? 0,
+                replyCount: rawThread.reply_count ?? 0,
+                isPinned: rawThread.is_pinned || false,
+                isLiked: rawThread.is_liked || false,
+                isBookmarked: rawThread.is_bookmarked || false,
+                communityId: rawThread.community_id,
+                isReplied: rawThread.is_replied,
+                isReposted: rawThread.is_reposted,
+                hashtags: rawThread.hashtags,
+                mentions: rawThread.mentions,
+            };
+            return thread;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to like thread"
+                );
+            }
+            throw new Error("Failed to like thread");
+        }
+    });
+}
+
+export async function unbookmarkThread(
+    userId: string,
+    threadId: string
+): Promise<Thread> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post(
+                "/threads/unbookmark",
+                {
+                    user_id: userId,
+                    thread_id: threadId,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            const rawThread = response.data.thread as RawThreadResponse;
+            // Map the raw response to the Thread interface
+            const thread: Thread = {
+                id: rawThread.id || "",
+                userId: rawThread.user_id || "",
+                content: rawThread.content || "",
+                poll: rawThread.poll
+                    ? {
+                          id: rawThread.poll.id || "",
+                          question: rawThread.poll.question || "",
+                          options:
+                              rawThread.poll.options.map((opt) => ({
+                                  id: opt.id,
+                                  text: opt.text,
+                              })) || [],
+                          percentages: rawThread.poll.percentages || [],
+                          userVotes: rawThread.poll.user_votes || [],
+                      }
+                    : undefined,
+                fileUrls: rawThread.file_urls || [],
+                createdAt: rawThread.created_at || "",
+                isAdvertisement: rawThread.is_advertisement || false,
+                replyToThreadId: rawThread.reply_to_thread_id,
+                repostOfThreadId: rawThread.repost_of_thread_id,
+                repostText: rawThread.repost_text,
+                categories: rawThread.categories || [],
+                replyPolicy: rawThread.reply_policy || "",
+                likeCount: rawThread.like_count ?? 0,
+                repostCount: rawThread.repost_count ?? 0,
+                bookmarkCount: rawThread.bookmark_count ?? 0,
+                replyCount: rawThread.reply_count ?? 0,
+                isPinned: rawThread.is_pinned || false,
+                isLiked: rawThread.is_liked || false,
+                isBookmarked: rawThread.is_bookmarked || false,
+                communityId: rawThread.community_id,
+                isReplied: rawThread.is_replied,
+                isReposted: rawThread.is_reposted,
+                hashtags: rawThread.hashtags,
+                mentions: rawThread.mentions,
+            };
+            return thread;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to unlike thread"
+                );
+            }
+            throw new Error("Failed to unlike thread");
         }
     });
 }

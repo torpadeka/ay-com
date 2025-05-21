@@ -771,6 +771,7 @@ func mapThreadResponse(thread *proto.Thread) gin.H {
 		"is_reposted":         thread.IsReposted,
 		"hashtags":            thread.Hashtags,
 		"mentions":            thread.Mentions,
+		"bookmark_count":      thread.BookmarkCount,
 	}
 }
 

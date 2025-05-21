@@ -15,7 +15,7 @@ func ConnectDB(dsn string, logger *logger.Logger) (*gorm.DB, error) {
 		logger.Error("Failed to connect to database: " + err.Error())
 		return nil, err
 	}
-	// Run raw SQL to create enum types
+
 	if err := db.Exec(`
 		DO $$ BEGIN
 			CREATE TYPE reply_policy_enum AS ENUM ('Everyone', 'AccountsYouFollow', 'VerifiedAccounts');

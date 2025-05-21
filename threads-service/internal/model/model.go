@@ -45,6 +45,7 @@ type Thread struct {
 	LikeCount        int
 	RepostCount      int
 	ReplyCount       int
+	BookmarkCount    int
 	IsPinned         bool
 	PollData         Poll   `gorm:"foreignKey:ThreadID"`
 	FilesData        []File `gorm:"foreignKey:ThreadID"`

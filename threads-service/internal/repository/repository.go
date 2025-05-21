@@ -371,6 +371,10 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 		nextToken = string(tokenBytes)
 	}
 
+	for _, thread := range threads {
+		r.logger.Debugf("Thread ID=%d, BookmarkCount=%d", thread.ID, thread.BookmarkCount)
+	}
+
 	r.logger.Debugf("Threads fetched successfully: count=%d", len(threads))
 	return threads, nextToken, nil
 }
@@ -552,7 +556,7 @@ func (r *ThreadRepository) CheckLikeExists(ctx context.Context, userID, threadID
 // DeleteLike removes a like from a thread.
 func (r *ThreadRepository) DeleteLike(ctx context.Context, userID, threadID int) error {
 	r.logger.Debugf("Deleting like for user_id=%d, thread_id=%d", userID, threadID)
-	if err := r.db.WithContext(ctx).Where("user_id = ? AND thread_id = ?", userID, threadID).
+	if err := r.db.WithContext(ctx).Unscoped().Where("user_id = ? AND thread_id = ?", userID, threadID).
 		Delete(&model.Like{}).Error; err != nil {
 		r.logger.Errorf("Failed to delete like: %v", err)
 		return err
@@ -586,7 +590,7 @@ func (r *ThreadRepository) CheckBookmarkExists(ctx context.Context, userID, thre
 // DeleteBookmark removes a bookmark from a thread.
 func (r *ThreadRepository) DeleteBookmark(ctx context.Context, userID, threadID int) error {
 	r.logger.Debugf("Deleting bookmark for user_id=%d, thread_id=%d", userID, threadID)
-	if err := r.db.WithContext(ctx).Where("user_id = ? AND thread_id = ?", userID, threadID).
+	if err := r.db.WithContext(ctx).Unscoped().Where("user_id = ? AND thread_id = ?", userID, threadID).
 		Delete(&model.Bookmark{}).Error; err != nil {
 		r.logger.Errorf("Failed to delete bookmark: %v", err)
 		return err
@@ -638,7 +642,7 @@ func (r *ThreadRepository) UpdateCategory(ctx context.Context, category *model.C
 	return nil
 }
 
-// DeleteCategory soft-deletes a category by its ID.
+// DeleteCategory soft-`delete`s a category by its ID.
 func (r *ThreadRepository) DeleteCategory(ctx context.Context, categoryID int) error {
 	r.logger.Debugf("Deleting category: id=%d...", categoryID)
 

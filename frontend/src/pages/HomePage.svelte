@@ -16,9 +16,13 @@
         type GetUserByTokenResponse,
     } from "../lib/users";
     import {
+        bookmarkThread,
         castPollVote,
         createThread,
         getThreads,
+        likeThread,
+        unbookmarkThread,
+        unlikeThread,
         type GetThreadsResponse,
         type Thread,
     } from "../lib/threads";
@@ -310,6 +314,78 @@
             await fetchUserDataForThreads();
         } catch (error) {
             console.error("Failed to cast vote:", error);
+        }
+    }
+
+    async function handleLike(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            const updatedThread = await likeThread(
+                userData?.userId.toString(),
+                threadId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to like thread:", error);
+        }
+    }
+
+    async function handleUnlike(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            const updatedThread = await unlikeThread(
+                userData?.userId.toString(),
+                threadId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to like thread:", error);
+        }
+    }
+
+    async function handleBookmark(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            const updatedThread = await bookmarkThread(
+                userData?.userId.toString(),
+                threadId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to like thread:", error);
+        }
+    }
+
+    async function handleUnbookmark(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            const updatedThread = await unbookmarkThread(
+                userData?.userId.toString(),
+                threadId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to like thread:", error);
         }
     }
 
@@ -742,7 +818,13 @@
                                         <span>{thread.repostCount}</span>
                                     </button>
                                     <button
-                                        class="like thread-action pale-text"
+                                        class={"like thread-action pale-text " +
+                                            (thread.isLiked ? "liked" : "")}
+                                        onclick={() => {
+                                            if (!thread.isLiked)
+                                                handleLike(thread.id);
+                                            else handleUnlike(thread.id);
+                                        }}
                                     >
                                         <Heart size={17} />
                                         <span>{thread.likeCount}</span>
@@ -750,7 +832,15 @@
                                 </div>
                                 <div>
                                     <button
-                                        class="bookmark thread-action pale-text"
+                                        class={"bookmark thread-action pale-text " +
+                                            (thread.isBookmarked
+                                                ? "bookmarked"
+                                                : "")}
+                                        onclick={() => {
+                                            if (!thread.isBookmarked)
+                                                handleBookmark(thread.id);
+                                            else handleUnbookmark(thread.id);
+                                        }}
                                     >
                                         <Bookmark size={20} />
                                         <span>{thread.bookmarkCount}</span>
@@ -1184,8 +1274,17 @@
                 color: rgb(255, 90, 90);
             }
 
+            .liked {
+                color: rgb(255, 90, 90);
+            }
+
             .bookmark:hover {
                 color: #00a6ff;
+            }
+
+            .bookmarked {
+                color: #00a6ff;
+
             }
         }
 
