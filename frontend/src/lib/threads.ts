@@ -179,8 +179,6 @@ export async function getThreads(params: {
                 throw new Error("Failed to fetch threads");
             }
 
-            console.log("RAW THREADS:", response.data.threads);
-
             return {
                 threads: response.data.threads.map(
                     (thread: RawThreadResponse) => {
