@@ -96,6 +96,19 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	// Protected Community Routes
 	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
+	protected.GET("/communities/:id", communitiesClient.GetCommunityHandler())                                      // Get a specific community
+	protected.GET("/communities", communitiesClient.GetUserCommunitiesHandler())                                    // List communities for a user
+	protected.GET("/communities/search", communitiesClient.SearchCommunitiesHandler())                              // Search communities
+	protected.GET("/communities/:id/members", communitiesClient.ListCommunityMembersHandler())                      // List community members
+	protected.POST("/communities/:community_id/members/:user_id/role", communitiesClient.UpdateMemberRoleHandler()) // Update member role
+	protected.POST("/communities/:community_id/join", communitiesClient.CreateJoinRequestHandler())                 // Create join request
+	protected.GET("/communities/:id/join-requests", communitiesClient.ListJoinRequestsHandler())                    // List join requests
+	protected.POST("/communities/:id/join-requests/:id", communitiesClient.UpdateJoinRequestHandler())              // Update join request
+	protected.GET("/communities/categories", communitiesClient.ListCommunityCategoriesHandler())                    // List community categories
+	protected.POST("/communities/categories", communitiesClient.CreateCommunityCategoryHandler())                   // Create community category
+	protected.PUT("/communities/categories/:id", communitiesClient.UpdateCommunityCategoryHandler())                // Update community category
+	protected.DELETE("/communities/categories/:id", communitiesClient.DeleteCommunityCategoryHandler())             // Delete community category
+	protected.POST("/communities/:id/status", communitiesClient.UpdateCommunityStatusHandler())                     // Update community status
 
 	return r
 }
