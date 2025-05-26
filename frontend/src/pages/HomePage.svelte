@@ -1225,7 +1225,7 @@
                     z-index: -1;
                     pointer-events: none;
                     border-radius: 0.45rem;
-
+                    
                     &.voted {
                         background-color: #00a6ff;
                     }

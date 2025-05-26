@@ -32,6 +32,13 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 		panic(err)
 	}
 
+	communitiesServiceAddr := os.Getenv("COMMUNITIES_SERVICE_ADDR")
+	communitiesClient, err := handler.NewCommunitiesClient(communitiesServiceAddr, logger, config)
+	if err != nil {
+		logger.Errorf("Failed to connect to Communities service: %v", err)
+		panic(err)
+	}
+
 	// Setup Google OAuth in for users service client
 	usersClient.SetupGoogleOauth(config)
 
@@ -82,11 +89,13 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/threads/pin", threadsClient.PinThreadHandler())
 	protected.POST("/threads/unpin", threadsClient.UnpinThreadHandler())
 
-	// Public Thread Routes (for retrieving threads, replies, media)
 	protected.GET("/threads/:threadId", threadsClient.GetThreadHandler())
 	protected.GET("/threads", threadsClient.GetThreadsHandler())
 	protected.GET("/threads/:threadId/replies", threadsClient.GetRepliesHandler())
 	protected.GET("/threads/:threadId/media", threadsClient.GetThreadMediaHandler())
+
+	// Protected Community Routes
+	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
 
 	return r
 }

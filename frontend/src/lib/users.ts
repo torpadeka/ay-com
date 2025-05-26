@@ -27,6 +27,7 @@ export interface GetUserByTokenResponse {
     isPremium: boolean;
     isPrivate: boolean;
     isVerified: boolean;
+    isAdmin: boolean;
     registrationVerified: boolean;
 }
 
@@ -42,6 +43,7 @@ export interface GetUserByIdResponse {
     isPremium: boolean;
     isPrivate: boolean;
     isVerified: boolean;
+    isAdmin: boolean;
     registrationVerified: boolean;
 }
 
@@ -300,6 +302,7 @@ export async function getUserByToken(): Promise<GetUserByTokenResponse> {
             bannerUrl,
             bio,
             registrationVerified,
+            isAdmin,
         } = response.data;
 
         return {
@@ -314,6 +317,7 @@ export async function getUserByToken(): Promise<GetUserByTokenResponse> {
             isPremium: false,
             isPrivate: false,
             isVerified: registrationVerified,
+            isAdmin: isAdmin,
             registrationVerified,
         };
     });
@@ -380,6 +384,7 @@ export async function getUserById(
                 isPremium,
                 isPrivate,
                 isVerified,
+                isAdmin,
                 registrationVerified,
             } = response.data;
 
@@ -395,6 +400,7 @@ export async function getUserById(
                 isPremium,
                 isPrivate,
                 isVerified,
+                isAdmin,
                 registrationVerified,
             };
         } catch (error: unknown) {

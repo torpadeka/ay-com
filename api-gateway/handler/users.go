@@ -898,6 +898,7 @@ func (uc *UsersClient) GetUserHandler() gin.HandlerFunc {
 			"isVerified":           resp.IsVerified,
 			"registrationVerified": resp.RegistrationVerified,
 			"deactivated":          resp.Deactivated,
+			"isAdmin":              resp.IsAdmin,
 		})
 	}
 }
@@ -1055,6 +1056,7 @@ func (uc *UsersClient) GetUserByIdHandler() gin.HandlerFunc {
 			"isVerified":           resp.IsVerified,
 			"registrationVerified": resp.RegistrationVerified,
 			"deactivated":          resp.Deactivated,
+			"isAdmin":              resp.IsAdmin,
 		})
 	}
 }

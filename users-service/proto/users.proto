@@ -88,6 +88,7 @@ message GetUserResponse {
     bool is_verified = 11;
     bool registration_verified = 12;
     bool deactivated = 13;
+    bool is_admin = 14;
 }
 
 message VerifyRequest {
@@ -200,4 +201,5 @@ message GetUserByIdResponse {
     bool is_verified = 11;
     bool registration_verified = 12;
     bool deactivated = 13;
+    bool is_admin = 14;
 }
