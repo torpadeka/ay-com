@@ -11,6 +11,7 @@
     import LandingPage from "./pages/LandingPage.svelte";
     import ForgottenPasswordPage from "./pages/ForgottenPasswordPage.svelte";
     import CompleteDataPage from "./pages/CompleteDataPage.svelte";
+    import ThreadDetailPage from "./pages/ThreadDetailPage.svelte";
 
     let isLoading = $state(true);
     let sessionValue: SessionData | null = $state(null);
@@ -66,8 +67,6 @@
                 currentPath === "/"
             ) {
                 navigate("/main");
-            } else {
-                navigate("/main");
             }
         }
     });
@@ -100,6 +99,7 @@
         <Route path="/forgot-password" component={ForgottenPasswordPage} />
         <Route path="/complete-data" component={CompleteDataPage} />
         <Route path="/main" component={MainPage} />
+        <Route path="/main/:threadId" component={MainPage} />
         <Route path="/" redirect="/landing" />
     </Router>
 </main>

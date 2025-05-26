@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import { getSessionData, refreshSession } from "./users";
 
 // Read the API base URL from environment variables
@@ -22,27 +22,30 @@ const api = axios.create({
 export async function makeAuthenticatedRequest<T>(
     request: (accessToken: string) => Promise<T>
 ): Promise<T> {
-    let session = await getSessionData();
+    const session = await getSessionData();
     if (!session) {
         throw new Error("No session found when making authenticated request!");
     }
 
-    let { accessToken } = session;
+    const { accessToken } = session;
 
     try {
         return await request(accessToken);
-    } catch (error: any) {
-        if (error.response?.status === 401) {
-            console.log("Access token expired, attempting to refresh...");
-            const newSession = await refreshSession();
-            if (!newSession) {
-                throw new Error(
-                    "Failed to refresh token. Please log in again."
-                );
+    } catch (error: unknown) {
+        if (error instanceof AxiosError) {
+            if (error.response?.status === 401) {
+                const newSession = await refreshSession();
+                if (!newSession) {
+                    throw new Error(
+                        "Failed to refresh token. Please log in again."
+                    );
+                }
+                return await request(newSession.accessToken);
             }
-            return await request(newSession.accessToken);
+            throw new Error(error.response?.data?.error || "Request failed");
+        } else {
+            throw new Error("Something went wrong!");
         }
-        throw new Error(error.response?.data?.error || "Request failed");
     }
 }
 

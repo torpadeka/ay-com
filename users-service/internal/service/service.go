@@ -782,7 +782,8 @@ func (s *UsersService) GetUserByToken(ctx context.Context, req *proto.GetUserByT
 			IsBanned:             user.IsBanned,
 			IsPremium:            user.IsPremium,
 			IsPrivate:            user.IsPrivate,
-			Deactivated:          user.Deactivated},
+			Deactivated:          user.Deactivated,
+			IsAdmin:              user.IsAdmin},
 		nil
 }
 
@@ -998,6 +999,9 @@ func (s *UsersService) GetUserById(ctx context.Context, req *proto.GetUserByIdRe
 			IsBanned:             user.IsBanned,
 			IsPremium:            user.IsPremium,
 			IsPrivate:            user.IsPrivate,
-			Deactivated:          user.Deactivated},
+			Deactivated:          user.Deactivated,
+			IsAdmin:              user.IsAdmin,
+		},
+
 		nil
 }

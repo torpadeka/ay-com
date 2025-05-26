@@ -1,0 +1,250 @@
+syntax = "proto3";
+
+package communities;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/ay-com/communities-service/proto";
+
+service CommunitiesService {
+  rpc GetCommunity(GetCommunityRequest) returns (GetCommunityResponse);
+  rpc ListCommunities(ListCommunitiesRequest) returns (ListCommunitiesResponse);
+  rpc SearchCommunities(SearchCommunitiesRequest) returns (SearchCommunitiesResponse);
+  rpc CreateCommunity(CreateCommunityRequest) returns (CreateCommunityResponse);
+  rpc ListCommunityMembers(ListCommunityMembersRequest) returns (ListCommunityMembersResponse);
+  rpc UpdateMemberRole(UpdateMemberRoleRequest) returns (UpdateMemberRoleResponse);
+  rpc CreateJoinRequest(CreateJoinRequestRequest) returns (CreateJoinRequestResponse);
+  rpc ListJoinRequests(ListJoinRequestsRequest) returns (ListJoinRequestsResponse);
+  rpc UpdateJoinRequest(UpdateJoinRequestRequest) returns (UpdateJoinRequestResponse);
+  rpc ListCommunityCategories(ListCommunityCategoriesRequest) returns (ListCommunityCategoriesResponse);
+  rpc CreateCommunityCategory(CreateCommunityCategoryRequest) returns (CreateCommunityCategoryResponse);
+  rpc UpdateCommunityCategory(UpdateCommunityCategoryRequest) returns (UpdateCommunityCategoryResponse);
+  rpc DeleteCommunityCategory(DeleteCommunityCategoryRequest) returns (DeleteCommunityCategoryResponse);
+  rpc UpdateCommunityStatus(UpdateCommunityStatusRequest) returns (UpdateCommunityStatusResponse);
+}
+
+// CommunityStatus defines the approval status of a community.
+enum CommunityStatus {
+  PENDING = 0;
+  APPROVED = 1;
+  REJECTED = 2;
+}
+
+// CommunityRole defines the role of a user in a community.
+enum CommunityRole {
+  OWNER = 0;
+  MODERATOR = 1;
+  MEMBER = 2;
+}
+
+// Community represents a community entity.
+message Community {
+  string id = 1; // Changed from uint32 to string
+  string name = 2;
+  string description = 3;
+  string icon_url = 4; // URL to the community's icon (stored in Supabase)
+  string banner_url = 5; // URL to the community's banner (stored in Supabase)
+  string rules = 6;
+  string creator_id = 7; // Changed from int32 to string
+  google.protobuf.Timestamp created_at = 8;
+  CommunityStatus status = 9;
+  repeated CommunityCategory categories = 10; // Categories associated with the community
+  int32 member_count = 11; // Number of members in the community
+}
+
+// CommunityCategory represents a category for communities.
+message CommunityCategory {
+  string id = 1; // Changed from uint32 to string
+  string name = 2;
+  string description = 3;
+}
+
+// CommunityMember represents a user's membership in a community.
+message CommunityMember {
+  string user_id = 1; // Changed from int32 to string
+  CommunityRole role = 2;
+  google.protobuf.Timestamp joined_at = 3;
+}
+
+// CommunityJoinRequest represents a user's request to join a community.
+message CommunityJoinRequest {
+  string id = 1; // Changed from uint32 to string
+  string community_id = 2; // Changed from uint32 to string
+  string user_id = 3; // Changed from int32 to string
+  google.protobuf.Timestamp requested_at = 4;
+  string status = 5; // PENDING, APPROVED, REJECTED
+}
+
+// Pagination request for paginated responses.
+message PaginationRequest {
+  int32 page = 1; // Page number (1-based)
+  int32 page_size = 2; // Number of items per page (25, 30, or 35)
+}
+
+// Pagination response metadata.
+message PaginationResponse {
+  int32 page = 1;
+  int32 page_size = 2;
+  int32 total_pages = 3;
+  int64 total_items = 4;
+}
+
+// Request to fetch a specific community by ID.
+message GetCommunityRequest {
+  string community_id = 1; // Changed from uint32 to string
+}
+
+// Response for fetching a specific community.
+message GetCommunityResponse {
+  Community community = 1;
+  repeated CommunityMember moderators = 2; // List of moderators
+}
+
+// Request to fetch communities (e.g., joined, available, pending join requests).
+message ListCommunitiesRequest {
+  PaginationRequest pagination = 1;
+  string user_id = 2; // Optional: UserID to fetch joined communities or pending requests
+  string type = 3; // "JOINED", "PENDING_REQUESTS", "AVAILABLE"
+}
+
+// Response for listing communities.
+message ListCommunitiesResponse {
+  repeated Community communities = 1;
+  PaginationResponse pagination = 2;
+}
+
+// Request to search communities with optional category filters.
+message SearchCommunitiesRequest {
+  string query = 1; // Search query
+  repeated string category_ids = 2; // Changed from uint32 to string
+  PaginationRequest pagination = 3;
+}
+
+// Response for searching communities.
+message SearchCommunitiesResponse {
+  repeated Community communities = 1;
+  PaginationResponse pagination = 2;
+}
+
+// Request to create a new community.
+message CreateCommunityRequest {
+  string name = 1;
+  string description = 2;
+  string icon_url = 3;
+  string banner_url = 4;
+  string rules = 5;
+  string creator_id = 6; // Changed from int32 to string
+  repeated string category_ids = 7; // Changed from uint32 to string
+}
+
+// Response for creating a community.
+message CreateCommunityResponse {
+  Community community = 1;
+}
+
+// Request to fetch members of a community.
+message ListCommunityMembersRequest {
+  string community_id = 1; // Changed from uint32 to string
+  string role = 2; // "MEMBER" or "MODERATOR"
+  string search_query = 3; // Optional: Search by user attributes (requires Users microservice integration)
+  PaginationRequest pagination = 4;
+}
+
+// Response for listing community members.
+message ListCommunityMembersResponse {
+  repeated CommunityMember members = 1;
+  PaginationResponse pagination = 2;
+}
+
+// Request to promote or demote a member.
+message UpdateMemberRoleRequest {
+  string community_id = 1; // Changed from uint32 to string
+  string user_id = 2; // Changed from int32 to string
+  CommunityRole new_role = 3; // New role (MODERATOR or MEMBER)
+}
+
+// Empty response for role update.
+message UpdateMemberRoleResponse {}
+
+// Request to create a join request.
+message CreateJoinRequestRequest {
+  string community_id = 1; // Changed from uint32 to string
+  string user_id = 2; // Changed from int32 to string
+}
+
+// Response for creating a join request.
+message CreateJoinRequestResponse {
+  CommunityJoinRequest join_request = 1;
+}
+
+// Request to fetch join requests for a community.
+message ListJoinRequestsRequest {
+  string community_id = 1; // Changed from uint32 to string
+  PaginationRequest pagination = 2;
+}
+
+// Response for listing join requests.
+message ListJoinRequestsResponse {
+  repeated CommunityJoinRequest join_requests = 1;
+  PaginationResponse pagination = 2;
+}
+
+// Request to update a join request (accept/reject).
+message UpdateJoinRequestRequest {
+  string join_request_id = 1; // Changed from uint32 to string
+  string status = 2; // "APPROVED" or "REJECTED"
+}
+
+// Empty response for updating a join request.
+message UpdateJoinRequestResponse {}
+
+// Request to fetch community categories.
+message ListCommunityCategoriesRequest {
+  PaginationRequest pagination = 1;
+}
+
+// Response for listing community categories.
+message ListCommunityCategoriesResponse {
+  repeated CommunityCategory categories = 1;
+  PaginationResponse pagination = 2;
+}
+
+// Request to create a community category.
+message CreateCommunityCategoryRequest {
+  string name = 1;
+  string description = 2;
+}
+
+// Response for creating a community category.
+message CreateCommunityCategoryResponse {
+  CommunityCategory category = 1;
+}
+
+// Request to update a community category.
+message UpdateCommunityCategoryRequest {
+  string category_id = 1; // Changed from uint32 to string
+  string name = 2;
+  string description = 3;
+}
+
+// Response for updating a community category.
+message UpdateCommunityCategoryResponse {
+  CommunityCategory category = 1;
+}
+
+// Request to delete a community category.
+message DeleteCommunityCategoryRequest {
+  string category_id = 1; // Changed from uint32 to string
+}
+
+// Empty response for deleting a community category.
+message DeleteCommunityCategoryResponse {}
+
+// Request to update a community's status (for admin approval).
+message UpdateCommunityStatusRequest {
+  string community_id = 1; // Changed from uint32 to string
+  CommunityStatus status = 2; // APPROVED or REJECTED
+}
+
+// Empty response for updating community status.
+message UpdateCommunityStatusResponse {}

@@ -15,7 +15,7 @@ func ConnectDB(dsn string, logger *logger.Logger) (*gorm.DB, error) {
 		logger.Error("Failed to connect to database: " + err.Error())
 		return nil, err
 	}
-	// Run raw SQL to create enum types
+
 	if err := db.Exec(`
 		DO $$ BEGIN
 			CREATE TYPE reply_policy_enum AS ENUM ('Everyone', 'AccountsYouFollow', 'VerifiedAccounts');
@@ -33,7 +33,7 @@ func ConnectDB(dsn string, logger *logger.Logger) (*gorm.DB, error) {
 	}
 
 	// Run migrations
-	err = db.AutoMigrate(&model.Thread{}, &model.Category{}, &model.Poll{}, &model.PollOption{}, &model.PollVote{}, &model.File{}, &model.Like{}, &model.Bookmark{})
+	err = db.AutoMigrate(&model.Thread{}, &model.Category{}, &model.Poll{}, &model.PollOption{}, &model.PollVote{}, &model.File{}, &model.Like{}, &model.Bookmark{}, &model.Mention{}, &model.Hashtag{})
 	if err != nil {
 		logger.Error("Failed to run migrations: " + err.Error())
 		return nil, err

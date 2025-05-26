@@ -11,18 +11,24 @@
         Search,
         Settings,
         SunMoon,
+        UserCog,
         UserPen,
         Users,
     } from "lucide-svelte";
     import { theme, toggleTheme } from "../lib/stores";
     import { onMount } from "svelte";
-    import type { GetUserByTokenResponse } from "../lib/users"; 
+    import type { GetUserByTokenResponse } from "../lib/users";
     import { getUserByToken } from "../lib/users";
     import HomePage from "./HomePage.svelte";
+    import ThreadDetailPage from "./ThreadDetailPage.svelte";
+    import AdminPage from "./AdminPage.svelte";
+
+    const { threadId } = $props<{ id: string }>();
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
     let username = $state<string>("");
+    let userIsAdmin = $state<boolean>(false);
 
     onMount(async () => {
         userData = await getUserByToken();
@@ -39,9 +45,18 @@
         } else {
             username = userData.username;
         }
+
+        if (userData.isAdmin) {
+        }
     });
 
     let currentPage = $state("home");
+
+    onMount(() => {
+        if (threadId !== undefined && threadId !== "") {
+            currentPage = "thread-detail";
+        }
+    });
 </script>
 
 <main>
@@ -194,6 +209,21 @@
                         <Settings size={25} />
                         <div class="menu-text">Settings</div>
                     </button>
+                    {#if userIsAdmin}
+                        <button
+                            class="menu-button transparent-button"
+                            style={currentPage === "admin"
+                                ? "color: #00a6ff;"
+                                : ""}
+                            onclick={() => {
+                                if (currentPage !== "admin")
+                                    currentPage = "admin";
+                            }}
+                        >
+                            <UserCog size={25} />
+                            <div class="menu-text">Admin</div>
+                        </button>
+                    {/if}
                 </div>
             </div>
             <div class="left-bottom-bar">
@@ -224,8 +254,14 @@
             </div>
         </div>
         <div class="mid-bar">
+            {#if currentPage === "admin"}
+                <AdminPage />
+            {/if}
             {#if currentPage === "home"}
                 <HomePage />
+            {/if}
+            {#if currentPage === "thread-detail" && threadId !== undefined && threadId !== ""}
+                <ThreadDetailPage />
             {/if}
         </div>
         <div class="right-bar hide-scrollbar">
@@ -297,6 +333,7 @@
     }
 
     .left-bottom-bar {
+        width: 100%;
         display: flex;
         flex-direction: column;
         justify-content: start;
@@ -375,12 +412,12 @@
         width: 95%;
         display: flex;
         flex-direction: row;
-        justify-content: center;
+        justify-content: space-between;
         align-items: center;
         border-radius: 1rem;
         padding-left: 0.7rem;
         padding-right: 1rem;
-        gap: 1rem;
+        gap: 0.3rem;
         cursor: pointer;
     }
 
@@ -390,6 +427,13 @@
         justify-content: center;
         align-items: center;
         gap: 0.5rem;
+    }
+
+    .profile-names {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
     }
 
     .username {

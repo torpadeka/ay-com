@@ -8,6 +8,7 @@
         MapPin,
         MessageCircle,
         Repeat2,
+        X,
     } from "lucide-svelte";
     import {
         getUserByToken,
@@ -15,32 +16,49 @@
         type GetUserByTokenResponse,
     } from "../lib/users";
     import {
+        bookmarkThread,
+        castPollVote,
         createThread,
         getThreads,
+        likeThread,
+        unbookmarkThread,
+        unlikeThread,
         type GetThreadsResponse,
         type Thread,
     } from "../lib/threads";
     import { onMount } from "svelte";
 
+    let loading = $state(true);
+
     let userData = $state<GetUserByTokenResponse | null>(null);
     let selectedHeaderTab = $state(1);
-    let threads = $state<Thread[]>([]); // Store fetched threads
-    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map()); // Map userId to user data
+    let threads = $state<Thread[]>([]);
+    let nextPageToken = $state("");
+    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map());
 
     onMount(async () => {
         userData = await getUserByToken();
         if (userData?.userId) {
-            await fetchThreads(); // Fetch threads on mount
-            await fetchUserDataForThreads(); // Fetch user data after threads
+            await fetchThreads();
+            await fetchUserDataForThreads();
+            loading = false;
         }
     });
 
+    interface PollDraft {
+        question: string;
+        options: string[];
+    }
+
     let postInputValue = $state("");
     let textareaElement = $state<HTMLTextAreaElement | null>(null);
+    let fileInput = $state<HTMLInputElement | null>(null);
+    let selectedFiles = $state<File[]>([]);
+    let postPoll = $state<PollDraft | null>(null);
 
     function adjustTextareaHeight() {
         if (textareaElement) {
-            textareaElement.style.height = "auto";
+            textareaElement.style.height = "1rem";
             const maxHeight = 800;
             const newHeight = Math.min(textareaElement.scrollHeight, maxHeight);
             textareaElement.style.height = `${newHeight}px`;
@@ -69,12 +87,6 @@
         replySetting = value;
     }
 
-    function closeReplySetting(event: MouseEvent) {
-        if (!(event.target as HTMLElement).closest(".reply-setting-popup")) {
-            showReplySetting = false;
-        }
-    }
-
     // Map replySetting to the API's expected replyPolicy values
     function mapReplySettingToPolicy(setting: string): string {
         switch (setting) {
@@ -90,17 +102,101 @@
         }
     }
 
+    // Toggle poll creation form
+    function togglePollForm() {
+        if (postPoll) {
+            // Reset poll when closing the form
+            postPoll = null;
+        } else {
+            // Initialize a new poll draft
+            postPoll = {
+                question: "",
+                options: ["", ""], // Start with 2 empty options
+            };
+            // Clear media files since they are mutually exclusive
+            selectedFiles = [];
+        }
+    }
+
+    // Update poll question
+    function updatePollQuestion(event: Event) {
+        const input = event.target as HTMLInputElement;
+        if (postPoll) {
+            postPoll.question = input.value;
+        }
+    }
+
+    // Update a poll option
+    function updatePollOption(index: number, value: string) {
+        if (postPoll) {
+            postPoll.options[index] = value;
+        }
+    }
+
+    // Add a new poll option (max 4 options)
+    function addPollOption() {
+        if (postPoll && postPoll.options.length < 4) {
+            postPoll.options = [...postPoll.options, ""];
+        }
+    }
+
+    // Remove a poll option (minimum 2 options)
+    function removePollOption(index: number) {
+        if (postPoll && postPoll.options.length > 2) {
+            postPoll.options = postPoll.options.filter((_, i) => i !== index);
+        }
+    }
+
+    function handleFileSelect(event: Event) {
+        const input = event.target as HTMLInputElement;
+        if (input.files) {
+            const files = Array.from(input.files);
+            // Validate files (e.g., type, size, count)
+            const validFiles = files.filter((file) => {
+                const isValidType = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/gif",
+                    "video/mp4",
+                    "video/webm",
+                ].includes(file.type);
+                const isValidSize = file.size <= 50 * 1024 * 1024; // 50 MB limit
+                return isValidType && isValidSize;
+            });
+            // Limit to 4 files (like X)
+            selectedFiles = validFiles.slice(0, 4);
+            // Reset input to allow re-selecting the same file
+            input.value = "";
+        }
+    }
+
+    // Trigger file input click
+    function openFilePicker() {
+        if (fileInput) {
+            fileInput.click();
+        }
+    }
+
+    // Remove a selected file
+    function removeFile(index: number) {
+        selectedFiles = selectedFiles.filter((_, i) => i !== index);
+    }
+
     // Create a new thread
     async function handleCreateThread() {
-        if (!userData?.userId || !postInputValue.trim()) return;
+        if (!userData?.userId) return;
 
         try {
             await createThread({
                 userId: userData.userId.toString(),
                 content: postInputValue,
                 replyPolicy: mapReplySettingToPolicy(replySetting),
+                media: selectedFiles,
+                pollQuestion: postPoll?.question,
+                pollOptions: postPoll?.options.join(","),
             });
-            postInputValue = ""; // Clear input
+            postInputValue = "";
+            selectedFiles = [];
             adjustTextareaHeight();
             await fetchThreads(); // Refresh threads after posting
             await fetchUserDataForThreads(); // Refresh user data
@@ -121,6 +217,8 @@
 
             threads = response.threads;
             console.log(threads);
+
+            nextPageToken = response.nextPageToken || "";
         } catch (error) {
             console.error("Failed to fetch threads:", error);
         }
@@ -130,7 +228,9 @@
     async function fetchUserDataForThreads() {
         if (!threads.length) return;
 
-        const userIds = [...new Set(threads.map((thread) => thread.userId.toString()))]; // Ensure userId is a string
+        const userIds = [
+            ...new Set(threads.map((thread) => thread.userId.toString())),
+        ]; // Ensure userId is a string
         const newMap = new Map(userMap); // Clone the current map
         for (const userId of userIds) {
             if (!newMap.get(userId)) {
@@ -189,6 +289,107 @@
         if (videoExtensions.includes(extension)) return "video";
         return "unknown";
     }
+
+    async function handleVote(thread: Thread, optionIndex: number) {
+        if (!userData?.userId || !thread?.poll) return;
+
+        try {
+            const pollId = thread.poll.id;
+            const pollOptionId = thread.poll.options[optionIndex].id; // Access id from the object
+            console.log("Voting with:", {
+                userId: userData.userId,
+                pollId,
+                pollOptionId,
+                optionIndex,
+            });
+            const updatedThread = await castPollVote(
+                userData.userId.toString(),
+                pollId,
+                pollOptionId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to cast vote:", error);
+        }
+    }
+
+    async function handleLike(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            const updatedThread = await likeThread(
+                userData?.userId.toString(),
+                threadId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to like thread:", error);
+        }
+    }
+
+    async function handleUnlike(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            const updatedThread = await unlikeThread(
+                userData?.userId.toString(),
+                threadId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to like thread:", error);
+        }
+    }
+
+    async function handleBookmark(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            const updatedThread = await bookmarkThread(
+                userData?.userId.toString(),
+                threadId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to like thread:", error);
+        }
+    }
+
+    async function handleUnbookmark(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            const updatedThread = await unbookmarkThread(
+                userData?.userId.toString(),
+                threadId
+            );
+
+            threads = threads.map((t) =>
+                t.id === updatedThread.id ? updatedThread : t
+            );
+            await fetchUserDataForThreads();
+        } catch (error) {
+            console.error("Failed to like thread:", error);
+        }
+    }
+
+    function openThreadReply(threadId: string) {}
 </script>
 
 <main>
@@ -231,6 +432,101 @@
                     placeholder="What's happening?"
                 >
                 </textarea>
+                {#if postPoll}
+                    <div class="poll-form themed-background themed-text-invert">
+                        <div class="poll-question">
+                            <input
+                                type="text"
+                                placeholder="Ask a question"
+                                value={postPoll.question}
+                                oninput={updatePollQuestion}
+                                class="poll-input themed-background themed-text-invert"
+                            />
+                        </div>
+                        <div class="poll-options">
+                            {#each postPoll.options as option, index}
+                                <div class="poll-option">
+                                    <input
+                                        type="text"
+                                        placeholder={`Option ${index + 1}`}
+                                        value={option}
+                                        oninput={(e) =>
+                                            updatePollOption(
+                                                index,
+                                                (e.target as HTMLInputElement)
+                                                    .value
+                                            )}
+                                        class="poll-input themed-background themed-text-invert"
+                                    />
+                                    {#if postPoll.options.length > 2}
+                                        <button
+                                            class="remove-option-button"
+                                            onclick={() =>
+                                                removePollOption(index)}
+                                        >
+                                            <X size={15} />
+                                        </button>
+                                    {/if}
+                                </div>
+                            {/each}
+                            {#if postPoll.options.length < 4}
+                                <div>
+                                    <button
+                                        class="add-option-button button"
+                                        onclick={addPollOption}
+                                    >
+                                        Add option
+                                    </button>
+                                    <button
+                                        class="remove-poll-button"
+                                        onclick={togglePollForm}
+                                    >
+                                        Remove Poll
+                                    </button>
+                                </div>
+                            {/if}
+                        </div>
+                    </div>
+                {/if}
+                {#if selectedFiles && selectedFiles.length > 0}
+                    <div class="thread-media-wrapper">
+                        <div class="thread-media">
+                            {#each selectedFiles as file, index}
+                                <div
+                                    class="media-item-container"
+                                    class:span-full={selectedFiles.length %
+                                        2 !==
+                                        0 && index === selectedFiles.length - 1}
+                                >
+                                    <button
+                                        class="remove-post-file-button"
+                                        aria-label="Remove File"
+                                        onclick={() => removeFile(index)}
+                                    >
+                                        <X size={15}></X>
+                                    </button>
+                                    {#if file.type.startsWith("image/")}
+                                        <img
+                                            src={URL.createObjectURL(file)}
+                                            alt="Media"
+                                            class="media-item"
+                                        />
+                                    {:else if file.type.startsWith("video/")}
+                                        <video controls class="media-item">
+                                            <track kind="captions" />
+                                            <source
+                                                src={URL.createObjectURL(file)}
+                                                type="video/mp4"
+                                            />
+                                            Your browser does not support the video
+                                            tag.
+                                        </video>
+                                    {/if}
+                                </div>
+                            {/each}
+                        </div>
+                    </div>
+                {/if}
                 <div class="reply-setting-menu">
                     <button
                         class="reply-setting blue-text"
@@ -296,11 +592,24 @@
                     <div class="post-thread-options-menu">
                         <button
                             class="post-thread-options-button transparent-button"
+                            onclick={openFilePicker}
+                            disabled={postPoll !== null}
                         >
                             <Image size={18} />
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/gif,video/mp4,video/webm"
+                                multiple
+                                bind:this={fileInput}
+                                onchange={handleFileSelect}
+                                class="hidden"
+                            />
                         </button>
                         <button
                             class="post-thread-options-button transparent-button"
+                            disabled={selectedFiles.length !== 0 ||
+                                postPoll !== null}
+                            onclick={togglePollForm}
                         >
                             <LayoutList size={18} />
                         </button>
@@ -317,31 +626,142 @@
                     </div>
                     <button
                         onclick={handleCreateThread}
-                        class="post-button button">Post</button
+                        class="post-button button"
+                        disabled={postInputValue === "" &&
+                            selectedFiles.length === 0 &&
+                            (!postPoll ||
+                                postPoll.question === "" ||
+                                postPoll.options.some((opt) => opt === ""))}
+                        >Post</button
                     >
                 </div>
             </div>
         </div>
         <!-- Public rendered threads -->
         <div class="threads">
-            {#each threads as thread}
+            {#if loading === true}
                 <div class="thread-box">
+                    <div class="skeleton profile-picture"></div>
+                    <div class="thread-skeleton-menu">
+                        <div class="skeleton top"></div>
+                        <div class="skeleton middle"></div>
+                        <div class="skeleton bottom"></div>
+                    </div>
+                </div>
+                <div class="thread-box">
+                    <div class="skeleton profile-picture"></div>
+                    <div class="thread-skeleton-menu">
+                        <div class="skeleton top"></div>
+                        <div class="skeleton middle"></div>
+                        <div class="skeleton bottom"></div>
+                    </div>
+                </div>
+                <div class="thread-box">
+                    <div class="skeleton profile-picture"></div>
+                    <div class="thread-skeleton-menu">
+                        <div class="skeleton top"></div>
+                        <div class="skeleton middle"></div>
+                        <div class="skeleton bottom"></div>
+                    </div>
+                </div>
+            {/if}
+            {#each threads as thread}
+                <div
+                    class="thread-box"
+                    role="button"
+                    tabindex="0"
+                    onkeydown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            openThreadReply(thread.id);
+                        }
+                    }}
+                    onclick={() => openThreadReply(thread.id)}
+                >
                     {#if userMap.get(thread.userId.toString())}
                         <img
-                            src={userMap.get(thread.userId.toString())?.profilePictureUrl || "#"}
-                            alt="Profile"
+                            src={userMap.get(thread.userId.toString())
+                                ?.profilePictureUrl || "#"}
+                            alt="#"
                             class="profile-picture"
                         />
-                        <div class="post-thread-input-menu">
+                        <div class="thread-box-menu">
                             <div class="thread-owner-info themed-text-invert">
-                                <span class="name">{userMap.get(thread.userId.toString())?.name || "Unknown"}</span>
-                                <span class="username pale-text">@{userMap.get(thread.userId.toString())?.username || "unknown"}</span>
+                                <span class="name"
+                                    >{userMap.get(thread.userId.toString())
+                                        ?.name || "Unknown"}</span
+                                >
+                                <span class="username pale-text"
+                                    >@{userMap.get(thread.userId.toString())
+                                        ?.username || "unknown"}</span
+                                >
                                 <span class="pale-text">•</span>
-                                <span class="time pale-text">{formatRelativeTime(thread.createdAt)}</span>
+                                <span class="time pale-text"
+                                    >{formatRelativeTime(
+                                        thread.createdAt
+                                    )}</span
+                                >
                             </div>
                             <div class="thread-content themed-text-invert">
                                 {thread.content}
                             </div>
+                            {#if thread.poll}
+                                <div class="thread-poll">
+                                    <div
+                                        class="thread-poll-question thread-poll-option-item-text"
+                                    >
+                                        {thread.poll.question}
+                                    </div>
+                                    {#each thread.poll.options as option, index}
+                                        <div
+                                            role="button"
+                                            tabindex="0"
+                                            onkeydown={(event) => {
+                                                if (
+                                                    event.key === "Enter" ||
+                                                    event.key === " "
+                                                ) {
+                                                    event.preventDefault();
+                                                    handleVote(thread, index);
+                                                }
+                                            }}
+                                            onclick={() =>
+                                                handleVote(thread, index)}
+                                            class="thread-poll-option-wrapper"
+                                        >
+                                            <div
+                                                class="thread-poll-option themed-background"
+                                            >
+                                                <div
+                                                    class="thread-poll-option-item"
+                                                >
+                                                    <span
+                                                        class="thread-poll-option-item themed-text"
+                                                        >{option.text}</span
+                                                    >
+                                                    <span class="themed-text"
+                                                        >{thread.poll
+                                                            .percentages?.[
+                                                            index
+                                                        ] || 0}%</span
+                                                    >
+                                                </div>
+                                                <div
+                                                    class={"thread-poll-option-fill " +
+                                                        (thread.poll
+                                                            .userVotes &&
+                                                        thread.poll.userVotes[
+                                                            index
+                                                        ]
+                                                            ? "voted"
+                                                            : "")}
+                                                    style={`width: ${thread.poll.percentages?.[index] ?? 0}%;`}
+                                                ></div>
+                                            </div>
+                                        </div>
+                                    {/each}
+                                </div>
+                            {/if}
                             {#if thread.fileUrls && thread.fileUrls.length > 0}
                                 <div class="thread-media-wrapper">
                                     <div class="thread-media">
@@ -353,7 +773,8 @@
                                                     2 !==
                                                     0 &&
                                                     index ===
-                                                        thread.fileUrls.length - 1}
+                                                        thread.fileUrls.length -
+                                                            1}
                                             >
                                                 {#if getMediaType(url) === "image" || getMediaType(url) === "gif"}
                                                     <img
@@ -366,7 +787,9 @@
                                                         controls
                                                         class="media-item"
                                                     >
-                                                        <track kind="captions" />
+                                                        <track
+                                                            kind="captions"
+                                                        />
                                                         <source
                                                             src={url}
                                                             type="video/mp4"
@@ -382,22 +805,42 @@
                             {/if}
                             <div class="thread-options">
                                 <div class="thread-info">
-                                    <button class="reply thread-action pale-text">
-                                        <MessageCircle size={20} />
+                                    <button
+                                        class="reply thread-action pale-text"
+                                    >
+                                        <MessageCircle size={17} />
                                         <span>{thread.replyCount}</span>
                                     </button>
-                                    <button class="repost thread-action pale-text">
+                                    <button
+                                        class="repost thread-action pale-text"
+                                    >
                                         <Repeat2 size={20} />
                                         <span>{thread.repostCount}</span>
                                     </button>
-                                    <button class="like thread-action pale-text">
-                                        <Heart size={20} />
+                                    <button
+                                        class={"like thread-action pale-text " +
+                                            (thread.isLiked ? "liked" : "")}
+                                        onclick={() => {
+                                            if (!thread.isLiked)
+                                                handleLike(thread.id);
+                                            else handleUnlike(thread.id);
+                                        }}
+                                    >
+                                        <Heart size={17} />
                                         <span>{thread.likeCount}</span>
                                     </button>
                                 </div>
                                 <div>
                                     <button
-                                        class="bookmark thread-action pale-text"
+                                        class={"bookmark thread-action pale-text " +
+                                            (thread.isBookmarked
+                                                ? "bookmarked"
+                                                : "")}
+                                        onclick={() => {
+                                            if (!thread.isBookmarked)
+                                                handleBookmark(thread.id);
+                                            else handleUnbookmark(thread.id);
+                                        }}
                                     >
                                         <Bookmark size={20} />
                                         <span>{thread.bookmarkCount}</span>
@@ -457,7 +900,7 @@
         border-bottom: 1px solid rgb(47, 51, 54);
         display: flex;
         flex-direction: row;
-        justify-content: center;
+        justify-content: start;
         align-items: start;
         padding: 0.5rem 0.5rem;
         gap: 1rem;
@@ -471,7 +914,7 @@
     }
 
     .post-thread-input-menu {
-        width: 90%;
+        width: 92%;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -491,6 +934,82 @@
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
         padding-right: 0.5rem;
         padding-top: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .poll-form {
+        width: 95%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 1rem;
+        border: 1px solid rgb(47, 51, 54);
+        padding: 0.75rem 0.75rem;
+        border-radius: 1rem;
+    }
+
+    .poll-question {
+        width: 100%;
+    }
+
+    .poll-options {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 0.5rem;
+    }
+
+    .poll-option {
+        width: 100%;
+        position: relative;
+    }
+
+    .remove-option-button {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        z-index: 10;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 1rem;
+        height: 1rem;
+        outline: none;
+        border: none;
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 1rem;
+        background-color: white;
+        cursor: pointer;
+    }
+
+    .poll-input {
+        width: 100%;
+        resize: none;
+        max-height: 30rem;
+        box-sizing: border-box;
+        border: none;
+        outline: none;
+        font-size: 1rem;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        border: 1px solid rgb(47, 51, 54);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.5rem;
+        padding-right: 2rem;
+    }
+
+    .remove-poll-button {
+        background-color: red;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        cursor: pointer;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
     }
 
     .reply-setting-menu {
@@ -561,6 +1080,15 @@
             padding: 0.25rem 0.3rem;
         }
 
+        .post-thread-options-button:disabled {
+            color: #00a6ff;
+            outline: none;
+            border: none;
+            background: none;
+            padding: 0.25rem 0.3rem;
+            filter: brightness(60%);
+        }
+
         .post-thread-options-menu {
             display: flex;
             flex-direction: row;
@@ -574,6 +1102,41 @@
         font-weight: bold;
     }
 
+    .thread-skeleton-menu {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 1rem;
+    }
+
+    .skeleton {
+        &.profile-picture {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+        }
+
+        &.top {
+            width: 10rem;
+            height: 0.75rem;
+            border-radius: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        &.middle {
+            width: 28rem;
+            height: 0.75rem;
+            border-radius: 1rem;
+        }
+
+        &.bottom {
+            width: 30rem;
+            height: 10rem;
+            border-radius: 1rem;
+        }
+    }
+
     .threads {
         width: 100%;
         display: flex;
@@ -583,15 +1146,25 @@
         font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 
         .thread-box {
+            cursor: pointer;
             width: 100%;
             min-height: 6rem;
             border-bottom: 1px solid rgb(47, 51, 54);
             display: flex;
             flex-direction: row;
-            justify-content: center;
+            justify-content: start;
             align-items: start;
             padding: 0.5rem 0.5rem;
             gap: 1rem;
+
+            .thread-box-menu {
+                width: 90%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: start;
+                gap: 0.3rem;
+            }
 
             .thread-info {
                 display: flex;
@@ -601,55 +1174,69 @@
                 gap: 1rem;
             }
 
-            .thread-content {
-                margin-bottom: 0.5rem;
-            }
-
-            .thread-media-wrapper {
+            .thread-poll {
                 width: 98%;
+                height: 100%;
+                border: 1px solid rgb(45, 48, 51);
                 border-radius: 1rem;
-                overflow: hidden;
-                background-color: #000; // Enhance rounded frame
-                border: 1px solid rgb(47, 51, 54); // Define the frame
+                padding: 0.5rem 0.5rem;
+                cursor: default;
+
+                .thread-poll-option-wrapper {
+                    cursor: pointer;
+                }
+
+                .thread-poll-option {
+                    width: 100%;
+                    height: 100%;
+                    border: 1px solid rgb(45, 48, 51);
+                    border-radius: 0.5rem;
+                    padding: 0.5rem 0.5rem;
+                    margin-top: 0.5rem;
+                    position: relative;
+                    cursor: pointer;
+                    z-index: -2;
+                }
+
+                .thread-poll-option-item-text {
+                    display: flex;
+                    flex-direction: row;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 0 0.5rem;
+                }
+
+                .thread-poll-option-item {
+                    display: flex;
+                    flex-direction: row;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 1rem;
+                    padding: 0 0.25rem;
+                    pointer-events: none;
+                }
+
+                .thread-poll-option-fill {
+                    height: 100%;
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    background-color: rgb(119, 119, 119);
+                    z-index: -1;
+                    pointer-events: none;
+                    border-radius: 0.45rem;
+                    
+                    &.voted {
+                        background-color: #00a6ff;
+                    }
+                }
             }
 
-            .thread-media {
-                display: grid;
-                grid-template-columns: repeat(2, 1fr);
-                grid-auto-rows: minmax(
-                    0,
-                    16rem
-                ); // Match the max-height of media items
-                gap: 0.1rem; // Consistent gap for both horizontal and vertical
+            .thread-content {
                 width: 100%;
-                padding: 0; // Remove padding to avoid extra space
-
-                .media-item-container {
-                    width: 100%;
-                    height: 100%; // Ensure container fills the grid cell
-                    overflow: hidden; // Prevent content from overflowing the grid cell
-                }
-
-                .media-item-container.span-full {
-                    grid-column: span 2; // Span both columns for the last item when odd
-                }
-
-                .media-item {
-                    max-width: 100%;
-                    width: 100%; // Ensure full width within container
-                    max-height: 16rem; // Cap the height at 12rem
-                    height: auto; // Allow height to adjust within max-height
-                    object-fit: cover;
-                    display: block; // Ensure proper rendering
-                }
-
-                video.media-item {
-                    background-color: #000; // Better contrast for videos
-                    max-width: 100%;
-                    width: 100%;
-                    max-height: 12rem; // Match the max-height for consistency
-                    height: auto;
-                }
+                word-wrap: break-word;
+                margin-bottom: 0.5rem;
+                padding-right: 0.5rem;
             }
 
             .thread-action {
@@ -687,8 +1274,17 @@
                 color: rgb(255, 90, 90);
             }
 
+            .liked {
+                color: rgb(255, 90, 90);
+            }
+
             .bookmark:hover {
                 color: #00a6ff;
+            }
+
+            .bookmarked {
+                color: #00a6ff;
+
             }
         }
 
@@ -702,6 +1298,70 @@
             .name {
                 font-weight: bold;
             }
+        }
+    }
+
+    .thread-media-wrapper {
+        width: 98%;
+        border-radius: 1rem;
+        overflow: hidden;
+        background-color: #000; // Enhance rounded frame
+        border: 1px solid rgb(47, 51, 54); // Define the frame
+    }
+
+    .thread-media {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-auto-rows: minmax(0, 100%); // Match the max-height of media items
+        gap: 0.1rem; // Consistent gap for both horizontal and vertical
+        width: 100%;
+        padding: 0; // Remove padding to avoid extra space
+
+        .remove-post-file-button {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 1rem;
+            height: 1rem;
+            outline: none;
+            border: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 1rem;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        .media-item-container {
+            width: 100%;
+            height: 100%; // Ensure container fills the grid cell
+            overflow: hidden; // Prevent content from overflowing the grid cell
+            position: relative;
+        }
+
+        .media-item-container.span-full {
+            grid-column: span 2; // Span both columns for the last item when odd
+        }
+
+        .media-item {
+            max-width: 100%;
+            width: 100%; // Ensure full width within container
+            max-height: 16rem; // Cap the height at 12rem
+            height: 100%; // Allow height to adjust within max-height
+            object-fit: cover;
+            display: block; // Ensure proper rendering
+        }
+
+        video.media-item {
+            background-color: #000; // Better contrast for videos
+            max-width: 100%;
+            width: 100%;
+            max-height: 12rem; // Match the max-height for consistency
+            height: auto;
         }
     }
 </style>

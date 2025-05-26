@@ -25,6 +25,7 @@ type User struct {
 	SecurityAnswerHash   string    `gorm:"size:255"`
 	Deactivated          bool      `gorm:"default:false"`
 	NewsletterSubscribed bool      `gorm:"default:false"`
+	IsAdmin              bool      `gorm:"default:false"`
 }
 
 type RefreshToken struct {

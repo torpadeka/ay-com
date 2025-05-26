@@ -51,20 +51,22 @@ func NewThreadsClient(threadsServiceAddr string, logger model.Logger, config mod
 // @Produce      json
 // @Param        user_id          formData  string  true  "User ID"
 // @Param        content          formData  string  true  "Thread content"
-// @Param        media            formData  file    false  "Media files (jpg, png, jpeg, mp4, etc., max 10MB each)"
+// @Param        media            formData  file    false  "Media files (jpg, png, jpeg, mp4, etc., max 50MB each)"
 // @Param        community_id     formData  string  false  "Community ID (optional)"
 // @Param        reply_policy     formData  string  false  "Reply policy (e.g., EVERYONE, ACCOUNTS_YOU_FOLLOW, VERIFIED_ACCOUNTS)"
 // @Param        scheduled_at     formData  string  false  "Scheduled time (RFC3339 format, e.g., 2025-05-08T10:00:00Z)"
 // @Param        category_ids     formData  string  false  "Comma-separated category IDs"
 // @Param        poll_question    formData  string  false  "Poll question"
 // @Param        poll_options     formData  string  false  "Comma-separated poll options (at least 2 options required if poll_question is provided)"
+// @Param        hashtags         formData  string  false  "Comma-separated hashtags"
+// @Param        mentions         formData  string  false  "Comma-separated user IDs for mentions"
 // @Success      200  {object}  proto.CreateThreadResponse  "Thread created successfully"
 // @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or content"
 // @Failure      500  {object}  model.ErrorResponse  "Internal server error"
 // @Router       /api/threads [post]
 func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {
+		if err := c.Request.ParseMultipartForm(50 << 20); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form"})
 			return
 		}
@@ -77,6 +79,8 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 		categoryIDsStr := c.Request.FormValue("category_ids")
 		pollQuestion := c.Request.FormValue("poll_question")
 		pollOptionsStr := c.Request.FormValue("poll_options")
+		hashtagsStr := c.Request.FormValue("hashtags")
+		mentionsStr := c.Request.FormValue("mentions")
 
 		if userID == "" || content == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and content are required"})
@@ -87,13 +91,12 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 		fileURLs := make([]string, 0)
 		if files := c.Request.MultipartForm.File["media"]; len(files) > 0 {
 			for _, fileHeader := range files {
-				if fileHeader.Size > 10*1024*1024 {
-					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 10MB"})
+				if fileHeader.Size > 50*1024*1024 {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 50MB"})
 					return
 				}
 
-				pathPrefix := fmt.Sprintf("threads/%s", userID)
-				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader, pathPrefix)
+				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader)
 				if err != nil {
 					tc.logger.Errorf("Failed to upload file to Supabase: %v", err)
 					continue
@@ -123,7 +126,6 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 				return
 			}
 
-			// Split poll options and clean them
 			var options []string
 			for _, opt := range strings.Split(pollOptionsStr, ",") {
 				trimmedOpt := strings.TrimSpace(opt)
@@ -132,20 +134,45 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 				}
 			}
 
-			// Validate the number of poll options (at least 2)
 			if len(options) < 2 {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "At least 2 poll options are required"})
 				return
 			}
 
+			pollOptions := make([]*proto.PollOption, len(options))
+			for i, opt := range options {
+				pollOptions[i] = &proto.PollOption{Text: opt}
+			}
+
 			poll = &proto.Poll{
 				Question: pollQuestion,
-				Options:  options,
+				Options:  pollOptions,
 			}
 		} else if pollOptionsStr != "" {
-			// If poll_options are provided but poll_question is not, return an error
 			c.JSON(http.StatusBadRequest, gin.H{"error": "poll_question is required when poll_options are provided"})
 			return
+		}
+
+		// Parse hashtags
+		var hashtags []string
+		if hashtagsStr != "" {
+			for _, hashtag := range strings.Split(hashtagsStr, ",") {
+				hashtag = strings.TrimSpace(hashtag)
+				if hashtag != "" {
+					hashtags = append(hashtags, hashtag)
+				}
+			}
+		}
+
+		// Parse mentions
+		var mentions []string
+		if mentionsStr != "" {
+			for _, mention := range strings.Split(mentionsStr, ",") {
+				mention = strings.TrimSpace(mention)
+				if mention != "" {
+					mentions = append(mentions, mention)
+				}
+			}
 		}
 
 		// Parse reply policy
@@ -181,6 +208,8 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 			ScheduledAt: scheduledAtPtr,
 			CategoryIds: categoryIDs,
 			Poll:        poll,
+			Hashtags:    hashtags,
+			Mentions:    mentions,
 		}
 
 		resp, err := tc.client.CreateThread(c.Request.Context(), req)
@@ -212,15 +241,21 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 // @Param        user_id          formData  string  true  "User ID"
 // @Param        parent_thread_id formData  string  true  "Parent thread ID"
 // @Param        content          formData  string  true  "Reply content"
-// @Param        media            formData  file    false  "Media files (jpg, png, jpeg, mp4, etc., max 10MB each)"
+// @Param        media            formData  file    false  "Media files (jpg, png, jpeg, mp4, etc., max 50MB each)"
 // @Param        community_id     formData  string  false  "Community ID (optional, inherited from parent if not specified)"
+// @Param        reply_policy     formData  string  false  "Reply policy (e.g., EVERYONE, ACCOUNTS_YOU_FOLLOW, VERIFIED_ACCOUNTS)"
+// @Param        category_ids     formData  string  false  "Comma-separated category IDs"
+// @Param        poll_question    formData  string  false  "Poll question"
+// @Param        poll_options     formData  string  false  "Comma-separated poll options (at least 2 options required if poll_question is provided)"
+// @Param        hashtags         formData  string  false  "Comma-separated hashtags"
+// @Param        mentions         formData  string  false  "Comma-separated user IDs for mentions"
 // @Success      200  {object}  proto.CreateReplyResponse  "Reply created successfully"
 // @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id, parent_thread_id, or content"
 // @Failure      500  {object}  model.ErrorResponse  "Internal server error"
 // @Router       /api/threads/{parent_thread_id}/replies [post]
 func (tc *ThreadsClient) CreateReplyHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {
+		if err := c.Request.ParseMultipartForm(50 << 20); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form"})
 			return
 		}
@@ -229,6 +264,10 @@ func (tc *ThreadsClient) CreateReplyHandler() gin.HandlerFunc {
 		parentThreadID := c.Param("parent_thread_id")
 		content := c.Request.FormValue("content")
 		communityID := c.Request.FormValue("community_id")
+		replyPolicy := c.Request.FormValue("reply_policy")
+		categoryIDsStr := c.Request.FormValue("category_ids")
+		hashtagsStr := c.Request.FormValue("hashtags")
+		mentionsStr := c.Request.FormValue("mentions")
 
 		if userID == "" || parentThreadID == "" || content == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id, parent_thread_id, and content are required"})
@@ -239,18 +278,70 @@ func (tc *ThreadsClient) CreateReplyHandler() gin.HandlerFunc {
 		fileURLs := make([]string, 0)
 		if files := c.Request.MultipartForm.File["media"]; len(files) > 0 {
 			for _, fileHeader := range files {
-				if fileHeader.Size > 10*1024*1024 {
-					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 10MB"})
+				if fileHeader.Size > 50*1024*1024 {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 50MB"})
 					return
 				}
 
-				pathPrefix := fmt.Sprintf("threads/%s", parentThreadID)
-				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader, pathPrefix)
+				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader)
 				if err != nil {
 					tc.logger.Errorf("Failed to upload file to Supabase: %v", err)
 					continue
 				}
 				fileURLs = append(fileURLs, url)
+			}
+		}
+
+		// Parse category IDs
+		var categoryIDs []int32
+		if categoryIDsStr != "" {
+			for _, idStr := range strings.Split(categoryIDsStr, ",") {
+				id, err := strconv.Atoi(strings.TrimSpace(idStr))
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid category ID"})
+					return
+				}
+				categoryIDs = append(categoryIDs, int32(id))
+			}
+		}
+
+		// Parse hashtags
+		var hashtags []string
+		if hashtagsStr != "" {
+			for _, hashtag := range strings.Split(hashtagsStr, ",") {
+				hashtag = strings.TrimSpace(hashtag)
+				if hashtag != "" {
+					hashtags = append(hashtags, hashtag)
+				}
+			}
+		}
+
+		// Parse mentions
+		var mentions []string
+		if mentionsStr != "" {
+			for _, mention := range strings.Split(mentionsStr, ",") {
+				mention = strings.TrimSpace(mention)
+				if mention != "" {
+					mentions = append(mentions, mention)
+				}
+			}
+		}
+
+		// Parse reply policy
+		var replyPolicyEnum proto.ReplyPolicy
+		if replyPolicy != "" {
+			switch replyPolicy {
+			case "EVERYONE":
+				replyPolicyEnum = proto.ReplyPolicy_EVERYONE
+			case "ACCOUNTS_YOU_FOLLOW":
+				replyPolicyEnum = proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW
+			case "VERIFIED_ACCOUNTS":
+				replyPolicyEnum = proto.ReplyPolicy_VERIFIED_ACCOUNTS
+			case "ONLY_MENTIONED":
+				replyPolicyEnum = proto.ReplyPolicy_ONLY_MENTIONED
+			default:
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reply policy"})
+				return
 			}
 		}
 
@@ -260,46 +351,13 @@ func (tc *ThreadsClient) CreateReplyHandler() gin.HandlerFunc {
 			Content:        content,
 			FileUrls:       fileURLs,
 			CommunityId:    communityID,
+			ReplyPolicy:    replyPolicyEnum,
+			CategoryIds:    categoryIDs,
+			Hashtags:       hashtags,
+			Mentions:       mentions,
 		}
 
 		resp, err := tc.client.CreateReply(c.Request.Context(), req)
-		if err != nil {
-			if st, ok := status.FromError(err); ok {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
-			} else {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			}
-			return
-		}
-
-		c.JSON(http.StatusOK, resp)
-	}
-}
-
-// @Summary      Create a repost of a thread
-// @Description  Creates a repost of an existing thread with optional repost text.
-// @Tags         Threads
-// @Accept       json
-// @Produce      json
-// @Param        request  body  proto.CreateRepostRequest  true  "Repost details (user_id, original_thread_id, repost_text)"
-// @Success      200  {object}  proto.CreateRepostResponse  "Repost created successfully"
-// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or original_thread_id"
-// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
-// @Router       /api/threads/repost [post]
-func (tc *ThreadsClient) CreateRepostHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		var req proto.CreateRepostRequest
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		if req.UserId == "" || req.OriginalThreadId == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and original_thread_id are required"})
-			return
-		}
-
-		resp, err := tc.client.CreateRepost(c.Request.Context(), &req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
 				switch st.Code() {
@@ -320,6 +378,163 @@ func (tc *ThreadsClient) CreateRepostHandler() gin.HandlerFunc {
 	}
 }
 
+// @Summary      Create a repost of a thread
+// @Description  Creates a repost of an existing thread with optional repost text.
+// @Tags         Threads
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        user_id          formData  string  true  "User ID"
+// @Param        original_thread_id formData  string  true  "Original thread ID"
+// @Param        repost_text      formData  string  false  "Optional repost text"
+// @Param        media            formData  file    false  "Media files (jpg, png, jpeg, mp4, etc., max 50MB each)"
+// @Param        community_id     formData  string  false  "Community ID (optional, inherited from original if not specified)"
+// @Param        reply_policy     formData  string  false  "Reply policy (e.g., EVERYONE, ACCOUNTS_YOU_FOLLOW, VERIFIED_ACCOUNTS)"
+// @Param        category_ids     formData  string  false  "Comma-separated category IDs"
+// @Param        hashtags         formData  string  false  "Comma-separated hashtags"
+// @Param        mentions         formData  string  false  "Comma-separated user IDs for mentions"
+// @Success      200  {object}  proto.CreateRepostResponse  "Repost created successfully"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or original_thread_id"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/repost [post]
+func (tc *ThreadsClient) CreateRepostHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if err := c.Request.ParseMultipartForm(50 << 20); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form"})
+			return
+		}
+
+		userID := c.Request.FormValue("user_id")
+		originalThreadID := c.Request.FormValue("original_thread_id")
+		repostText := c.Request.FormValue("repost_text")
+		communityID := c.Request.FormValue("community_id")
+		replyPolicy := c.Request.FormValue("reply_policy")
+		categoryIDsStr := c.Request.FormValue("category_ids")
+		hashtagsStr := c.Request.FormValue("hashtags")
+		mentionsStr := c.Request.FormValue("mentions")
+
+		if userID == "" || originalThreadID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and original_thread_id are required"})
+			return
+		}
+
+		// Handle media uploads
+		fileURLs := make([]string, 0)
+		if files := c.Request.MultipartForm.File["media"]; len(files) > 0 {
+			for _, fileHeader := range files {
+				if fileHeader.Size > 50*1024*1024 {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Media file must be under 50MB"})
+					return
+				}
+
+				url, err := tc.supabase.UploadThreadFile(c.Request.Context(), fileHeader)
+				if err != nil {
+					tc.logger.Errorf("Failed to upload file to Supabase: %v", err)
+					continue
+				}
+				fileURLs = append(fileURLs, url)
+			}
+		}
+
+		// Parse category IDs
+		var categoryIDs []int32
+		if categoryIDsStr != "" {
+			for _, idStr := range strings.Split(categoryIDsStr, ",") {
+				id, err := strconv.Atoi(strings.TrimSpace(idStr))
+				if err != nil {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid category ID"})
+					return
+				}
+				categoryIDs = append(categoryIDs, int32(id))
+			}
+		}
+
+		// Parse hashtags
+		var hashtags []string
+		if hashtagsStr != "" {
+			for _, hashtag := range strings.Split(hashtagsStr, ",") {
+				hashtag = strings.TrimSpace(hashtag)
+				if hashtag != "" {
+					hashtags = append(hashtags, hashtag)
+				}
+			}
+		}
+
+		// Parse mentions
+		var mentions []string
+		if mentionsStr != "" {
+			for _, mention := range strings.Split(mentionsStr, ",") {
+				mention = strings.TrimSpace(mention)
+				if mention != "" {
+					mentions = append(mentions, mention)
+				}
+			}
+		}
+
+		// Parse reply policy
+		var replyPolicyEnum proto.ReplyPolicy
+		if replyPolicy != "" {
+			switch replyPolicy {
+			case "EVERYONE":
+				replyPolicyEnum = proto.ReplyPolicy_EVERYONE
+			case "ACCOUNTS_YOU_FOLLOW":
+				replyPolicyEnum = proto.ReplyPolicy_ACCOUNTS_YOU_FOLLOW
+			case "VERIFIED_ACCOUNTS":
+				replyPolicyEnum = proto.ReplyPolicy_VERIFIED_ACCOUNTS
+			case "ONLY_MENTIONED":
+				replyPolicyEnum = proto.ReplyPolicy_ONLY_MENTIONED
+			default:
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reply policy"})
+				return
+			}
+		}
+
+		var repostTextPtr *string
+		if repostText != "" {
+			repostTextPtr = &repostText
+		}
+
+		req := &proto.CreateRepostRequest{
+			UserId:           userID,
+			OriginalThreadId: originalThreadID,
+			RepostText:       repostTextPtr,
+			FileUrls:         fileURLs,
+			CommunityId:      communityID,
+			ReplyPolicy:      replyPolicyEnum,
+			CategoryIds:      categoryIDs,
+			Hashtags:         hashtags,
+			Mentions:         mentions,
+		}
+
+		resp, err := tc.client.CreateRepost(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.NotFound:
+					c.JSON(http.StatusNotFound, gin.H{"error": st.Message()})
+				case codes.InvalidArgument:
+					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, resp)
+	}
+}
+
+// @Summary      Get a thread by ID
+// @Description  Retrieves a thread by its ID.
+// @Tags         Threads
+// @Produce      json
+// @Param        thread_id  path  string  true  "Thread ID"
+// @Success      200  {object}  gin.H  "Thread details"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing thread_id"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/{thread_id} [get]
 func (tc *ThreadsClient) GetThreadHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		threadID := c.Param("thread_id")
@@ -346,6 +561,21 @@ func (tc *ThreadsClient) GetThreadHandler() gin.HandlerFunc {
 	}
 }
 
+// @Summary      Get threads with filters
+// @Description  Retrieves a list of threads with pagination and filtering options.
+// @Tags         Threads
+// @Produce      json
+// @Param        user_id        query  string  true  "User ID"
+// @Param        page_size      query  string  false  "Number of items per page"
+// @Param        next_page_token query  string  false  "Token for next page"
+// @Param        community_id   query  string  false  "Community ID"
+// @Param        user_ids       query  string  false  "Comma-separated user IDs"
+// @Param        sort_by        query  string  false  "Sort by field (e.g., created_at)"
+// @Param        sort_order     query  string  false  "Sort order (e.g., DESC)"
+// @Success      200  {object}  gin.H  "List of threads with next page token"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid page_size"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads [get]
 func (tc *ThreadsClient) GetThreadsHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userID := c.Query("user_id")
@@ -400,6 +630,19 @@ func (tc *ThreadsClient) GetThreadsHandler() gin.HandlerFunc {
 	}
 }
 
+// @Summary      Get replies for a thread
+// @Description  Retrieves a list of replies for a specific thread with pagination.
+// @Tags         Threads
+// @Produce      json
+// @Param        thread_id  path  string  true  "Thread ID"
+// @Param        page_size  query  string  false  "Number of items per page"
+// @Param        page       query  string  false  "Page number"
+// @Param        sort_by    query  string  false  "Sort by field (e.g., created_at)"
+// @Param        sort_order query  string  false  "Sort order (e.g., ASC)"
+// @Success      200  {object}  gin.H  "List of replies with total count"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing thread_id or invalid page_size"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/{thread_id}/replies [get]
 func (tc *ThreadsClient) GetRepliesHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		threadID := c.Param("thread_id")
@@ -445,6 +688,19 @@ func (tc *ThreadsClient) GetRepliesHandler() gin.HandlerFunc {
 	}
 }
 
+// @Summary      Get bookmarked threads
+// @Description  Retrieves a list of bookmarked threads for a user with pagination.
+// @Tags         Threads
+// @Produce      json
+// @Param        user_id        query  string  true  "User ID"
+// @Param        page_size      query  string  false  "Number of items per page"
+// @Param        next_page_token query  string  false  "Token for next page"
+// @Param        sort_by        query  string  false  "Sort by field (e.g., created_at)"
+// @Param        sort_order     query  string  false  "Sort order (e.g., DESC)"
+// @Success      200  {object}  gin.H  "List of bookmarked threads with next page token"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid page_size"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/bookmarks [get]
 func (tc *ThreadsClient) GetBookmarkedThreadsHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userID := c.Query("user_id")
@@ -490,28 +746,32 @@ func (tc *ThreadsClient) GetBookmarkedThreadsHandler() gin.HandlerFunc {
 	}
 }
 
-// Helper function to map proto.Thread to a consistent response format
 func mapThreadResponse(thread *proto.Thread) gin.H {
 	return gin.H{
 		"id":                  thread.Id,
-		"user_id":             thread.UserId, // Match RawThreadResponse
+		"user_id":             thread.UserId,
 		"content":             thread.Content,
 		"poll":                thread.Poll,
-		"file_urls":           thread.FileUrls,         // Match RawThreadResponse
-		"created_at":          thread.CreatedAt,        // Match RawThreadResponse
-		"is_advertisement":    thread.IsAdvertisement,  // Match RawThreadResponse
-		"reply_to_thread_id":  thread.ReplyToThreadId,  // Match RawThreadResponse
-		"repost_of_thread_id": thread.RepostOfThreadId, // Match RawThreadResponse
-		"repost_text":         thread.RepostText,       // Match RawThreadResponse
+		"file_urls":           thread.FileUrls,
+		"created_at":          thread.CreatedAt,
+		"is_advertisement":    thread.IsAdvertisement,
+		"reply_to_thread_id":  thread.ReplyToThreadId,
+		"repost_of_thread_id": thread.RepostOfThreadId,
+		"repost_text":         thread.RepostText,
 		"categories":          thread.Categories,
 		"reply_policy":        thread.ReplyPolicy.String(),
-		"like_count":          thread.LikeCount,    // Match RawThreadResponse
-		"repost_count":        thread.RepostCount,  // Match RawThreadResponse
-		"reply_count":         thread.ReplyCount,   // Match RawThreadResponse
-		"is_pinned":           thread.IsPinned,     // Match RawThreadResponse
-		"is_liked":            thread.IsLiked,      // Match RawThreadResponse
-		"is_bookmarked":       thread.IsBookmarked, // Match RawThreadResponse
-		"community_id":        thread.CommunityId,  // Match RawThreadResponse
+		"like_count":          thread.LikeCount,
+		"repost_count":        thread.RepostCount,
+		"reply_count":         thread.ReplyCount,
+		"is_pinned":           thread.IsPinned,
+		"is_liked":            thread.IsLiked,
+		"is_bookmarked":       thread.IsBookmarked,
+		"community_id":        thread.CommunityId,
+		"is_replied":          thread.IsReplied,
+		"is_reposted":         thread.IsReposted,
+		"hashtags":            thread.Hashtags,
+		"mentions":            thread.Mentions,
+		"bookmark_count":      thread.BookmarkCount,
 	}
 }
 
@@ -841,10 +1101,10 @@ func (tc *ThreadsClient) CastPollVoteHandler() gin.HandlerFunc {
 		resp, err := tc.client.CastPollVote(c.Request.Context(), &req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
-				c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
-				if st.Code() == codes.AlreadyExists || st.Code() == codes.PermissionDenied || st.Code() == codes.NotFound {
+				switch st.Code() {
+				case codes.AlreadyExists, codes.NotFound, codes.InvalidArgument:
 					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
-				} else {
+				default:
 					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
 				}
 			} else {
@@ -856,8 +1116,6 @@ func (tc *ThreadsClient) CastPollVoteHandler() gin.HandlerFunc {
 		c.JSON(http.StatusOK, resp)
 	}
 }
-
-// ... (existing imports and ThreadsClient struct remain unchanged)
 
 // @Summary      Create a new category
 // @Description  Creates a new category (admin only)

@@ -122,6 +122,56 @@ func (r *ThreadRepository) CheckPollVoteExists(ctx context.Context, pollID, user
 	return count > 0, nil
 }
 
+func (r *ThreadRepository) UpdatePollVote(ctx context.Context, pollID, userID, pollOptionID int) error {
+	r.logger.Debugf("Updating poll vote for: poll_id=%d, user_id=%d, new_poll_option_id=%d...", pollID, userID, pollOptionID)
+
+	var existingVote model.PollVote
+	err := r.db.WithContext(ctx).
+		Where("poll_id = ? AND user_id = ? AND deleted_at IS NULL", pollID, userID).
+		First(&existingVote).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			// If no vote exists, create a new one
+			newVote := model.PollVote{
+				PollID:       pollID,
+				PollOptionID: pollOptionID,
+				UserID:       userID,
+			}
+			if err := r.db.WithContext(ctx).Create(&newVote).Error; err != nil {
+				r.logger.Errorf("Failed to create new poll vote: %v", err)
+				return err
+			}
+			r.logger.Debugf("New poll vote created successfully for poll_id=%d, user_id=%d", pollID, userID)
+			return nil
+		}
+		r.logger.Errorf("Failed to check existing poll vote: %v", err)
+		return err
+	}
+
+	// If a vote exists, update the poll_option_id and adjust vote counts
+	oldPollOptionID := existingVote.PollOptionID
+	if err := r.db.WithContext(ctx).
+		Model(&model.PollVote{}).
+		Where("poll_id = ? AND user_id = ? AND deleted_at IS NULL", pollID, userID).
+		Update("poll_option_id", pollOptionID).Error; err != nil {
+		r.logger.Errorf("Failed to update poll vote: %v", err)
+		return err
+	}
+
+	// Decrement vote count for the old poll option if it differs
+	if oldPollOptionID != pollOptionID {
+		if err := r.db.WithContext(ctx).Model(&model.PollOption{}).
+			Where("id = ?", oldPollOptionID).
+			Update("vote_count", gorm.Expr("vote_count - ?", 1)).Error; err != nil {
+			r.logger.Errorf("Failed to decrement old vote count: %v", err)
+			return err
+		}
+	}
+
+	r.logger.Debugf("Poll vote updated successfully for poll_id=%d, user_id=%d", pollID, userID)
+	return nil
+}
+
 // IncrementPollOptionVoteCount increments the vote count for a poll option.
 func (r *ThreadRepository) IncrementPollOptionVoteCount(ctx context.Context, pollOptionID int) error {
 	r.logger.Debugf("Incrementing vote count for poll option: id=%d...", pollOptionID)
@@ -150,6 +200,59 @@ func (r *ThreadRepository) CreateFile(ctx context.Context, file *model.File) err
 	return nil
 }
 
+// CreateHashtag creates a new hashtag or retrieves an existing one.
+func (r *ThreadRepository) CreateHashtag(ctx context.Context, tag string) (*model.Hashtag, error) {
+	r.logger.Debugf("Creating or fetching hashtag: tag=%s...", tag)
+
+	var hashtag model.Hashtag
+	if err := r.db.WithContext(ctx).
+		Where("tag = ?", tag).
+		FirstOrCreate(&hashtag, model.Hashtag{Tag: tag}).Error; err != nil {
+		r.logger.Errorf("Failed to create or fetch hashtag: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Hashtag processed successfully: id=%d, tag=%s", hashtag.ID, hashtag.Tag)
+	return &hashtag, nil
+}
+
+// AssociateHashtagWithThread associates a hashtag with a thread.
+func (r *ThreadRepository) AssociateHashtagWithThread(ctx context.Context, threadID, hashtagID int) error {
+	r.logger.Debugf("Associating hashtag_id=%d with thread_id=%d...", hashtagID, threadID)
+
+	// GORM's Association method doesn't work directly with many-to-many, so we insert into the junction table
+	type ThreadHashtag struct {
+		ThreadID  int
+		HashtagID int
+	}
+	threadHashtag := ThreadHashtag{
+		ThreadID:  threadID,
+		HashtagID: hashtagID,
+	}
+	if err := r.db.WithContext(ctx).
+		Table("thread_hashtags").
+		Create(&threadHashtag).Error; err != nil {
+		r.logger.Errorf("Failed to associate hashtag with thread: %v", err)
+		return err
+	}
+
+	r.logger.Debugf("Hashtag associated successfully with thread_id=%d", threadID)
+	return nil
+}
+
+// CreateMention creates a new mention for a thread.
+func (r *ThreadRepository) CreateMention(ctx context.Context, mention *model.Mention) error {
+	r.logger.Debugf("Creating mention for thread_id=%d, user_id=%d...", mention.ThreadID, mention.UserID)
+
+	if err := r.db.WithContext(ctx).Create(mention).Error; err != nil {
+		r.logger.Errorf("Failed to create mention: %v", err)
+		return err
+	}
+
+	r.logger.Debugf("Mention created successfully for thread_id=%d", mention.ThreadID)
+	return nil
+}
+
 // GetThreadByID retrieves a thread by its ID, preloading associated data.
 func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*model.Thread, error) {
 	r.logger.Debugf("Fetching thread by ID: %d...", threadID)
@@ -157,8 +260,13 @@ func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*mo
 	var thread model.Thread
 	if err := r.db.WithContext(ctx).
 		Preload("Poll").
-		Preload("Poll.Options").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
+		}).
 		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
 		First(&thread, threadID).Error; err != nil {
 		r.logger.Errorf("Failed to fetch thread: %v", err)
 		return nil, err
@@ -168,16 +276,10 @@ func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*mo
 	return &thread, nil
 }
 
-// GetThreads retrieves a list of threads with cursor-based pagination, filtering, and sorting.
-func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communityID *int, nextPageToken *string, limit int, sortBy, sortOrder string, userIDs []int) ([]model.Thread, string, error) {
+func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communityID *int, nextPageToken *string, limit int, sortBy, sortOrder string, userIDs []int, searchQuery string, categoryIDs []int) ([]model.Thread, string, error) {
 	r.logger.Debug("Fetching threads...")
 
 	query := r.db.WithContext(ctx).Model(&model.Thread{})
-
-	// Apply userID filter if provided (single user)
-	if userID != nil {
-		query = query.Where("user_id = ?", *userID)
-	}
 
 	// Apply communityID filter if provided
 	if communityID != nil {
@@ -190,6 +292,20 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 	// Apply userIDs filter if provided (multiple users, e.g., for Following tab)
 	if len(userIDs) > 0 {
 		query = query.Where("user_id IN ?", userIDs)
+	}
+
+	// Apply searchQuery filter if provided (for Explore Page)
+	if searchQuery != "" {
+		// Use ILIKE for case-insensitive search
+		query = query.Where("content ILIKE ?", "%"+searchQuery+"%")
+	}
+
+	// Apply categoryIDs filter if provided (for Explore Page)
+	if len(categoryIDs) > 0 {
+		// Join with the thread_categories table and filter by category IDs
+		query = query.Joins("JOIN thread_categories ON thread_categories.thread_id = threads.id").
+			Where("thread_categories.category_id IN ?", categoryIDs).
+			Group("threads.id") // Ensure distinct threads
 	}
 
 	// Exclude scheduled threads that aren't ready yet
@@ -223,9 +339,18 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 	// Always sort by created_at first, then id to ensure consistent ordering
 	query = query.Order("created_at " + sortOrder + ", id " + sortOrder).Limit(limit)
 
-	// Fetch threads
+	// Fetch threads with preloaded associations
 	var threads []model.Thread
-	if err := query.Preload("Poll").Preload("Files").Find(&threads).Error; err != nil {
+	if err := query.
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Find(&threads).Error; err != nil {
 		r.logger.Errorf("Failed to fetch threads: %v", err)
 		return nil, "", err
 	}
@@ -246,11 +371,14 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 		nextToken = string(tokenBytes)
 	}
 
+	for _, thread := range threads {
+		r.logger.Debugf("Thread ID=%d, BookmarkCount=%d", thread.ID, thread.BookmarkCount)
+	}
+
 	r.logger.Debugf("Threads fetched successfully: count=%d", len(threads))
 	return threads, nextToken, nil
 }
 
-// GetReplies retrieves replies for a thread with pagination.
 func (r *ThreadRepository) GetReplies(ctx context.Context, threadID int, offset, limit int) ([]model.Thread, int64, error) {
 	r.logger.Debugf("Fetching replies for thread_id=%d...", threadID)
 
@@ -268,9 +396,18 @@ func (r *ThreadRepository) GetReplies(ctx context.Context, threadID int, offset,
 	// Apply pagination
 	query = query.Offset(offset).Limit(limit).Order("created_at ASC")
 
-	// Fetch replies
+	// Fetch replies with preloaded associations
 	var replies []model.Thread
-	if err := query.Preload("Poll").Preload("Files").Find(&replies).Error; err != nil {
+	if err := query.
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Find(&replies).Error; err != nil {
 		r.logger.Errorf("Failed to fetch replies: %v", err)
 		return nil, 0, err
 	}
@@ -296,7 +433,6 @@ func (r *ThreadRepository) GetFilesByThreadID(ctx context.Context, threadID int)
 	return files, nil
 }
 
-// GetBookmarkedThreads retrieves a list of threads bookmarked by a user with cursor-based pagination.
 func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int, nextPageToken *string, limit int, sortBy, sortOrder string) ([]model.Thread, string, error) {
 	r.logger.Debugf("Fetching bookmarked threads for user_id=%d...", userID)
 
@@ -332,9 +468,18 @@ func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int,
 	// Always sort by created_at first, then id to ensure consistent ordering
 	query = query.Order("threads.created_at " + sortOrder + ", threads.id " + sortOrder).Limit(limit)
 
-	// Fetch bookmarked threads
+	// Fetch bookmarked threads with preloaded associations
 	var threads []model.Thread
-	if err := query.Preload("Poll").Preload("Files").Find(&threads).Error; err != nil {
+	if err := query.
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Find(&threads).Error; err != nil {
 		r.logger.Errorf("Failed to fetch bookmarked threads: %v", err)
 		return nil, "", err
 	}
@@ -411,7 +556,7 @@ func (r *ThreadRepository) CheckLikeExists(ctx context.Context, userID, threadID
 // DeleteLike removes a like from a thread.
 func (r *ThreadRepository) DeleteLike(ctx context.Context, userID, threadID int) error {
 	r.logger.Debugf("Deleting like for user_id=%d, thread_id=%d", userID, threadID)
-	if err := r.db.WithContext(ctx).Where("user_id = ? AND thread_id = ?", userID, threadID).
+	if err := r.db.WithContext(ctx).Unscoped().Where("user_id = ? AND thread_id = ?", userID, threadID).
 		Delete(&model.Like{}).Error; err != nil {
 		r.logger.Errorf("Failed to delete like: %v", err)
 		return err
@@ -445,7 +590,7 @@ func (r *ThreadRepository) CheckBookmarkExists(ctx context.Context, userID, thre
 // DeleteBookmark removes a bookmark from a thread.
 func (r *ThreadRepository) DeleteBookmark(ctx context.Context, userID, threadID int) error {
 	r.logger.Debugf("Deleting bookmark for user_id=%d, thread_id=%d", userID, threadID)
-	if err := r.db.WithContext(ctx).Where("user_id = ? AND thread_id = ?", userID, threadID).
+	if err := r.db.WithContext(ctx).Unscoped().Where("user_id = ? AND thread_id = ?", userID, threadID).
 		Delete(&model.Bookmark{}).Error; err != nil {
 		r.logger.Errorf("Failed to delete bookmark: %v", err)
 		return err
@@ -497,7 +642,7 @@ func (r *ThreadRepository) UpdateCategory(ctx context.Context, category *model.C
 	return nil
 }
 
-// DeleteCategory soft-deletes a category by its ID.
+// DeleteCategory soft-`delete`s a category by its ID.
 func (r *ThreadRepository) DeleteCategory(ctx context.Context, categoryID int) error {
 	r.logger.Debugf("Deleting category: id=%d...", categoryID)
 
@@ -537,4 +682,76 @@ func (r *ThreadRepository) DeleteFilesByThreadID(ctx context.Context, threadID i
 
 	r.logger.Debugf("Files deleted successfully for thread_id=%d", threadID)
 	return nil
+}
+
+func (r *ThreadRepository) GetPollOptionVoteCount(ctx context.Context, pollOptionID int) (int, error) {
+	r.logger.Debugf("Fetching vote count for poll option: id=%d...", pollOptionID)
+
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&model.PollVote{}).
+		Where("poll_option_id = ?", pollOptionID).
+		Count(&count).Error; err != nil {
+		r.logger.Errorf("Failed to fetch vote count: %v", err)
+		return 0, err
+	}
+
+	r.logger.Debugf("Vote count fetched successfully: poll_option_id=%d, count=%d", pollOptionID, count)
+	return int(count), nil
+}
+
+func (r *ThreadRepository) GetUserPollVote(ctx context.Context, userID int, pollID int) (int, error) {
+	r.logger.Debugf("Fetching user vote for poll: user_id=%d, poll_id=%d...", userID, pollID)
+
+	var vote struct {
+		PollOptionID int `gorm:"column:poll_option_id"`
+	}
+	err := r.db.WithContext(ctx).Model(&model.PollVote{}).
+		Select("poll_option_id").
+		Where("user_id = ? AND poll_id = ?", userID, pollID).
+		First(&vote).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return 0, nil // No vote found
+		}
+		r.logger.Errorf("Failed to fetch user vote: %v", err)
+		return 0, err
+	}
+
+	r.logger.Debugf("User vote fetched successfully: poll_option_id=%d", vote.PollOptionID)
+	return vote.PollOptionID, nil
+}
+
+func (r *ThreadRepository) GetPollOptionsByPollID(ctx context.Context, pollID int) ([]model.PollOption, error) {
+	var pollOptions []model.PollOption
+	err := r.db.Where("poll_id = ?", pollID).Find(&pollOptions).Error
+	if err != nil {
+		return nil, err
+	}
+	return pollOptions, nil
+}
+
+// CheckReplyExists checks if a user has replied to a thread.
+func (r *ThreadRepository) CheckReplyExists(ctx context.Context, userID, threadID int) (bool, error) {
+	r.logger.Debugf("Checking if reply exists for user_id=%d, thread_id=%d", userID, threadID)
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&model.Thread{}).
+		Where("user_id = ? AND reply_to_thread_id = ? AND deleted_at IS NULL", userID, threadID).
+		Count(&count).Error; err != nil {
+		r.logger.Errorf("Failed to check reply existence: %v", err)
+		return false, err
+	}
+	return count > 0, nil
+}
+
+// CheckRepostExists checks if a user has reposted a thread.
+func (r *ThreadRepository) CheckRepostExists(ctx context.Context, userID, threadID int) (bool, error) {
+	r.logger.Debugf("Checking if repost exists for user_id=%d, thread_id=%d", userID, threadID)
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&model.Thread{}).
+		Where("user_id = ? AND repost_of_thread_id = ? AND deleted_at IS NULL", userID, threadID).
+		Count(&count).Error; err != nil {
+		r.logger.Errorf("Failed to check repost existence: %v", err)
+		return false, err
+	}
+	return count > 0, nil
 }

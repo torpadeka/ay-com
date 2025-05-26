@@ -560,6 +560,7 @@ type GetUserResponse struct {
 	IsVerified           bool                   `protobuf:"varint,11,opt,name=is_verified,json=isVerified,proto3" json:"is_verified,omitempty"`
 	RegistrationVerified bool                   `protobuf:"varint,12,opt,name=registration_verified,json=registrationVerified,proto3" json:"registration_verified,omitempty"`
 	Deactivated          bool                   `protobuf:"varint,13,opt,name=deactivated,proto3" json:"deactivated,omitempty"`
+	IsAdmin              bool                   `protobuf:"varint,14,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -681,6 +682,13 @@ func (x *GetUserResponse) GetRegistrationVerified() bool {
 func (x *GetUserResponse) GetDeactivated() bool {
 	if x != nil {
 		return x.Deactivated
+	}
+	return false
+}
+
+func (x *GetUserResponse) GetIsAdmin() bool {
+	if x != nil {
+		return x.IsAdmin
 	}
 	return false
 }
@@ -1696,6 +1704,7 @@ type GetUserByIdResponse struct {
 	IsVerified           bool                   `protobuf:"varint,11,opt,name=is_verified,json=isVerified,proto3" json:"is_verified,omitempty"`
 	RegistrationVerified bool                   `protobuf:"varint,12,opt,name=registration_verified,json=registrationVerified,proto3" json:"registration_verified,omitempty"`
 	Deactivated          bool                   `protobuf:"varint,13,opt,name=deactivated,proto3" json:"deactivated,omitempty"`
+	IsAdmin              bool                   `protobuf:"varint,14,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -1821,6 +1830,13 @@ func (x *GetUserByIdResponse) GetDeactivated() bool {
 	return false
 }
 
+func (x *GetUserByIdResponse) GetIsAdmin() bool {
+	if x != nil {
+		return x.IsAdmin
+	}
+	return false
+}
+
 var File_users_service_proto_users_proto protoreflect.FileDescriptor
 
 const file_users_service_proto_users_proto_rawDesc = "" +
@@ -1870,7 +1886,7 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"\auser_id\x18\x04 \x01(\tR\x06userId\x12#\n" +
 	"\rdata_complete\x18\x05 \x01(\bR\fdataComplete\"-\n" +
 	"\x15GetUserByTokenRequest\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"\xa4\x03\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"\xbf\x03\n" +
 	"\x0fGetUserResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1889,7 +1905,8 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"\vis_verified\x18\v \x01(\bR\n" +
 	"isVerified\x123\n" +
 	"\x15registration_verified\x18\f \x01(\bR\x14registrationVerified\x12 \n" +
-	"\vdeactivated\x18\r \x01(\bR\vdeactivated\"U\n" +
+	"\vdeactivated\x18\r \x01(\bR\vdeactivated\x12\x19\n" +
+	"\bis_admin\x18\x0e \x01(\bR\aisAdmin\"U\n" +
 	"\rVerifyRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12+\n" +
 	"\x11verification_code\x18\x02 \x01(\tR\x10verificationCode\"D\n" +
@@ -1948,7 +1965,7 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"\x1eCompleteGoogleUserDataResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\"-\n" +
 	"\x12GetUserByIdRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xa8\x03\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xc3\x03\n" +
 	"\x13GetUserByIdResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1967,7 +1984,8 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"\vis_verified\x18\v \x01(\bR\n" +
 	"isVerified\x123\n" +
 	"\x15registration_verified\x18\f \x01(\bR\x14registrationVerified\x12 \n" +
-	"\vdeactivated\x18\r \x01(\bR\vdeactivated2\xc4\b\n" +
+	"\vdeactivated\x18\r \x01(\bR\vdeactivated\x12\x19\n" +
+	"\bis_admin\x18\x0e \x01(\bR\aisAdmin2\xc4\b\n" +
 	"\fUsersService\x12?\n" +
 	"\fRegisterUser\x12\x16.users.RegisterRequest\x1a\x17.users.RegisterResponse\x126\n" +
 	"\tLoginUser\x12\x13.users.LoginRequest\x1a\x14.users.LoginResponse\x12F\n" +
