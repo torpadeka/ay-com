@@ -209,7 +209,7 @@ func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 // GetCommunityHandler retrieves a specific community.
 func (cc *CommunitiesClient) GetCommunityHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		communityID := c.Param("id")
+		communityID := c.Param("community_id")
 		req := &proto.GetCommunityRequest{CommunityId: communityID}
 		resp, err := cc.client.GetCommunity(c.Request.Context(), req)
 		if err != nil {
@@ -280,7 +280,7 @@ func (cc *CommunitiesClient) SearchCommunitiesHandler() gin.HandlerFunc {
 // ListCommunityMembersHandler lists members of a community.
 func (cc *CommunitiesClient) ListCommunityMembersHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		communityID := c.Param("id")
+		communityID := c.Param("community_id")
 		role := c.Query("role")
 		page, err := strconv.ParseInt(c.DefaultQuery("page", "1"), 10, 32)
 		if err != nil || page < 1 {
@@ -386,7 +386,7 @@ func (cc *CommunitiesClient) CreateJoinRequestHandler() gin.HandlerFunc {
 // ListJoinRequestsHandler lists join requests for a community.
 func (cc *CommunitiesClient) ListJoinRequestsHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		communityID := c.Param("id")
+		communityID := c.Param("community_id")
 		page, err := strconv.ParseInt(c.DefaultQuery("page", "1"), 10, 32)
 		if err != nil || page < 1 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid page"})
@@ -430,7 +430,7 @@ func (cc *CommunitiesClient) ListJoinRequestsHandler() gin.HandlerFunc {
 // UpdateJoinRequestHandler updates the status of a join request.
 func (cc *CommunitiesClient) UpdateJoinRequestHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		joinRequestID := c.Param("id")
+		joinRequestID := c.Param("request_id")
 		reqStatus := c.Query("status")
 
 		req := &proto.UpdateJoinRequestRequest{
@@ -586,7 +586,7 @@ func (cc *CommunitiesClient) DeleteCommunityCategoryHandler() gin.HandlerFunc {
 // UpdateCommunityStatusHandler updates the status of a community.
 func (cc *CommunitiesClient) UpdateCommunityStatusHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		communityID := c.Param("id")
+		communityID := c.Param("community_id")
 		reqStatus := c.Query("status")
 
 		req := &proto.UpdateCommunityStatusRequest{

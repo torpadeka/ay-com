@@ -27,6 +27,7 @@
         type Thread,
     } from "../lib/threads";
     import { onMount } from "svelte";
+    import { navigate } from "svelte5-router";
 
     let loading = $state(true);
 
@@ -389,7 +390,9 @@
         }
     }
 
-    function openThreadReply(threadId: string) {}
+    function openThreadReply(threadId: string) {
+        navigate("/main/" + threadId);
+    }
 </script>
 
 <main>
@@ -1225,7 +1228,7 @@
                     z-index: -1;
                     pointer-events: none;
                     border-radius: 0.45rem;
-                    
+
                     &.voted {
                         background-color: #00a6ff;
                     }
@@ -1284,7 +1287,6 @@
 
             .bookmarked {
                 color: #00a6ff;
-
             }
         }
 

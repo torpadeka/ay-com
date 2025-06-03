@@ -22,6 +22,7 @@
     import HomePage from "./HomePage.svelte";
     import ThreadDetailPage from "./ThreadDetailPage.svelte";
     import AdminPage from "./AdminPage.svelte";
+    import CommunityPage from "./CommunityPage.svelte";
 
     const { threadId } = $props<{ id: string }>();
 
@@ -262,6 +263,9 @@
             {/if}
             {#if currentPage === "thread-detail" && threadId !== undefined && threadId !== ""}
                 <ThreadDetailPage />
+            {/if}
+            {#if currentPage === "communities"}
+                <CommunityPage />
             {/if}
         </div>
         <div class="right-bar hide-scrollbar">

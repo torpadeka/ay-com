@@ -9,8 +9,11 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
+	"time"
+	"unicode"
 
 	"github.com/gin-gonic/gin"
 	"github.com/torpadeka/ay-com/api-gateway/model"
@@ -315,31 +318,31 @@ func (uc *UsersClient) GetSessionHandler() gin.HandlerFunc {
 	}
 }
 
-// @Summary      Register a new user
-// @Description  Registers a new user with the provided details, including profile picture and banner image, and initiates email verification. Sets access_token, refresh_token, user_id, is_verified, and data_complete as HTTP-only cookies.
-// @Tags         Users
-// @Accept       multipart/form-data
-// @Produce      json
-// @Param        name                  formData  string  true  "User's full name"
-// @Param        username              formData  string  true  "User's unique username"
-// @Param        email                 formData  string  true  "User's email address"
-// @Param        password              formData  string  true  "User's password"
-// @Param        gender                formData  string  true  "User's gender (e.g., male, female)"
-// @Param        date_of_birth         formData  string  true  "User's date of birth in YYYY-MM-DD format"
-// @Param        security_question     formData  string  true  "Security question for password recovery"
-// @Param        security_answer       formData  string  true  "Answer to the security question"
-// @Param        newsletter_subscribed formData  string  true  "Whether the user subscribes to the newsletter (true/false)"
-// @Param        profile_picture       formData  file    true  "Profile picture image (jpg, png, jpeg, max 5MB)"
-// @Param        banner                formData  file    true  "Banner image (jpg, png, jpeg, max 5MB)"
-// @Success      200  {object}  object{message=string}  "Registration successful"
-// @Success      200  {example}  {"message": "Registration successful"}
-// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing or invalid fields"
-// @Failure      409  {object}  model.ErrorResponse  "Conflict - email or username already exists"
-// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
-// @Router       /api/register [post]
+// @Summary 			Register a new user
+// @Description 	Registers a new user with the provided details, including profile picture and banner image, and initiates email verification. Sets access_token, refresh_token, user_id, is_verified, and data_complete as HTTP-only cookies.
+// @Tags 					Users
+// @Accept 				multipart/form-data
+// @Produce 			json
+// @Param 				name 									formData 	string 	true 	"User's full name"
+// @Param 				username 							formData 	string 	true 	"User's unique username"
+// @Param 				email 								formData 	string 	true 	"User's email address"
+// @Param 				password 							formData 	string 	true 	"User's password"
+// @Param 				gender 								formData 	string 	true 	"User's gender (e.g., male, female)"
+// @Param 				date_of_birth 				formData 	string 	true 	"User's date of birth in YYYY-MM-DD format"
+// @Param 				security_question 		formData 	string 	true 	"Security question for password recovery"
+// @Param 				security_answer 			formData 	string 	true 	"Answer to the security question"
+// @Param 				newsletter_subscribed formData 	string 	true 	"Whether the user subscribes to the newsletter (true/false)"
+// @Param 				profile_picture 			formData 	file 	true 	"Profile picture image (jpg, png, jpeg, max 5MB)"
+// @Param 				banner 								formData 	file 	true 	"Banner image (jpg, png, jpeg, max 5MB)"
+// @Success 			200 	{object} 	object{message=string} 	"Registration successful, verification email sent"
+// @Success 			200 	{example} 	{"message": "Registration successful, verification email sent"}
+// @Failure 			400 	{object} 	model.ErrorResponse "Bad request - missing or invalid fields"
+// @Failure 			409 	{object} 	model.ErrorResponse "Conflict - email or username already exists"
+// @Failure 			500 	{object} 	model.ErrorResponse "Internal server error"
+// @Router 				/api/register [post]
 func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {
+		if err := c.Request.ParseMultipartForm(10 << 20); err != nil { // 10MB max memory for multipart form
 			uc.logger.Errorf("Failed to parse multipart form: %v", err)
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form"})
 			return
@@ -349,17 +352,57 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 		username := c.Request.FormValue("username")
 		email := c.Request.FormValue("email")
 		password := c.Request.FormValue("password")
+		// confirmPassword := c.Request.FormValue("confirm_password") // Handled by frontend [cite: 69]
 		gender := c.Request.FormValue("gender")
-		dateOfBirth := c.Request.FormValue("date_of_birth")
+		dateOfBirth := c.Request.FormValue("date_of_birth") // Expected format: YYYY-MM-DD
 		securityQuestion := c.Request.FormValue("security_question")
 		securityAnswer := c.Request.FormValue("security_answer")
-		newsletterSubscribed := c.Request.FormValue("newsletter_subscribed")
+		newsletterSubscribedStr := c.Request.FormValue("newsletter_subscribed")
 
-		if name == "" || username == "" || email == "" || password == "" || gender == "" || dateOfBirth == "" || securityQuestion == "" || securityAnswer == "" || newsletterSubscribed == "" {
-			uc.logger.Error("Missing required fields in registration form")
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Missing required fields"})
+		// --- Form Value Validations ---
+		var validationErrors []string
+		if name == "" || username == "" || email == "" || password == "" || gender == "" || dateOfBirth == "" || securityQuestion == "" || securityAnswer == "" || newsletterSubscribedStr == "" {
+			validationErrors = append(validationErrors, "Missing required fields.") // General message, specific below
+		}
+
+		if !isValidName(name) { // [cite: 64]
+			validationErrors = append(validationErrors, "Name must be more than 4 characters and contain no symbols or numbers.")
+		}
+		// Username uniqueness is typically checked by the microservice/database [cite: 65]
+		// Basic username format validation can be added if needed (e.g., length, allowed characters)
+		if !isValidEmail(email) { // [cite: 66]
+			validationErrors = append(validationErrors, "Invalid email format. Expected format: example@domain.com.")
+		}
+		// Email uniqueness is typically checked by the microservice/database [cite: 67]
+
+		validPass, passErrors := isValidPassword(password) // [cite: 68]
+		if !validPass {
+			validationErrors = append(validationErrors, passErrors...)
+		}
+		// Password and confirm password must be the same - this validation is usually done client-side. [cite: 69]
+		// The backend receives the final password.
+
+		if !isValidGender(gender) { // [cite: 70]
+			validationErrors = append(validationErrors, "Gender must be 'male' or 'female'.")
+		}
+		validAge, ageErr := isValidAge(dateOfBirth) // [cite: 71]
+		if ageErr != nil {
+			validationErrors = append(validationErrors, ageErr.Error())
+		} else if !validAge {
+			validationErrors = append(validationErrors, "User must be at least 13 years old.")
+		}
+
+		newsletterSubscribed, err := strconv.ParseBool(newsletterSubscribedStr)
+		if err != nil {
+			validationErrors = append(validationErrors, "Invalid newsletter_subscribed value, expected true or false.")
+		}
+
+		if len(validationErrors) > 0 {
+			uc.logger.Errorf("Registration validation failed: %v", validationErrors)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Validation failed", "details": validationErrors})
 			return
 		}
+		// --- End Form Value Validations ---
 
 		profilePicture, profileHeader, err := c.Request.FormFile("profile_picture")
 		if err != nil {
@@ -374,7 +417,7 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Profile picture must be an image (jpg, png, jpeg)"})
 			return
 		}
-		if profileHeader.Size > 5*1024*1024 {
+		if profileHeader.Size > 5*1024*1024 { // 5MB
 			uc.logger.Error("Profile picture too large")
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Profile picture must be under 5MB"})
 			return
@@ -393,7 +436,7 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image must be an image (jpg, png, jpeg)"})
 			return
 		}
-		if bannerHeader.Size > 5*1024*1024 {
+		if bannerHeader.Size > 5*1024*1024 { // 5MB
 			uc.logger.Error("Banner image too large")
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image must be under 5MB"})
 			return
@@ -413,16 +456,6 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 			return
 		}
 
-		var newsletterSubscribedBool bool
-		if newsletterSubscribed != "" {
-			newsletterSubscribedBool, err = strconv.ParseBool(newsletterSubscribed)
-			if err != nil {
-				uc.logger.Errorf("Invalid newsletter_subscribed value: %v", err)
-				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid newsletter_subscribed value, expected true/false"})
-				return
-			}
-		}
-
 		req := &proto.RegisterRequest{
 			Name:                 name,
 			Username:             username,
@@ -432,18 +465,18 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 			DateOfBirth:          dateOfBirth,
 			SecurityQuestion:     securityQuestion,
 			SecurityAnswer:       securityAnswer,
-			NewsletterSubscribed: newsletterSubscribedBool,
+			NewsletterSubscribed: newsletterSubscribed,
 			ProfilePictureUrl:    profilePictureURL,
 			BannerUrl:            bannerURL,
 		}
 
-		uc.logger.Infof("Register request: email=%s", email)
+		uc.logger.Infof("Register request to microservice: email=%s", email)
 
 		resp, err := uc.client.RegisterUser(context.Background(), req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
 				switch st.Code() {
-				case codes.InvalidArgument:
+				case codes.InvalidArgument: // This could be from microservice-side validation
 					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
 				case codes.AlreadyExists:
 					c.JSON(http.StatusConflict, gin.H{"error": st.Message()})
@@ -456,15 +489,101 @@ func (uc *UsersClient) RegisterHandler(config model.Config) gin.HandlerFunc {
 			return
 		}
 
+		// Set cookies upon successful registration by the microservice
 		c.SetCookie("access_token", resp.AccessToken, 3600, "/", "localhost", false, true)
 		c.SetCookie("refresh_token", resp.RefreshToken, 3600, "/", "localhost", false, true)
 		c.SetCookie("user_id", resp.UserId, 3600, "/", "localhost", false, true)
-		c.SetCookie("is_verified", strconv.FormatBool(resp.IsVerified), 3600, "/", "localhost", false, true)
-		c.SetCookie("data_complete", "true", 3600, "/", "localhost", false, true)
+		// is_verified is false because email verification is pending. [cite: 80]
+		c.SetCookie("is_verified", strconv.FormatBool(resp.IsVerified), 3600, "/", "localhost", false, false) // resp.IsVerified should be false initially
+		c.SetCookie("data_complete", "true", 3600, "/", "localhost", false, false)                            // All data provided for standard registration
 
-		c.JSON(http.StatusOK, gin.H{"message": "Registration successful"})
-		c.Redirect(http.StatusFound, config.FrontendURL)
+		// Frontend should redirect to Login Page after successful registration and email sent [cite: 80]
+		// Or, show a message "Please verify your email" and then redirect or provide a link to login.
+		// The redirect to FrontendURL is generic; frontend should handle the next step.
+		c.JSON(http.StatusOK, gin.H{"message": "Registration successful. Please check your email to verify your account.", "userId": resp.UserId})
+		// No automatic redirect here, frontend can decide based on the response.
+		// c.Redirect(http.StatusFound, config.FrontendURL + "/login") // Example if direct redirect is desired
 	}
+}
+
+func isValidName(name string) bool {
+	if len(name) <= 4 { // Must be more than 4 characters [cite: 64]
+		return false
+	}
+	for _, r := range name {
+		if !unicode.IsLetter(r) && !unicode.IsSpace(r) { // and there must be no symbols or numbers [cite: 64] (allowing spaces in names)
+			return false
+		}
+	}
+	return true
+}
+
+func isValidEmail(email string) bool {
+	// Validate the email to match the following pattern [email name]@[domain].com [cite: 66]
+	// A more robust regex is generally used for email validation.
+	// This regex is a simplified version based on the document's description.
+	// Consider using a library for more comprehensive email validation if needed.
+	regex := regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.com$`)
+	return regex.MatchString(email)
+}
+
+func isValidPassword(password string) (bool, []string) {
+	var errors []string
+	if len(password) < 8 {
+		errors = append(errors, "Password must be at least 8 characters long.")
+	}
+	hasUpper := false
+	hasLower := false
+	hasNumber := false
+	hasSpecial := false
+	for _, char := range password {
+		switch {
+		case unicode.IsUpper(char):
+			hasUpper = true
+		case unicode.IsLower(char):
+			hasLower = true
+		case unicode.IsNumber(char):
+			hasNumber = true
+		case unicode.IsPunct(char) || unicode.IsSymbol(char):
+			hasSpecial = true
+		}
+	}
+	if !hasUpper {
+		errors = append(errors, "Password must contain at least one uppercase letter.")
+	}
+	if !hasLower {
+		errors = append(errors, "Password must contain at least one lowercase letter.")
+	}
+	if !hasNumber {
+		errors = append(errors, "Password must contain at least one number.")
+	}
+	if !hasSpecial {
+		errors = append(errors, "Password must contain at least one special character.")
+	}
+	// Document requires at least 4 different validations in the password field. [cite: 68]
+	// The above checks (length, uppercase, lowercase, number, special char) satisfy this if at least 4 fail or pass.
+	// The requirement is a bit ambiguous, but this covers common strong password policies.
+	return len(errors) == 0, errors
+}
+
+func isValidGender(gender string) bool {
+	g := strings.ToLower(gender)
+	return g == "male" || g == "female" // Validate the gender must be male or female. [cite: 70]
+}
+
+func isValidAge(dateOfBirth string) (bool, error) {
+	// Validate the age must be greater than or equal to 13 years old. [cite: 71]
+	// Assuming dateOfBirth is in "YYYY-MM-DD" format
+	dob, err := time.Parse("2006-01-02", dateOfBirth)
+	if err != nil {
+		return false, fmt.Errorf("invalid date of birth format, expected YYYY-MM-DD: %v", err)
+	}
+	now := time.Now()
+	age := now.Year() - dob.Year()
+	if now.Month() < dob.Month() || (now.Month() == dob.Month() && now.Day() < dob.Day()) {
+		age--
+	}
+	return age >= 13, nil
 }
 
 func isValidImage(header *multipart.FileHeader) bool {
