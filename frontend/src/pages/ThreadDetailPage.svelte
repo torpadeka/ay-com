@@ -27,6 +27,8 @@
     import { onMount } from "svelte";
     import { navigate } from "svelte5-router";
 
+    const { threadId } = $props<{ threadId: string }>();
+
     let loading = $state(true);
 
     let userData = $state<GetUserByTokenResponse | null>(null);
@@ -41,6 +43,8 @@
             await fetchUserDataForThreads();
             loading = false;
         }
+
+        console.log("Thread ID", threadId);
     });
 
     let postInputValue = $state("");

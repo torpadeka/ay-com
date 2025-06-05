@@ -24,40 +24,139 @@
     import AdminPage from "./AdminPage.svelte";
     import CommunityPage from "./CommunityPage.svelte";
 
-    const { threadId } = $props<{ id: string }>();
-
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
     let username = $state<string>("");
     let userIsAdmin = $state<boolean>(false);
+    let currentPage = $state("home");
 
     onMount(async () => {
         userData = await getUserByToken();
         console.log(userData?.profilePictureUrl);
 
-        if (userData.name.length > 14) {
+        if (userData?.name.length > 14) {
             displayName = userData.name.substring(0, 14) + "...";
         } else {
-            displayName = userData.name;
+            displayName = userData?.name || "";
         }
 
-        if (userData.username.length > 20) {
+        if (userData?.username.length > 20) {
             username = userData.username.substring(0, 20) + "...";
         } else {
-            username = userData.username;
+            username = userData?.username || "";
         }
 
-        if (userData.isAdmin) {
-        }
+        userIsAdmin = userData?.isAdmin || false;
+        syncPageWithUrl(); // Sync page on mount
     });
-
-    let currentPage = $state("home");
 
     onMount(() => {
-        if (threadId !== undefined && threadId !== "") {
-            currentPage = "thread-detail";
-        }
+        // Initial page based on URL or threadId
+        syncPageWithUrl();
+
+        // Listen for back/forward navigation
+        window.addEventListener("popstate", syncPageWithUrl);
+
+        return () => {
+            window.removeEventListener("popstate", syncPageWithUrl);
+        };
     });
+
+    function syncPageWithUrl() {
+        const path = window.location.pathname.replace(/\/+$/, ""); // Remove trailing slashes
+        const pathParts = path.split("/").filter((part) => part !== "");
+
+        console.log(
+            "syncPageWithUrl called with path:",
+            path,
+            "pathParts:",
+            pathParts
+        ); // Debug log
+
+        if (pathParts[0] === "main" && pathParts.length > 1) {
+            switch (pathParts[1]) {
+                case "thread":
+                    if (pathParts[2]) {
+                        currentPage = "thread-detail";
+                        threadId = pathParts[2]; // Set threadId from URL
+                        console.log(
+                            "Set threadId to:",
+                            threadId,
+                            "currentPage:",
+                            currentPage
+                        );
+                    } else {
+                        currentPage = "home";
+                        threadId = undefined;
+                    }
+                    break;
+                case "communities":
+                    currentPage = "communities";
+                    threadId = undefined;
+                    break;
+                case "explore":
+                    currentPage = "explore";
+                    threadId = undefined;
+                    break;
+                case "notifications":
+                    currentPage = "notifications";
+                    threadId = undefined;
+                    break;
+                case "messages":
+                    currentPage = "messages";
+                    threadId = undefined;
+                    break;
+                case "bookmarks":
+                    currentPage = "bookmarks";
+                    threadId = undefined;
+                    break;
+                case "premium":
+                    currentPage = "premium";
+                    threadId = undefined;
+                    break;
+                case "profile":
+                    currentPage = "profile";
+                    threadId = undefined;
+                    break;
+                case "settings":
+                    currentPage = "settings";
+                    threadId = undefined;
+                    break;
+                case "admin":
+                    currentPage = "admin";
+                    threadId = undefined;
+                    break;
+                default:
+                    currentPage = "home";
+                    threadId = undefined;
+                    break;
+            }
+        } else {
+            currentPage = "home";
+            threadId = undefined;
+        }
+        console.log(
+            "After syncPageWithUrl: currentPage:",
+            currentPage,
+            "threadId:",
+            threadId
+        );
+    }
+
+    function navigateToSection(page: string, path: string) {
+        currentPage = page; // Always set the current page
+        window.history.pushState({}, "", path); // Always update the URL
+        console.log("Navigated to path:", path); // Debug log
+    }
+
+    function openThreadReply(threadIdParam: string) {
+        threadId = threadIdParam;
+        currentPage = "thread-detail";
+        navigateToSection("thread-detail", `/main/thread/${threadIdParam}`);
+    }
+
+    // Add threadId as a state to manage it dynamically
+    let threadId = $state<string | undefined>(undefined);
 </script>
 
 <main>
@@ -87,9 +186,7 @@
                     <button
                         class="menu-button transparent-button"
                         style={currentPage === "home" ? "color: #00a6ff;" : ""}
-                        onclick={() => {
-                            if (currentPage !== "home") currentPage = "home";
-                        }}
+                        onclick={() => navigateToSection("home", "/main")}
                     >
                         <House size={25} />
                         <div class="menu-text">Home</div>
@@ -99,10 +196,8 @@
                         style={currentPage === "explore"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() => {
-                            if (currentPage !== "explore")
-                                currentPage = "explore";
-                        }}
+                        onclick={() =>
+                            navigateToSection("explore", "/main/explore")}
                     >
                         <Search size={25} />
                         <div class="menu-text">Explore</div>
@@ -112,10 +207,11 @@
                         style={currentPage === "notifications"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() => {
-                            if (currentPage !== "notifications")
-                                currentPage = "notifications";
-                        }}
+                        onclick={() =>
+                            navigateToSection(
+                                "notifications",
+                                "/main/notifications"
+                            )}
                     >
                         <Bell size={25} />
                         <div class="menu-text">Notifications</div>
@@ -125,10 +221,8 @@
                         style={currentPage === "messages"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() => {
-                            if (currentPage !== "messages")
-                                currentPage = "messages";
-                        }}
+                        onclick={() =>
+                            navigateToSection("messages", "/main/messages")}
                     >
                         <Mail size={25} />
                         <div class="menu-text">Messages</div>
@@ -138,10 +232,8 @@
                         style={currentPage === "bookmarks"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() => {
-                            if (currentPage !== "bookmarks")
-                                currentPage = "bookmarks";
-                        }}
+                        onclick={() =>
+                            navigateToSection("bookmarks", "/main/bookmarks")}
                     >
                         <Bookmark size={25} />
                         <div class="menu-text">Bookmarks</div>
@@ -151,10 +243,11 @@
                         style={currentPage === "communities"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() => {
-                            if (currentPage !== "communities")
-                                currentPage = "communities";
-                        }}
+                        onclick={() =>
+                            navigateToSection(
+                                "communities",
+                                "/main/communities"
+                            )}
                     >
                         <Users size={25} />
                         <div class="menu-text">Communities</div>
@@ -164,10 +257,8 @@
                         style={currentPage === "premium"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() => {
-                            if (currentPage !== "premium")
-                                currentPage = "premium";
-                        }}
+                        onclick={() =>
+                            navigateToSection("premium", "/main/premium")}
                     >
                         {#if $theme === "dark"}
                             <img
@@ -189,10 +280,8 @@
                         style={currentPage === "profile"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() => {
-                            if (currentPage !== "profile")
-                                currentPage = "profile";
-                        }}
+                        onclick={() =>
+                            navigateToSection("profile", "/main/profile")}
                     >
                         <UserPen size={25} />
                         <div class="menu-text">Profile</div>
@@ -202,10 +291,8 @@
                         style={currentPage === "settings"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() => {
-                            if (currentPage !== "settings")
-                                currentPage = "settings";
-                        }}
+                        onclick={() =>
+                            navigateToSection("settings", "/main/settings")}
                     >
                         <Settings size={25} />
                         <div class="menu-text">Settings</div>
@@ -216,10 +303,8 @@
                             style={currentPage === "admin"
                                 ? "color: #00a6ff;"
                                 : ""}
-                            onclick={() => {
-                                if (currentPage !== "admin")
-                                    currentPage = "admin";
-                            }}
+                            onclick={() =>
+                                navigateToSection("admin", "/main/admin")}
                         >
                             <UserCog size={25} />
                             <div class="menu-text">Admin</div>
@@ -259,10 +344,10 @@
                 <AdminPage />
             {/if}
             {#if currentPage === "home"}
-                <HomePage />
+                <HomePage {openThreadReply} />
             {/if}
             {#if currentPage === "thread-detail" && threadId !== undefined && threadId !== ""}
-                <ThreadDetailPage />
+                <ThreadDetailPage {threadId} />
             {/if}
             {#if currentPage === "communities"}
                 <CommunityPage />
@@ -284,9 +369,8 @@
                     </div>
                     <button
                         class="ad-button blue-button"
-                        onclick={() => {
-                            currentPage = "premium";
-                        }}
+                        onclick={() =>
+                            navigateToSection("premium", "/main/premium")}
                     >
                         Subscribe
                     </button>

@@ -27,7 +27,8 @@
         type Thread,
     } from "../lib/threads";
     import { onMount } from "svelte";
-    import { navigate } from "svelte5-router";
+
+    const { openThreadReply } = $props<{ openThreadReply: (threadId: string) => void }>();
 
     let loading = $state(true);
 
@@ -388,10 +389,6 @@
         } catch (error) {
             console.error("Failed to like thread:", error);
         }
-    }
-
-    function openThreadReply(threadId: string) {
-        navigate("/main/" + threadId);
     }
 </script>
 
