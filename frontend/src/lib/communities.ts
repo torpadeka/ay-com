@@ -1,0 +1,404 @@
+import { AxiosError, type AxiosResponse } from "axios";
+import api, { makeAuthenticatedRequest } from "./api";
+
+// Define interfaces for the community-related data, copied from threads.ts
+
+// Interface for a Thread (copied from threads.ts)
+export interface Thread {
+    id: string;
+    userId: string;
+    content: string;
+    poll?: {
+        id: string;
+        question: string;
+        options: { id: string; text: string }[];
+        percentages?: number[];
+        userVotes?: boolean[];
+    };
+    fileUrls: string[];
+    createdAt: string;
+    isAdvertisement: boolean;
+    replyToThreadId?: string;
+    repostOfThreadId?: string;
+    repostText?: string;
+    categories: string[];
+    replyPolicy: string;
+    likeCount: number;
+    repostCount: number;
+    bookmarkCount: number;
+    replyCount: number;
+    isPinned: boolean;
+    isLiked: boolean;
+    isBookmarked: boolean;
+    communityId?: string;
+    isReplied: boolean;
+    isReposted: boolean;
+    hashtags: string[];
+    mentions: string[];
+}
+
+interface RawThreadResponse {
+    id: string;
+    user_id: string;
+    content: string;
+    poll?: {
+        id: string;
+        question: string;
+        options: { id: string; text: string }[];
+        percentages?: number[];
+        user_votes?: boolean[];
+    };
+    file_urls: string[];
+    created_at: string;
+    is_advertisement: boolean;
+    reply_to_thread_id?: string;
+    repost_of_thread_id?: string;
+    repost_text?: string;
+    categories: string[];
+    reply_policy: string;
+    like_count: number;
+    repost_count: number;
+    reply_count: number;
+    is_pinned: boolean;
+    is_liked: boolean;
+    is_bookmarked: boolean;
+    community_id?: string;
+    is_replied: boolean;
+    is_reposted: boolean;
+    hashtags: string[];
+    mentions: string[];
+    bookmark_count: number;
+}
+
+// Response interface for getting threads in a community
+export interface GetCommunityThreadsResponse {
+    threads: Thread[];
+    nextPageToken: string;
+}
+
+// Response interface for creating a thread in a community
+export interface CreateThreadInCommunityResponse {
+    threadId: string;
+}
+
+export interface CommunityCategory {
+    id: string;
+    name: string;
+    description: string;
+}
+
+// Interface for PaginationRequest based on the proto file
+export interface PaginationRequest {
+    page: number;
+    page_size: number;
+}
+
+// Interface for PaginationResponse based on the proto file
+export interface PaginationResponse {
+    page: number;
+    page_size: number;
+    total_pages: number;
+    total_items: number;
+}
+
+// Response interface for listing community categories
+export interface ListCommunityCategoriesResponse {
+    categories: CommunityCategory[];
+    pagination: PaginationResponse;
+}
+
+export interface CreateCommunityResponse {
+    communityId: string;
+}
+
+// Function to get threads for a specific community
+export async function getCommunityThreads(
+    communityId: string,
+    userId: string,
+    pageSize?: number,
+    requestNextPageToken?: string,
+    sortBy?: string,
+    sortOrder?: string
+): Promise<GetCommunityThreadsResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const params: Record<string, string> = {
+                user_id: userId,
+                community_id: communityId,
+            };
+
+            if (pageSize) params.page_size = pageSize.toString();
+            if (requestNextPageToken)
+                params.next_page_token = requestNextPageToken;
+            if (sortBy) params.sort_by = sortBy;
+            if (sortOrder) params.sort_order = sortOrder;
+
+            const response: AxiosResponse = await api.get("/threads", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                params,
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch community threads");
+            }
+
+            const { threads, nextPageToken } = response.data;
+
+            // Map the response to the Thread interface
+            const mappedThreads: Thread[] = threads.map(
+                (thread: RawThreadResponse) => ({
+                    id: thread.id || "",
+                    userId: thread.user_id || "",
+                    content: thread.content || "",
+                    poll: thread.poll
+                        ? {
+                              id: thread.poll.id || "",
+                              question: thread.poll.question || "",
+                              options:
+                                  thread.poll.options?.map((opt) => ({
+                                      id: opt.id || "",
+                                      text: opt.text || "",
+                                  })) || [],
+                              percentages: thread.poll.percentages || [],
+                              userVotes: thread.poll.user_votes || [],
+                          }
+                        : undefined,
+                    fileUrls: thread.file_urls || [],
+                    createdAt: thread.created_at || "",
+                    isAdvertisement: thread.is_advertisement || false,
+                    replyToThreadId: thread.reply_to_thread_id,
+                    repostOfThreadId: thread.repost_of_thread_id,
+                    repostText: thread.repost_text,
+                    categories: thread.categories || [],
+                    replyPolicy: thread.reply_policy || "",
+                    likeCount: thread.like_count ?? 0,
+                    repostCount: thread.repost_count ?? 0,
+                    bookmarkCount: thread.bookmark_count ?? 0,
+                    replyCount: thread.reply_count ?? 0,
+                    isPinned: thread.is_pinned || false,
+                    isLiked: thread.is_liked || false,
+                    isBookmarked: thread.is_bookmarked || false,
+                    communityId: thread.community_id,
+                    isReplied: thread.is_replied || false,
+                    isReposted: thread.is_reposted || false,
+                    hashtags: thread.hashtags || [],
+                    mentions: thread.mentions || [],
+                })
+            );
+
+            return {
+                threads: mappedThreads,
+                nextPageToken: nextPageToken || "",
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch community threads"
+                );
+            }
+            throw new Error("Failed to fetch community threads");
+        }
+    });
+
+    return result;
+}
+
+// Function to create a thread in a community
+export async function createThreadInCommunity(
+    userId: string,
+    content: string,
+    communityId: string,
+    media?: File[],
+    replyPolicy?: string,
+    scheduledAt?: string,
+    categoryIds?: number[],
+    pollQuestion?: string,
+    pollOptions?: string[],
+    hashtags?: string[],
+    mentions?: string[]
+): Promise<CreateThreadInCommunityResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const formData = new FormData();
+            formData.append("user_id", userId);
+            formData.append("content", content);
+            formData.append("community_id", communityId);
+
+            if (media && media.length > 0) {
+                media.forEach((file) => {
+                    formData.append("media", file);
+                });
+            }
+
+            if (replyPolicy) formData.append("reply_policy", replyPolicy);
+            if (scheduledAt) formData.append("scheduled_at", scheduledAt);
+            if (categoryIds && categoryIds.length > 0) {
+                formData.append("category_ids", categoryIds.join(","));
+            }
+            if (pollQuestion) {
+                formData.append("poll_question", pollQuestion);
+                if (pollOptions && pollOptions.length >= 2) {
+                    formData.append("poll_options", pollOptions.join(","));
+                } else {
+                    throw new Error(
+                        "At least 2 poll options are required when providing a poll question"
+                    );
+                }
+            }
+            if (hashtags && hashtags.length > 0) {
+                formData.append("hashtags", hashtags.join(","));
+            }
+            if (mentions && mentions.length > 0) {
+                formData.append("mentions", mentions.join(","));
+            }
+
+            const response: AxiosResponse = await api.post(
+                "/threads",
+                formData,
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "multipart/form-data",
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to create thread in community");
+            }
+
+            const { thread_id } = response.data;
+
+            return {
+                threadId: thread_id,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to create thread in community"
+                );
+            }
+            throw new Error("Failed to create thread in community");
+        }
+    });
+
+    return result;
+}
+
+export async function listCommunityCategories(
+    page: number = 1,
+    pageSize: number = 25
+): Promise<ListCommunityCategoriesResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const params: Record<string, string> = {
+                page: page.toString(),
+                page_size: pageSize.toString(),
+            };
+
+            const response: AxiosResponse = await api.get(
+                "/communities/categories",
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    params,
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch community categories");
+            }
+
+            const { categories, pagination } = response.data;
+
+            return {
+                categories: categories.map((cat: CommunityCategory) => ({
+                    id: cat.id || "",
+                    name: cat.name || "",
+                    description: cat.description || "",
+                })),
+                pagination: {
+                    page: pagination.page || 1,
+                    page_size: pagination.page_size || 25,
+                    total_pages: pagination.total_pages || 1,
+                    total_items: pagination.total_items || 0,
+                },
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch community categories"
+                );
+            }
+            throw new Error("Failed to fetch community categories");
+        }
+    });
+
+    return result;
+}
+
+// Add the new function below the existing ones
+export async function createCommunity(
+    name: string,
+    description: string,
+    creatorId: string,
+    rules: string,
+    categoryIds: string[],
+    icon?: File,
+    banner?: File
+): Promise<CreateCommunityResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const formData = new FormData();
+            formData.append("name", name);
+            formData.append("description", description);
+            formData.append("creator_id", creatorId);
+            formData.append("rules", rules);
+            if (categoryIds && categoryIds.length > 0) {
+                formData.append("category_ids", categoryIds.join(","));
+            }
+            if (icon) {
+                formData.append("icon", icon);
+            }
+            if (banner) {
+                formData.append("banner", banner);
+            }
+
+            const response: AxiosResponse = await api.post(
+                "/communities/create",
+                formData,
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "multipart/form-data",
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to create community");
+            }
+
+            const { community_id } = response.data;
+
+            return {
+                communityId: community_id || "",
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to create community"
+                );
+            }
+            throw new Error("Failed to create community");
+        }
+    });
+
+    return result;
+}

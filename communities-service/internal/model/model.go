@@ -38,7 +38,7 @@ type Community struct {
 	UpdatedAt   time.Time           `gorm:"autoUpdateTime"`
 	DeletedAt   *time.Time          `gorm:"index"`
 	Status      CommunityStatusEnum `gorm:"type:community_status_enum;default:'PENDING';not null"` // Pending until admin approval
-	Categories  []CommunityCategory `gorm:"many2many:community_categories;"`                       // Many-to-many with categories
+	Categories  []CommunityCategory `gorm:"many2many:community_category_mappings;"`                // Many-to-many with categories via a new join table name
 }
 
 // CommunityMember represents a user's membership in a community.
@@ -70,4 +70,10 @@ type CommunityCategory struct {
 	CreatedAt   time.Time  `gorm:"autoCreateTime"`
 	UpdatedAt   time.Time  `gorm:"autoUpdateTime"`
 	DeletedAt   *time.Time `gorm:"index"`
+}
+
+// CommunityCategoryMapping represents the join table for the many-to-many relationship.
+type CommunityCategoryMapping struct {
+	CommunityID         uint `gorm:"primaryKey;column:community_id"`          // Foreign key to Community
+	CommunityCategoryID uint `gorm:"primaryKey;column:community_category_id"` // Foreign key to CommunityCategory
 }

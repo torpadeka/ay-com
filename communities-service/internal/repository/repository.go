@@ -112,7 +112,6 @@ func (r *CommunityRepository) SearchCommunities(query string, categoryIDs []uint
 	return communities, total, nil
 }
 
-// CreateCommunity creates a new community.
 func (r *CommunityRepository) CreateCommunity(community *model.Community, categoryIDs []uint) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		// Create the community

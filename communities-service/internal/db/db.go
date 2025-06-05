@@ -38,10 +38,12 @@ func ConnectDB(dsn string, logger *logger.Logger) (*gorm.DB, error) {
 
 	err = db.AutoMigrate(
 		&model.Community{},
+		&model.CommunityCategory{},
 		&model.CommunityMember{},
 		&model.CommunityJoinRequest{},
-		&model.CommunityCategory{},
+		&model.CommunityCategoryMapping{},
 	)
+
 	if err != nil {
 		logger.Error("Failed to run migrations: " + err.Error())
 		return nil, err

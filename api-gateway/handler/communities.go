@@ -80,7 +80,7 @@ func (cc *CommunitiesClient) CreateCommunityHandler() gin.HandlerFunc {
 					c.JSON(http.StatusBadRequest, gin.H{"error": "Icon file must be under 50MB"})
 					return
 				}
-				url, err := cc.supabase.UploadThreadFile(c.Request.Context(), fileHeader) // Reuse UploadThreadFile
+				url, err := cc.supabase.UploadCommunityFile(c.Request.Context(), fileHeader)
 				if err != nil {
 					cc.logger.Errorf("Failed to upload icon to Supabase: %v", err)
 					c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload icon"})
@@ -98,7 +98,7 @@ func (cc *CommunitiesClient) CreateCommunityHandler() gin.HandlerFunc {
 					c.JSON(http.StatusBadRequest, gin.H{"error": "Banner file must be under 50MB"})
 					return
 				}
-				url, err := cc.supabase.UploadThreadFile(c.Request.Context(), fileHeader) // Reuse UploadThreadFile
+				url, err := cc.supabase.UploadCommunityFile(c.Request.Context(), fileHeader)
 				if err != nil {
 					cc.logger.Errorf("Failed to upload banner to Supabase: %v", err)
 					c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload banner"})

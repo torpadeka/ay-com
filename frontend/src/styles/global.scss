@@ -141,7 +141,7 @@
 
             .form-file {
                 outline: none;
-                background-color: map.get($values, "bg");
+                border: 1px solid map.get($values, "bg-invert");
             }
 
             .form-checkbox {

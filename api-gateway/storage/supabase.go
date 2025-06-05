@@ -135,6 +135,70 @@ func (s *SupabaseStorage) UploadThreadFile(ctx context.Context, fileHeader *mult
 	return publicURL, nil
 }
 
+func (s *SupabaseStorage) UploadCommunityFile(ctx context.Context, fileHeader *multipart.FileHeader) (string, error) {
+	// Open the file from the multipart.FileHeader
+	file, err := fileHeader.Open()
+	if err != nil {
+		return "", fmt.Errorf("failed to open file: %v", err)
+	}
+	defer file.Close()
+
+	// Read the file contents
+	fileBytes, err := io.ReadAll(file)
+	if err != nil {
+		return "", fmt.Errorf("failed to read file: %v", err)
+	}
+
+	// Extract the file name from the FileHeader
+	fileName := fileHeader.Filename
+
+	// Determine the content type based on the file extension
+	ext := filepath.Ext(fileName)
+	contentType := mime.TypeByExtension(ext)
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+
+	// Generate a unique folder name using UUID
+	uniqueFolder := uuid.New().String()
+	folderPath := fmt.Sprintf("communities/%s", uniqueFolder)
+	path := fmt.Sprintf("%s/%s", folderPath, fileName)
+
+	// Construct the upload URL for Supabase Storage API
+	uploadURL := fmt.Sprintf("%s/object/%s/%s", s.url, s.bucket, path)
+
+	// Create the HTTP request to upload the file
+	req, err := http.NewRequestWithContext(ctx, "POST", uploadURL, bytes.NewReader(fileBytes))
+	if err != nil {
+		return "", fmt.Errorf("failed to create request: %v", err)
+	}
+
+	// Set headers for Supabase API
+	req.Header.Set("Authorization", "Bearer "+s.key)
+	req.Header.Set("Content-Type", contentType)
+	req.Header.Set("Cache-Control", "3600")
+	req.Header.Set("x-upsert", "true")
+
+	// Perform the upload
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("failed to upload file to Supabase: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Check if the upload was successful
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return "", fmt.Errorf("failed to upload file: status %d, body: %s", resp.StatusCode, string(body))
+	}
+
+	// Construct the public URL for the uploaded file
+	publicURL := fmt.Sprintf("%s/object/public/%s/%s", s.url, s.bucket, path)
+	fmt.Printf("Public URL: %s\n", publicURL) // Debug log
+	return publicURL, nil
+}
+
 // DeleteFolder deletes all files in the specified folder path in Supabase Storage.
 func (s *SupabaseStorage) DeleteFolder(ctx context.Context, path string) error {
 	// Supabase Storage API uses a DELETE request to remove objects.

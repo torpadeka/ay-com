@@ -52,7 +52,7 @@ func (s *CommunitiesService) GetCommunity(ctx context.Context, req *proto.GetCom
 	}
 
 	// Convert to proto
-	protoCommunity := convertCommunityToProto(community)
+	protoCommunity := convertCommunityToProto(s.repo, community)
 	protoModerators := make([]*proto.CommunityMember, len(moderators))
 	for i, m := range moderators {
 		protoModerators[i] = convertCommunityMemberToProto(&m)
@@ -88,7 +88,7 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 	// Convert to proto
 	protoCommunities := make([]*proto.Community, len(communities))
 	for i, c := range communities {
-		protoCommunities[i] = convertCommunityToProto(&c)
+		protoCommunities[i] = convertCommunityToProto(s.repo, &c)
 	}
 
 	// Calculate total pages
@@ -140,7 +140,7 @@ func (s *CommunitiesService) SearchCommunities(ctx context.Context, req *proto.S
 	// Convert to proto
 	protoCommunities := make([]*proto.Community, len(communities))
 	for i, c := range communities {
-		protoCommunities[i] = convertCommunityToProto(&c)
+		protoCommunities[i] = convertCommunityToProto(s.repo, &c)
 	}
 
 	// Calculate total pages
@@ -202,7 +202,7 @@ func (s *CommunitiesService) CreateCommunity(ctx context.Context, req *proto.Cre
 
 	// Convert to proto
 	return &proto.CreateCommunityResponse{
-		Community: convertCommunityToProto(community),
+		Community: convertCommunityToProto(s.repo, community),
 	}, nil
 }
 
@@ -547,9 +547,9 @@ func (s *CommunitiesService) UpdateCommunityStatus(ctx context.Context, req *pro
 
 // Helper functions to convert model structs to proto messages
 
-func convertCommunityToProto(c *model.Community) *proto.Community {
-	// Fetch member count
-	memberCount, _ := repository.NewCommunityRepository(nil, nil).GetMemberCount(c.ID)
+func convertCommunityToProto(repo *repository.CommunityRepository, c *model.Community) *proto.Community {
+	// Fetch member count using the provided repository
+	memberCount, _ := repo.GetMemberCount(c.ID)
 
 	return &proto.Community{
 		Id:          strconv.FormatUint(uint64(c.ID), 10),
