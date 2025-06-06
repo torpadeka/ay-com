@@ -48,8 +48,7 @@
             })
             .catch((error) => {
                 console.error("Failed to fetch categories:", error);
-                errorCategories =
-                    "Failed to load categories. Please try again.";
+                errorCategories = "Failed to load categories!";
                 loadingCategories = false;
             });
     });
@@ -114,7 +113,7 @@
             <div class="header-left-tab">
                 <div class="back-button">
                     <ArrowLeft
-                        on:click={() => window.history.back()}
+                        onclick={() => window.history.back()}
                         size={20}
                     />
                 </div>

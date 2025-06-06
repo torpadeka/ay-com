@@ -1,6 +1,9 @@
 package repository
 
 import (
+	"fmt"
+	"strconv"
+
 	"github.com/torpadeka/ay-com/communities-service/internal/logger"
 	"github.com/torpadeka/ay-com/communities-service/internal/model"
 	"gorm.io/gorm"
@@ -41,37 +44,145 @@ func (r *CommunityRepository) ListModerators(communityID uint) ([]model.Communit
 	return moderators, nil
 }
 
-// ListCommunities fetches communities based on type (JOINED, PENDING_REQUESTS, AVAILABLE).
-func (r *CommunityRepository) ListCommunities(userID string, listType string, page, pageSize int32) ([]model.Community, int64, error) {
+func (r *CommunityRepository) ListCommunities(userID string, communityType string, page, pageSize int32) ([]model.Community, int64, error) {
 	var communities []model.Community
-	query := r.db.Model(&model.Community{}).Preload("Categories")
+	var total int64
 
-	switch listType {
-	case "JOINED":
-		query = query.Joins("JOIN community_members ON community_members.community_id = communities.id").
-			Where("community_members.user_id = ? AND community_members.deleted_at IS NULL", userID).
-			Where("communities.status = ? AND communities.deleted_at IS NULL", model.CommunityStatusApproved)
+	offset := (page - 1) * pageSize
+
+	switch communityType {
 	case "PENDING_REQUESTS":
-		query = query.Joins("JOIN community_join_requests ON community_join_requests.community_id = communities.id").
-			Where("community_join_requests.user_id = ? AND community_join_requests.status = ? AND community_join_requests.deleted_at IS NULL", userID, "PENDING").
-			Where("communities.status = ? AND communities.deleted_at IS NULL", model.CommunityStatusApproved)
+		// Logic for pending join requests (assuming join requests are linked to user)
+		if userID == "" {
+			return nil, 0, fmt.Errorf("user_id is required for PENDING_REQUESTS type")
+		}
+		userIDInt, err := strconv.Atoi(userID)
+		if err != nil {
+			return nil, 0, fmt.Errorf("invalid user_id: %w", err)
+		}
+		if err := r.db.Model(&model.CommunityJoinRequest{}).
+			Joins("JOIN communities ON community_join_requests.community_id = communities.id").
+			Where("community_join_requests.user_id = ? AND community_join_requests.status = 'PENDING' AND communities.deleted_at IS NULL", userIDInt).
+			Count(&total).Error; err != nil {
+			r.logger.Error("Failed to count pending join requests: " + err.Error())
+			return nil, 0, err
+		}
+		if err := r.db.Preload("Categories").
+			Joins("JOIN community_join_requests ON communities.id = community_join_requests.community_id").
+			Where("community_join_requests.user_id = ? AND community_join_requests.status = 'PENDING' AND communities.deleted_at IS NULL", userIDInt).
+			Offset(int(offset)).
+			Limit(int(pageSize)).
+			Find(&communities).Error; err != nil {
+			r.logger.Error("Failed to fetch pending join requests: " + err.Error())
+			return nil, 0, err
+		}
 	case "AVAILABLE":
-		query = query.Where("communities.status = ? AND communities.deleted_at IS NULL", model.CommunityStatusApproved)
+		// Logic for publicly available communities (e.g., approved and not deleted)
+		if err := r.db.Model(&model.Community{}).
+			Where("status = ? AND deleted_at IS NULL", model.CommunityStatusApproved).
+			Count(&total).Error; err != nil {
+			r.logger.Error("Failed to count available communities: " + err.Error())
+			return nil, 0, err
+		}
+		if err := r.db.Preload("Categories").
+			Where("status = ? AND deleted_at IS NULL", model.CommunityStatusApproved).
+			Offset(int(offset)).
+			Limit(int(pageSize)).
+			Find(&communities).Error; err != nil {
+			r.logger.Error("Failed to fetch available communities: " + err.Error())
+			return nil, 0, err
+		}
 	default:
 		return nil, 0, gorm.ErrInvalidData
 	}
 
-	// Count total items for pagination
+	return communities, total, nil
+}
+
+func (r *CommunityRepository) ListUnapprovedCommunities(page, pageSize int32) ([]model.Community, int64, error) {
+	var communities []model.Community
 	var total int64
-	if err := query.Count(&total).Error; err != nil {
-		r.logger.Error("Failed to count communities: " + err.Error())
+
+	offset := (page - 1) * pageSize
+
+	// Count total unapproved communities
+	if err := r.db.Model(&model.Community{}).
+		Where("status = ? AND deleted_at IS NULL", model.CommunityStatusPending).
+		Count(&total).Error; err != nil {
+		r.logger.Error("Failed to count unapproved communities: " + err.Error())
 		return nil, 0, err
 	}
 
-	// Apply pagination
+	// Fetch unapproved communities with preloaded categories
+	if err := r.db.Preload("Categories").
+		Where("status = ? AND deleted_at IS NULL", model.CommunityStatusPending).
+		Offset(int(offset)).
+		Limit(int(pageSize)).
+		Find(&communities).Error; err != nil {
+		r.logger.Error("Failed to fetch unapproved communities: " + err.Error())
+		return nil, 0, err
+	}
+
+	return communities, total, nil
+}
+
+func (r *CommunityRepository) ListApprovedCommunities(page, pageSize int32) ([]model.Community, int64, error) {
+	var communities []model.Community
+	var total int64
+
 	offset := (page - 1) * pageSize
-	if err := query.Offset(int(offset)).Limit(int(pageSize)).Find(&communities).Error; err != nil {
-		r.logger.Error("Failed to fetch communities: " + err.Error())
+
+	// Count total approved communities
+	if err := r.db.Model(&model.Community{}).
+		Where("status = ? AND deleted_at IS NULL", model.CommunityStatusApproved).
+		Count(&total).Error; err != nil {
+		r.logger.Error("Failed to count approved communities: " + err.Error())
+		return nil, 0, err
+	}
+
+	// Fetch approved communities with preloaded categories
+	if err := r.db.Preload("Categories").
+		Where("status = ? AND deleted_at IS NULL", model.CommunityStatusApproved).
+		Offset(int(offset)).
+		Limit(int(pageSize)).
+		Find(&communities).Error; err != nil {
+		r.logger.Error("Failed to fetch approved communities: " + err.Error())
+		return nil, 0, err
+	}
+
+	return communities, total, nil
+}
+
+func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize int32) ([]model.Community, int64, error) {
+	var communities []model.Community
+	var total int64
+
+	offset := (page - 1) * pageSize
+
+	// Convert userID to int
+	userIDInt, err := strconv.Atoi(userID)
+	if err != nil {
+		r.logger.Error("Invalid user ID: " + err.Error())
+		return nil, 0, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	// Count total communities the user is a member of
+	if err := r.db.Model(&model.Community{}).
+		Joins("JOIN community_members cm ON communities.id = cm.community_id").
+		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL", userIDInt).
+		Count(&total).Error; err != nil {
+		r.logger.Error("Failed to count user communities: " + err.Error())
+		return nil, 0, err
+	}
+
+	// Fetch communities the user is a member of with preloaded categories
+	if err := r.db.Preload("Categories").
+		Joins("JOIN community_members cm ON communities.id = cm.community_id").
+		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL", userIDInt).
+		Offset(int(offset)).
+		Limit(int(pageSize)).
+		Find(&communities).Error; err != nil {
+		r.logger.Error("Failed to fetch user communities: " + err.Error())
 		return nil, 0, err
 	}
 

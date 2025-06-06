@@ -76,8 +76,37 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 		return nil, status.Error(codes.InvalidArgument, "page_size must be 25, 30, or 35")
 	}
 
-	// Fetch communities
-	communities, total, err := s.repo.ListCommunities(req.UserId, req.Type, page, pageSize)
+	// Validate user_id if provided
+	var userID string
+	if req.UserId != "" {
+		_, err := strconv.Atoi(req.UserId)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid user_id")
+		}
+		userID = req.UserId
+	}
+
+	// Fetch communities based on type
+	var communities []model.Community
+	var total int64
+	var err error
+
+	switch req.Type {
+	case "PENDING":
+		communities, total, err = s.repo.ListUnapprovedCommunities(page, pageSize)
+	case "APPROVED":
+		communities, total, err = s.repo.ListApprovedCommunities(page, pageSize)
+	case "JOINED":
+		if userID == "" {
+			return nil, status.Error(codes.InvalidArgument, "user_id is required for JOINED type")
+		}
+		communities, total, err = s.repo.ListUserCommunities(userID, page, pageSize)
+	case "PENDING_REQUESTS", "AVAILABLE": // Existing types, delegate to repository
+		communities, total, err = s.repo.ListCommunities(userID, req.Type, page, pageSize)
+	default:
+		return nil, status.Error(codes.InvalidArgument, "invalid type; supported types are PENDING, APPROVED, JOINED, PENDING_REQUESTS, AVAILABLE")
+	}
+
 	if err != nil {
 		if err == gorm.ErrInvalidData {
 			return nil, status.Error(codes.InvalidArgument, "invalid type")
@@ -548,9 +577,7 @@ func (s *CommunitiesService) UpdateCommunityStatus(ctx context.Context, req *pro
 // Helper functions to convert model structs to proto messages
 
 func convertCommunityToProto(repo *repository.CommunityRepository, c *model.Community) *proto.Community {
-	// Fetch member count using the provided repository
 	memberCount, _ := repo.GetMemberCount(c.ID)
-
 	return &proto.Community{
 		Id:          strconv.FormatUint(uint64(c.ID), 10),
 		Name:        c.Name,
@@ -575,7 +602,7 @@ func convertCommunityStatusToProto(status model.CommunityStatusEnum) proto.Commu
 	case model.CommunityStatusRejected:
 		return proto.CommunityStatus_REJECTED
 	default:
-		return proto.CommunityStatus_PENDING
+		return proto.CommunityStatus_PENDING // Default to PENDING if unknown
 	}
 }
 

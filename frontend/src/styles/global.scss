@@ -39,6 +39,10 @@
                 background-color: map.get($values, "bg");
             }
 
+            .themed-background-invert {
+                background-color: map.get($values, "bg-invert");
+            }
+
             .themed-text {
                 color: map.get($values, "bg-invert");
             }

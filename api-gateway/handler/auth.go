@@ -10,6 +10,13 @@ import (
 	"github.com/torpadeka/ay-com/api-gateway/model"
 )
 
+// Custom claims structure to include isAdmin
+type CustomClaims struct {
+	IsAdmin bool `json:"isAdmin"`
+	jwt.RegisteredClaims
+}
+
+// Authenticate validates the JWT token and sets it in the context
 func Authenticate(config model.Config, logger model.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
@@ -27,20 +34,68 @@ func Authenticate(config model.Config, logger model.Logger) gin.HandlerFunc {
 		}
 
 		tokenStr := parts[1]
-		token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
+		token, err := jwt.ParseWithClaims(tokenStr, &CustomClaims{}, func(token *jwt.Token) (interface{}, error) {
 			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 			}
 			return []byte(config.JWTSecret), nil
 		})
 
-		if err != nil || !token.Valid {
+		if err != nil {
 			logger.Errorf("Invalid JWT: %v", err)
 			respondWithError(c, http.StatusUnauthorized, "Invalid JWT")
 			return
 		}
 
-		logger.Infof("JWT validated successfully")
+		if claims, ok := token.Claims.(*CustomClaims); ok && token.Valid {
+			// Store the claims in the context for later use
+			c.Set("userClaims", claims)
+			logger.Infof("JWT validated successfully")
+			c.Next()
+		} else {
+			logger.Errorf("Invalid JWT claims: %v", err)
+			respondWithError(c, http.StatusUnauthorized, "Invalid JWT claims")
+			return
+		}
+	}
+}
+
+// AdminMiddleware checks if the user is an admin
+func AdminMiddleware(config model.Config, logger model.Logger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// First, authenticate the request
+		authenticate := Authenticate(config, logger)
+		authenticate(c)
+		if c.IsAborted() {
+			return
+		}
+
+		// Retrieve claims from context
+		claims, exists := c.Get("userClaims")
+		if !exists {
+			logger.Errorf("User claims not found in context")
+			respondWithError(c, http.StatusInternalServerError, "Internal server error")
+			c.Abort()
+			return
+		}
+
+		customClaims, ok := claims.(*CustomClaims)
+		if !ok {
+			logger.Errorf("Invalid claims type")
+			respondWithError(c, http.StatusInternalServerError, "Internal server error")
+			c.Abort()
+			return
+		}
+
+		// Check if the user is an admin
+		if !customClaims.IsAdmin {
+			logger.Errorf("Access denied: User is not an admin")
+			respondWithError(c, http.StatusForbidden, "Access denied: Admin role required")
+			c.Abort()
+			return
+		}
+
+		logger.Infof("Admin access granted for user")
 		c.Next()
 	}
 }

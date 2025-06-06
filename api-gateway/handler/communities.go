@@ -3,6 +3,7 @@ package handler
 import (
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -14,6 +15,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status" // Corrected import for status
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 // CommunitiesClient manages community-related operations and integrates with Supabase for media storage.
@@ -156,12 +158,16 @@ func (cc *CommunitiesClient) CreateCommunityHandler() gin.HandlerFunc {
 	}
 }
 
-// GetUserCommunitiesHandler lists communities for a user (maps to ListCommunities).
 func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Get query parameters
 		userID := c.Query("user_id")
 		communityType := c.Query("type")
+		validTypes := []string{"JOINED", "PENDING_REQUESTS", "AVAILABLE", "PENDING", "APPROVED"}
+		if communityType != "" && !slices.Contains(validTypes, communityType) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid type; supported types are JOINED, PENDING_REQUESTS, AVAILABLE, PENDING, APPROVED"})
+			return
+		}
+
 		page, err := strconv.ParseInt(c.DefaultQuery("page", "1"), 10, 32)
 		if err != nil || page < 1 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid page"})
@@ -177,11 +183,10 @@ func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 			return
 		}
 
-		// Prepare gRPC request
 		req := &proto.ListCommunitiesRequest{
 			UserId: userID,
 			Type:   communityType,
-			Pagination: &proto.PaginationRequest{ // Corrected to proto.Pagination
+			Pagination: &proto.PaginationRequest{
 				Page:     int32(page),
 				PageSize: int32(pageSize),
 			},
@@ -202,11 +207,21 @@ func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, resp)
+		// Explicitly marshal the proto message to JSON with EmitUnpopulated
+		jsonBytes, err := protojson.MarshalOptions{
+			EmitUnpopulated: true, // Include fields with default values
+		}.Marshal(resp)
+		if err != nil {
+			cc.logger.Errorf("Failed to marshal response to JSON: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to serialize response"})
+			return
+		}
+
+		// Send raw JSON bytes as the response
+		c.Data(http.StatusOK, "application/json", jsonBytes)
 	}
 }
 
-// GetCommunityHandler retrieves a specific community.
 func (cc *CommunitiesClient) GetCommunityHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		communityID := c.Param("community_id")
@@ -227,7 +242,18 @@ func (cc *CommunitiesClient) GetCommunityHandler() gin.HandlerFunc {
 			}
 			return
 		}
-		c.JSON(http.StatusOK, resp)
+
+		// Explicitly marshal the proto message to JSON with EmitUnpopulated
+		jsonBytes, err := protojson.MarshalOptions{
+			EmitUnpopulated: true,
+		}.Marshal(resp)
+		if err != nil {
+			cc.logger.Errorf("Failed to marshal response to JSON: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to serialize response"})
+			return
+		}
+
+		c.Data(http.StatusOK, "application/json", jsonBytes)
 	}
 }
 
@@ -323,17 +349,30 @@ func (cc *CommunitiesClient) ListCommunityMembersHandler() gin.HandlerFunc {
 	}
 }
 
-// UpdateMemberRoleHandler updates the role of a community member.
 func (cc *CommunitiesClient) UpdateMemberRoleHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		communityID := c.Param("community_id")
 		userID := c.Param("user_id")
-		newRole := c.Query("role")
+
+		// Parse request body
+		var requestBody struct {
+			Role string `json:"role"`
+		}
+		if err := c.ShouldBindJSON(&requestBody); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+			return
+		}
+
+		// Validate role
+		if _, ok := proto.CommunityRole_value[requestBody.Role]; !ok {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role"})
+			return
+		}
 
 		req := &proto.UpdateMemberRoleRequest{
 			CommunityId: communityID,
 			UserId:      userID,
-			NewRole:     proto.CommunityRole(proto.CommunityRole_value[newRole]),
+			NewRole:     proto.CommunityRole(proto.CommunityRole_value[requestBody.Role]),
 		}
 		resp, err := cc.client.UpdateMemberRole(c.Request.Context(), req)
 		if err != nil {
@@ -427,15 +466,29 @@ func (cc *CommunitiesClient) ListJoinRequestsHandler() gin.HandlerFunc {
 	}
 }
 
-// UpdateJoinRequestHandler updates the status of a join request.
 func (cc *CommunitiesClient) UpdateJoinRequestHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		joinRequestID := c.Param("request_id")
-		reqStatus := c.Query("status")
+
+		// Parse request body
+		var requestBody struct {
+			Status string `json:"status"`
+		}
+		if err := c.ShouldBindJSON(&requestBody); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+			return
+		}
+
+		// Validate status
+		validStatuses := []string{"APPROVED", "REJECTED"}
+		if !slices.Contains(validStatuses, requestBody.Status) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid status; must be APPROVED or REJECTED"})
+			return
+		}
 
 		req := &proto.UpdateJoinRequestRequest{
 			JoinRequestId: joinRequestID,
-			Status:        reqStatus,
+			Status:        requestBody.Status,
 		}
 		resp, err := cc.client.UpdateJoinRequest(c.Request.Context(), req)
 		if err != nil {
@@ -583,15 +636,28 @@ func (cc *CommunitiesClient) DeleteCommunityCategoryHandler() gin.HandlerFunc {
 	}
 }
 
-// UpdateCommunityStatusHandler updates the status of a community.
 func (cc *CommunitiesClient) UpdateCommunityStatusHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		communityID := c.Param("community_id")
-		reqStatus := c.Query("status")
+
+		// Parse request body
+		var requestBody struct {
+			Status string `json:"status"`
+		}
+		if err := c.ShouldBindJSON(&requestBody); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+			return
+		}
+
+		// Validate status
+		if _, ok := proto.CommunityStatus_value[requestBody.Status]; !ok {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid status"})
+			return
+		}
 
 		req := &proto.UpdateCommunityStatusRequest{
 			CommunityId: communityID,
-			Status:      proto.CommunityStatus(proto.CommunityStatus_value[reqStatus]),
+			Status:      proto.CommunityStatus(proto.CommunityStatus_value[requestBody.Status]),
 		}
 		resp, err := cc.client.UpdateCommunityStatus(c.Request.Context(), req)
 		if err != nil {

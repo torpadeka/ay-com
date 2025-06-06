@@ -111,6 +111,25 @@ export interface CreateCommunityResponse {
     communityId: string;
 }
 
+export interface Community {
+    id: string;
+    name: string;
+    description: string;
+    iconUrl: string;
+    bannerUrl: string;
+    rules: string;
+    creatorId: string;
+    createdAt: string;
+    status: string;
+    categories: CommunityCategory[];
+    memberCount: number;
+}
+
+export interface ListCommunitiesResponse {
+    communities: Community[];
+    pagination: PaginationResponse;
+}
+
 // Function to get threads for a specific community
 export async function getCommunityThreads(
     communityId: string,
@@ -314,7 +333,14 @@ export async function listCommunityCategories(
                 throw new Error("Failed to fetch community categories");
             }
 
-            const { categories, pagination } = response.data;
+            const data = response.data;
+            const categories = data.categories || []; // Default to empty array if missing
+            const pagination = data.pagination || {
+                page: 1,
+                page_size: 25,
+                total_pages: 1,
+                total_items: 0,
+            }; // Default pagination if missing
 
             return {
                 categories: categories.map((cat: CommunityCategory) => ({
@@ -397,6 +423,148 @@ export async function createCommunity(
                 );
             }
             throw new Error("Failed to create community");
+        }
+    });
+
+    return result;
+}
+
+// Existing listCommunities function (assuming it exists or needs to be added)
+export async function listCommunities(
+    userId?: string,
+    type?: string,
+    page: number = 1,
+    pageSize: number = 25
+): Promise<ListCommunitiesResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const params: Record<string, string> = {
+                page: page.toString(),
+                page_size: pageSize.toString(),
+            };
+            if (userId) params.user_id = userId;
+            if (type) params.type = type;
+
+            const response: AxiosResponse = await api.get("/communities", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                params,
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch communities");
+            }
+
+            const data = response.data;
+            const communities = data.communities || []; // Default to empty array if missing
+            const pagination = data.pagination || {
+                page: 1,
+                page_size: 25,
+                total_pages: 1,
+                total_items: 0,
+            }; // Default pagination
+
+            return {
+                communities: communities.map((comm: Community) => ({
+                    id: comm.id || "",
+                    name: comm.name || "",
+                    description: comm.description || "",
+                    iconUrl: comm.iconUrl || "",
+                    bannerUrl: comm.bannerUrl || "",
+                    rules: comm.rules || "",
+                    creatorId: comm.creatorId || "",
+                    createdAt: comm.createdAt || "",
+                    status: comm.status || "",
+                    categories:
+                        comm.categories.map((cat: CommunityCategory) => ({
+                            id: cat.id || "",
+                            name: cat.name || "",
+                            description: cat.description || "",
+                        })) || [],
+                    memberCount: comm.memberCount || 0,
+                })),
+                pagination: {
+                    page: pagination.page || 1,
+                    page_size: pagination.page_size || 25,
+                    total_pages: pagination.total_pages || 1,
+                    total_items: pagination.total_items || 0,
+                },
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to fetch communities"
+                );
+            }
+            throw new Error("Failed to fetch communities");
+        }
+    });
+
+    return result;
+}
+
+// Function to fetch unapproved (pending) communities for admin review
+export async function listUnapprovedCommunities(
+    page: number = 1,
+    pageSize: number = 25
+): Promise<ListCommunitiesResponse> {
+    const response = await listCommunities(
+        undefined,
+        "PENDING",
+        page,
+        pageSize
+    );
+    if (!response.communities || !response.pagination) {
+        throw new Error("Invalid response from server");
+    }
+    return response;
+}
+
+// Function to fetch approved communities
+export async function listApprovedCommunities(
+    page: number = 1,
+    pageSize: number = 25
+): Promise<ListCommunitiesResponse> {
+    return listCommunities(undefined, "APPROVED", page, pageSize);
+}
+
+// Function to fetch communities a user is a member of
+export async function listUserCommunities(
+    userId: string,
+    page: number = 1,
+    pageSize: number = 25
+): Promise<ListCommunitiesResponse> {
+    return listCommunities(userId, "JOINED", page, pageSize);
+}
+
+export async function updateCommunityStatus(
+    communityId: string,
+    status: string
+): Promise<void> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse = await api.post(
+                `/communities/${communityId}/status`,
+                { status },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to update community status");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to update community status"
+                );
+            }
+            throw new Error("Failed to update community status");
         }
     });
 

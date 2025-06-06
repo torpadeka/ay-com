@@ -4,6 +4,7 @@
     import {
         Bell,
         Bookmark,
+        Crown,
         Ellipsis,
         House,
         Mail,
@@ -260,19 +261,7 @@
                         onclick={() =>
                             navigateToSection("premium", "/main/premium")}
                     >
-                        {#if $theme === "dark"}
-                            <img
-                                class="menu-bar-logo"
-                                src={dark_logo}
-                                alt="Dark Logo"
-                            />
-                        {:else}
-                            <img
-                                class="menu-bar-logo"
-                                src={light_logo}
-                                alt="Light Logo"
-                            />
-                        {/if}
+                        <Crown size={25} />
                         <div class="menu-text">Premium</div>
                     </button>
                     <button
@@ -444,10 +433,6 @@
 
     .small-sunmoon {
         display: none;
-    }
-
-    .menu-bar-logo {
-        width: 1.55rem;
     }
 
     .menu-bar {

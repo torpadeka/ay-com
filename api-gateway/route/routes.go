@@ -39,7 +39,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 		panic(err)
 	}
 
-	// Setup Google OAuth in for users service client
+	// Setup Google OAuth for users service client
 	usersClient.SetupGoogleOauth(config)
 
 	// Swagger UI
@@ -69,8 +69,9 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	// Protected Routes
 	protected := r.Group("/api")
-
 	protected.Use(handler.Authenticate(config, logger))
+
+	// Protected User Routes
 	protected.GET("/user/token", usersClient.GetUserHandler())
 	protected.GET("/user/:user_id", usersClient.GetUserByIdHandler())
 	protected.POST("/predict-spam", handler.PredictSpam(config, logger, http.DefaultClient))
@@ -95,20 +96,23 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.GET("/threads/:threadId/media", threadsClient.GetThreadMediaHandler())
 
 	// Protected Community Routes
-	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
+	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())                                    // Create a new community
 	protected.GET("/communities/:community_id", communitiesClient.GetCommunityHandler())                                 // Get a specific community
-	protected.GET("/communities", communitiesClient.GetUserCommunitiesHandler())                                         // List communities for a user
+	protected.GET("/communities", communitiesClient.GetUserCommunitiesHandler())                                         // List communities (e.g., joined, pending, approved)
 	protected.GET("/communities/search", communitiesClient.SearchCommunitiesHandler())                                   // Search communities
 	protected.GET("/communities/:community_id/members", communitiesClient.ListCommunityMembersHandler())                 // List community members
-	protected.POST("/communities/:community_id/members/:user_id/role", communitiesClient.UpdateMemberRoleHandler())      // Update member role
-	protected.POST("/communities/:community_id/join", communitiesClient.CreateJoinRequestHandler())                      // Create join request
-	protected.GET("/communities/:community_id/join-requests", communitiesClient.ListJoinRequestsHandler())               // List join requests
-	protected.POST("/communities/:community_id/join-requests/:request_id", communitiesClient.UpdateJoinRequestHandler()) // Update join request
+	protected.POST("/communities/:community_id/members/:user_id/role", communitiesClient.UpdateMemberRoleHandler())      // Update member role (e.g., promote to moderator)
+	protected.POST("/communities/:community_id/join/:user_id", communitiesClient.CreateJoinRequestHandler())             // Create join request for a user
+	protected.GET("/communities/:community_id/join-requests", communitiesClient.ListJoinRequestsHandler())               // List join requests for a community
+	protected.POST("/communities/:community_id/join-requests/:request_id", communitiesClient.UpdateJoinRequestHandler()) // Update join request (approve/reject)
 	protected.GET("/communities/categories", communitiesClient.ListCommunityCategoriesHandler())                         // List community categories
 	protected.POST("/communities/categories", communitiesClient.CreateCommunityCategoryHandler())                        // Create community category
 	protected.PUT("/communities/categories/:id", communitiesClient.UpdateCommunityCategoryHandler())                     // Update community category
 	protected.DELETE("/communities/categories/:id", communitiesClient.DeleteCommunityCategoryHandler())                  // Delete community category
-	protected.POST("/communities/:community_id/status", communitiesClient.UpdateCommunityStatusHandler())                // Update community status
+
+	adminProtected := protected.Group("/communities")
+	adminProtected.Use(handler.AdminMiddleware(config, logger)) // Define AdminMiddleware to check for admin role
+	adminProtected.POST("/:community_id/status", communitiesClient.UpdateCommunityStatusHandler())
 
 	return r
 }
