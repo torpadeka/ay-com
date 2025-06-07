@@ -81,6 +81,26 @@
             return;
         }
 
+        if (!communityIcon) {
+            console.error("Community icon is required!");
+            return;
+        }
+
+        if (!communityBanner) {
+            console.error("Community banner is required!");
+            return;
+        }
+
+        if (communityDescription.length === 0) {
+            console.error("Community description is required!");
+            return;
+        }
+
+        if (communityRules.length === 0) {
+            console.error("Community rule is required!");
+            return;
+        }
+
         try {
             const response = await createCommunity(
                 communityName,
@@ -105,6 +125,8 @@
             (id) => id !== categoryId
         );
     }
+
+    let selectedHeaderTab = $state(1);
 </script>
 
 <main>
@@ -121,7 +143,42 @@
             </div>
             <button class="blue-button" onclick={openModal}>Create</button>
         </div>
-        <!-- Placeholder for community lists (to be implemented with API data) -->
+        <div class="selection-tab">
+            <button
+                class="header-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedHeaderTab !== 1) selectedHeaderTab = 1;
+                }}
+            >
+                <span>For You</span>
+                {#if selectedHeaderTab === 1}
+                    <div class="header-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class="header-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedHeaderTab !== 2) selectedHeaderTab = 2;
+                }}
+            >
+                <span>Following</span>
+                {#if selectedHeaderTab === 2}
+                    <div class="header-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class="header-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedHeaderTab !== 3) selectedHeaderTab = 3;
+                }}
+            >
+                <span>For You</span>
+                {#if selectedHeaderTab === 3}
+                    <div class="header-tab-marker"></div>
+                {/if}
+            </button>
+        </div>
+
         <div class="community-list">
             <p>
                 Joined Communities, Pending Requests, and Available Communities
@@ -325,6 +382,42 @@
         justify-content: center;
         align-items: center;
         gap: 1rem;
+    }
+
+    .main-container {
+        width: 36rem;
+        min-height: 100vh;
+        max-height: 100vh;
+        overflow: scroll;
+    }
+
+    .selection-tab {
+        width: 100%;
+        height: 3rem;
+        border-bottom: 1px solid rgb(47, 51, 54);
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .header-tab-button {
+        width: 33.22%;
+        height: 100%;
+        outline: none;
+        border: none;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .header-tab-marker {
+        position: absolute;
+        width: 4rem;
+        height: 0.2rem;
+        background-color: #00a6ff;
+        bottom: 0;
+        left: 38.8%;
+        border-radius: 1rem;
     }
 
     .back-button {
