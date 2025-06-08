@@ -27,6 +27,11 @@
         type Thread,
     } from "../lib/threads";
     import { onMount } from "svelte";
+    import {
+        listUserCommunities,
+        type Community,
+        type ListCommunitiesResponse,
+    } from "../lib/communities";
 
     const { openThreadReply } = $props<{
         openThreadReply: (threadId: string) => void;
@@ -39,10 +44,14 @@
     let threads = $state<Thread[]>([]);
     let nextPageToken = $state("");
     let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map());
+    let communities = $state<Community[]>([]);
+    let showCommunityModal = $state(false);
+    let selectedCommunityId = $state<string | null>(null);
 
     onMount(async () => {
         userData = await getUserByToken();
         if (userData?.userId) {
+            await fetchUserCommunities();
             await fetchThreads();
             await fetchUserDataForThreads();
             loading = false;
@@ -186,6 +195,20 @@
         selectedFiles = selectedFiles.filter((_, i) => i !== index);
     }
 
+    async function fetchUserCommunities() {
+        if (!userData?.userId) return;
+        try {
+            const response: ListCommunitiesResponse = await listUserCommunities(
+                userData.userId.toString(),
+                1,
+                25
+            );
+            communities = response.communities;
+        } catch (error) {
+            console.error("Failed to fetch communities:", error);
+        }
+    }
+
     // Create a new thread
     async function handleCreateThread() {
         if (!userData?.userId) return;
@@ -198,12 +221,14 @@
                 media: selectedFiles,
                 pollQuestion: postPoll?.question,
                 pollOptions: postPoll?.options.join(","),
+                communityId: selectedCommunityId || "",
             });
             postInputValue = "";
             selectedFiles = [];
+            selectedCommunityId = null; // Reset community selection
             adjustTextareaHeight();
-            await fetchThreads(); // Refresh threads after posting
-            await fetchUserDataForThreads(); // Refresh user data
+            await fetchThreads();
+            await fetchUserDataForThreads();
         } catch (error) {
             console.error("Failed to create thread:", error);
         }
@@ -219,7 +244,13 @@
                 pageSize: 10, // Fetch 10 threads per page
             });
 
-            threads = response.threads;
+            const userCommunityIds = new Set(communities.map((c) => c.id));
+            console.log("Community IDs of this user:", userCommunityIds);
+            threads = response.threads.filter(
+                (thread) =>
+                    !thread.communityId ||
+                    userCommunityIds.has(thread.communityId)
+            );
             console.log(threads);
 
             nextPageToken = response.nextPageToken || "";
@@ -617,13 +648,15 @@
                         </button>
                         <button
                             class="post-thread-options-button transparent-button"
+                            onclick={() => (showCommunityModal = true)}
+                            disabled={communities.length === 0}
                         >
-                            <CalendarCheck size={18} />
+                            <MapPin size={18} />
                         </button>
                         <button
                             class="post-thread-options-button transparent-button"
                         >
-                            <MapPin size={18} />
+                            <CalendarCheck size={18} />
                         </button>
                     </div>
                     <button
@@ -639,6 +672,46 @@
                 </div>
             </div>
         </div>
+        {#if showCommunityModal}
+            <div
+                class="modal-overlay"
+                onclick={() => (showCommunityModal = false)}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) =>
+                    e.key === "Enter" && (showCommunityModal = false)}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="modal-content">
+                    <h3>Select a Community</h3>
+                    {#each communities as community}
+                        <label>
+                            <input
+                                type="radio"
+                                name="community"
+                                value={community.id}
+                                checked={selectedCommunityId === community.id}
+                                onchange={() =>
+                                    (selectedCommunityId = community.id)}
+                            />
+                            {community.name}
+                        </label>
+                    {/each}
+                    <div class="modal-actions">
+                        <button
+                            class="button"
+                            onclick={() => (selectedCommunityId = null)}
+                            >Remove</button
+                        >
+                        <button
+                            class="button"
+                            onclick={() => (showCommunityModal = false)}
+                            >Done</button
+                        >
+                    </div>
+                </div>
+            </div>
+        {/if}
         <!-- Public rendered threads -->
         <div class="threads">
             {#if loading === true}
@@ -812,12 +885,18 @@
                                 <div class="thread-info">
                                     <button
                                         class="reply thread-action pale-text"
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                        }}
                                     >
                                         <MessageCircle size={17} />
                                         <span>{thread.replyCount}</span>
                                     </button>
                                     <button
                                         class="repost thread-action pale-text"
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                        }}
                                     >
                                         <Repeat2 size={20} />
                                         <span>{thread.repostCount}</span>
@@ -825,7 +904,8 @@
                                     <button
                                         class={"like thread-action pale-text " +
                                             (thread.isLiked ? "liked" : "")}
-                                        onclick={() => {
+                                        onclick={(event) => {
+                                            event.stopPropagation();
                                             if (!thread.isLiked)
                                                 handleLike(thread.id);
                                             else handleUnlike(thread.id);
@@ -841,7 +921,8 @@
                                             (thread.isBookmarked
                                                 ? "bookmarked"
                                                 : "")}
-                                        onclick={() => {
+                                        onclick={(event) => {
+                                            event.stopPropagation();
                                             if (!thread.isBookmarked)
                                                 handleBookmark(thread.id);
                                             else handleUnbookmark(thread.id);
@@ -940,6 +1021,56 @@
         padding-right: 0.5rem;
         padding-top: 0.5rem;
         margin-bottom: 0.5rem;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+    }
+
+    .modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 1.5rem;
+        border-radius: 0.25rem;
+        z-index: 1001;
+        width: 30rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal-content {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+
+        h3 {
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        label {
+            display: block;
+            padding: 0.5rem;
+            cursor: pointer;
+
+            input {
+                margin-right: 0.5rem;
+            }
+        }
+    }
+
+    .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
     }
 
     .poll-form {

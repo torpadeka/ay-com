@@ -675,10 +675,7 @@ export async function getCommunity(
                         description: cat.description || "",
                     })) || [],
                 memberCount: data.community.memberCount || 0,
-                userStatus: data.community.userStatus || {
-                    isMember: false,
-                    isPending: false,
-                },
+                userStatus: data.community.userStatus,
             };
 
             return {
@@ -727,7 +724,7 @@ export async function listCommunityMembers(
             }
 
             const data = response.data;
-            const members: Member[] = data.members.map((member :RawMember) => ({
+            const members: Member[] = data.members.map((member: RawMember) => ({
                 id: member.id || "",
                 userId: member.user_id || "",
                 role: member.role, // Default to "MEMBER" if not specified
@@ -752,6 +749,41 @@ export async function listCommunityMembers(
                 );
             }
             throw new Error("Failed to fetch community members");
+        }
+    });
+
+    return result;
+}
+
+export async function updateMemberRole(
+    communityId: string,
+    userId: string,
+    newRole: "MODERATOR" | "MEMBER"
+): Promise<void> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse = await api.post(
+                `/communities/${communityId}/members/${userId}/role`,
+                { role: newRole },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "application/json",
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to update member role");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to update member role"
+                );
+            }
+            throw new Error("Failed to update member role");
         }
     });
 

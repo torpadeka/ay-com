@@ -9,6 +9,7 @@
         getCommunity,
         listCommunityMembers,
         requestToJoinCommunity,
+        updateMemberRole,
         type Community,
     } from "../lib/communities";
     import { onMount } from "svelte";
@@ -21,11 +22,20 @@
     let userData = $state<GetUserByTokenResponse | null>(null);
     let community = $state<Community | null>(null);
     let error = $state<string | null>(null);
-    let isOwner = $state(false); // Track if the current user is the owner
+    let isOwner = $state(false);
 
-    // Modal state
     let isModalOpen = $state(false);
     let selectedRole = $state<"MODERATOR" | "MEMBER">("MEMBER");
+    let allMembers = $state<
+        {
+            id: string;
+            username: string;
+            role: string;
+            joinedAt: string;
+            profilePictureUrl: string;
+            name: string;
+        }[]
+    >([]); // Store all unfiltered members
     let members = $state<
         {
             id: string;
@@ -35,13 +45,14 @@
             profilePictureUrl: string;
             name: string;
         }[]
-    >([]);
+    >([]); // Filtered members
     let currentPage = $state(1);
     let pageSize = $state(25);
     let pageSizes = [25, 30, 35];
     let totalPages = $state(1);
     let loadingMembers = $state(false);
     let errorMembers = $state<string | null>(null);
+    let searchQuery = $state("");
 
     onMount(async () => {
         try {
@@ -49,16 +60,16 @@
             if (!userData) throw new Error("User not authenticated");
 
             const response = await getCommunity(communityId);
+            console.log("Fetched Community in Community Detail:", response);
             community = response.community;
 
-            // Fetch the owner to check if the current user is the owner
             const ownerResponse = await listCommunityMembers(
                 communityId,
                 "OWNER",
                 1,
                 25
             );
-            const owner = ownerResponse.members?.[0]; // Assuming the owner is the first result
+            const owner = ownerResponse.members?.[0];
             if (owner && userData.userId.toString() === owner.userId) {
                 isOwner = true;
             }
@@ -71,7 +82,8 @@
 
     async function fetchMembers(
         page: number = currentPage,
-        size: number = pageSize
+        size: number = pageSize,
+        query: string = searchQuery
     ) {
         if (!communityId || !userData?.userId) return;
         loadingMembers = true;
@@ -84,7 +96,6 @@
                 size
             );
             console.log("List Members Response", response);
-            // Handle case where response.members is undefined
             const initialMembers = response.members || [];
             const memberIds = initialMembers.map((m) => m.userId);
             console.log("Members", memberIds);
@@ -93,7 +104,7 @@
                 const memberDetails = await Promise.all(
                     memberIds.map((id) => getUserById(id.toString()))
                 );
-                members = initialMembers.map((member) => {
+                allMembers = initialMembers.map((member) => {
                     const userDetail = memberDetails.find(
                         (d) => d.userId.toString() === member.userId
                     );
@@ -103,8 +114,10 @@
                         name: userDetail?.name || member.username,
                     };
                 });
+                totalPages = response.pagination.total_pages;
+                // Apply initial filter
+                applyFilter(searchQuery);
             }
-            totalPages = response.pagination.total_pages;
         } catch (err) {
             errorMembers = "No members found";
             console.error("Error fetching members:", errorMembers);
@@ -113,6 +126,23 @@
         }
     }
 
+    function applyFilter(query: string) {
+        if (!query) {
+            members = [...allMembers]; // Show all members if no query
+        } else {
+            const lowerCaseQuery = query.toLowerCase();
+            members = allMembers.filter(
+                (member) =>
+                    member.name?.toLowerCase().includes(lowerCaseQuery) ||
+                    member.username?.toLowerCase().includes(lowerCaseQuery)
+            );
+        }
+    }
+
+    $effect(() => {
+        applyFilter(searchQuery); // Reapply filter whenever searchQuery changes
+    });
+
     function openModal() {
         isModalOpen = true;
         fetchMembers();
@@ -120,6 +150,7 @@
 
     function closeModal() {
         isModalOpen = false;
+        searchQuery = ""; // Reset search query when closing modal
     }
 
     function changePage(page: number) {
@@ -138,7 +169,6 @@
         fetchMembers(1, pageSize);
     }
 
-    // Function to handle requesting to join a community
     async function handleRequestToJoin(communityId: string) {
         try {
             if (!userData) {
@@ -149,10 +179,22 @@
                 communityId,
                 userData.userId.toString()
             );
-            // Refresh the community list to update userStatus
             getCommunity(communityId);
         } catch (error) {
             console.error("Request to join error:", error);
+        }
+    }
+
+    async function updateRole(
+        memberId: string,
+        newRole: "MODERATOR" | "MEMBER"
+    ) {
+        if (!communityId || !userData?.userId || !isOwner) return;
+        try {
+            await updateMemberRole(communityId, memberId, newRole);
+            fetchMembers(currentPage, pageSize); // Refresh members list
+        } catch (error) {
+            console.error("Failed to update role:", error);
         }
     }
 </script>
@@ -206,15 +248,19 @@
                     </div>
                     <p>{community.description}</p>
                     <p class="pale-text">
-                        {isOwner
-                            ? "You are the owner"
-                            : community.userStatus.isMember
-                              ? "Member"
-                              : community.userStatus.isPending
-                                ? "Membership Pending Approval"
-                                : ""}
+                        {isOwner ? "You Are the Owner" : ""}
+                        {!isOwner &&
+                        community.userStatus &&
+                        community.userStatus.isMember
+                            ? "You Are a Member"
+                            : ""}
+                        {!isOwner &&
+                        community.userStatus &&
+                        community.userStatus.isMember
+                            ? "Membership Pending Approval"
+                            : ""}
                     </p>
-                    {#if !community.userStatus}
+                    {#if !community.userStatus || (!community.userStatus.isMember && !community.userStatus.isPending)}
                         <button
                             class="blue-button"
                             aria-label="Request Join Community"
@@ -243,6 +289,13 @@
             <div class="modal themed-text themed-background">
                 <div class="modal-content">
                     <h2>Community Members</h2>
+                    <div class="search-bar">
+                        <input
+                            type="text"
+                            placeholder="Search by name or username..."
+                            bind:value={searchQuery}
+                        />
+                    </div>
                     <div class="tab-selection">
                         <button
                             class="tab-button themed-background themed-text themed-hover"
@@ -284,6 +337,22 @@
                                             member.joinedAt
                                         ).toLocaleDateString()}</span
                                     >
+                                    {#if isOwner && member.id !== userData?.userId.toString()}
+                                        <button
+                                            class="role-button"
+                                            onclick={() =>
+                                                updateRole(
+                                                    member.id,
+                                                    member.role === "MODERATOR"
+                                                        ? "MEMBER"
+                                                        : "MODERATOR"
+                                                )}
+                                        >
+                                            {member.role === "MODERATOR"
+                                                ? "Demote to Member"
+                                                : "Promote to Moderator"}
+                                        </button>
+                                    {/if}
                                 </div>
                             {/each}
                         </div>
@@ -448,6 +517,18 @@
         font-weight: 600;
     }
 
+    .search-bar {
+        margin-bottom: 1rem;
+    }
+
+    .search-bar input {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #ccc;
+        border-radius: 0.25rem;
+        font-size: 1rem;
+    }
+
     .tab-selection {
         display: flex;
         gap: 0.5rem;
@@ -476,6 +557,7 @@
     .member-item {
         display: flex;
         justify-content: space-between;
+        align-items: center;
         padding: 0.5rem;
         border-bottom: 1px solid #ccc;
     }
@@ -491,6 +573,19 @@
     .joined-at {
         font-size: 0.9rem;
         color: #666;
+    }
+
+    .role-button {
+        padding: 0.25rem 0.5rem;
+        border: 1px solid #ccc;
+        border-radius: 0.25rem;
+        background-color: #00a6ff;
+        color: white;
+        cursor: pointer;
+    }
+
+    .role-button:hover {
+        background-color: #0088cc;
     }
 
     .pagination {

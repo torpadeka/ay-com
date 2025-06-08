@@ -329,6 +329,7 @@
                                             event.stopPropagation();
                                             handleRequestToJoin(community.id);
                                         }}
+                                        style="width: 10rem;"
                                     >
                                         Request to Join
                                     </button>
@@ -337,7 +338,7 @@
                                         Membership Pending Approval
                                     </p>
                                 {:else if community.userStatus.isMember}
-                                    <p class="pale-text">Already a Member</p>
+                                    <p class="pale-text">You Are a Member</p>
                                 {/if}
                             {:else}
                                 <button

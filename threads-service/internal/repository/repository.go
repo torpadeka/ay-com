@@ -284,9 +284,6 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 	// Apply communityID filter if provided
 	if communityID != nil {
 		query = query.Where("community_id = ?", *communityID)
-	} else {
-		// If community_id is not specified, exclude threads that belong to any community
-		query = query.Where("community_id IS NULL")
 	}
 
 	// Apply userIDs filter if provided (multiple users, e.g., for Following tab)
