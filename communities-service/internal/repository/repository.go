@@ -153,6 +153,26 @@ func (r *CommunityRepository) ListApprovedCommunities(page, pageSize int32) ([]m
 	return communities, total, nil
 }
 
+func (r *CommunityRepository) CheckUserStatus(communityID uint, userID int) (isMember bool, isPending bool) {
+	var memberCount int64
+	if err := r.db.Model(&model.CommunityMember{}).
+		Where("community_id = ? AND user_id = ? AND deleted_at IS NULL", communityID, userID).
+		Count(&memberCount).Error; err != nil {
+		return false, false
+	}
+	isMember = memberCount > 0
+
+	var pendingCount int64
+	if err := r.db.Model(&model.CommunityJoinRequest{}).
+		Where("community_id = ? AND user_id = ? AND status = ? AND deleted_at IS NULL", communityID, userID, "PENDING").
+		Count(&pendingCount).Error; err != nil {
+		return isMember, false
+	}
+	isPending = pendingCount > 0
+
+	return isMember, isPending
+}
+
 func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize int32) ([]model.Community, int64, error) {
 	var communities []model.Community
 	var total int64
@@ -183,6 +203,42 @@ func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize 
 		Limit(int(pageSize)).
 		Find(&communities).Error; err != nil {
 		r.logger.Error("Failed to fetch user communities: " + err.Error())
+		return nil, 0, err
+	}
+
+	return communities, total, nil
+}
+
+func (r *CommunityRepository) ListPendingJoinCommunities(userID string, page, pageSize int32) ([]model.Community, int64, error) {
+	var communities []model.Community
+	var total int64
+
+	offset := (page - 1) * pageSize
+	userIDInt, err := strconv.Atoi(userID)
+	if err != nil {
+		r.logger.Error("Invalid user ID: " + err.Error())
+		return nil, 0, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	// Count total communities with pending join requests
+	if err := r.db.Model(&model.Community{}).
+		Joins("JOIN community_join_requests cjr ON communities.id = cjr.community_id").
+		Where("cjr.user_id = ? AND cjr.status = ? AND cjr.deleted_at IS NULL AND communities.status = ? AND communities.deleted_at IS NULL",
+			userIDInt, "PENDING", model.CommunityStatusApproved).
+		Count(&total).Error; err != nil {
+		r.logger.Error("Failed to count pending join communities: " + err.Error())
+		return nil, 0, err
+	}
+
+	// Fetch communities with pending join requests
+	if err := r.db.Preload("Categories").
+		Joins("JOIN community_join_requests cjr ON communities.id = cjr.community_id").
+		Where("cjr.user_id = ? AND cjr.status = ? AND cjr.deleted_at IS NULL AND communities.status = ? AND communities.deleted_at IS NULL",
+			userIDInt, "PENDING", model.CommunityStatusApproved).
+		Offset(int(offset)).
+		Limit(int(pageSize)).
+		Find(&communities).Error; err != nil {
+		r.logger.Error("Failed to fetch pending join communities: " + err.Error())
 		return nil, 0, err
 	}
 

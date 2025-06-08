@@ -39,19 +39,24 @@ enum CommunityRole {
 
 // Community represents a community entity.
 message Community {
-  string id = 1; // Changed from uint32 to string
+  string id = 1;
   string name = 2;
   string description = 3;
-  string icon_url = 4; // URL to the community's icon (stored in Supabase)
-  string banner_url = 5; // URL to the community's banner (stored in Supabase)
+  string icon_url = 4;
+  string banner_url = 5;
   string rules = 6;
-  string creator_id = 7; // Changed from int32 to string
+  string creator_id = 7;
   google.protobuf.Timestamp created_at = 8;
   CommunityStatus status = 9;
-  repeated CommunityCategory categories = 10; // Categories associated with the community
-  int32 member_count = 11; // Number of members in the community
+  repeated CommunityCategory categories = 10;
+  int32 member_count = 11;
+  UserStatus user_status = 12; // New field for user-specific status
 }
 
+message UserStatus {
+  bool is_member = 1;  // True if the user is a member
+  bool is_pending = 2; // True if the user has a pending join request
+}
 // CommunityCategory represents a category for communities.
 message CommunityCategory {
   string id = 1; // Changed from uint32 to string

@@ -87,6 +87,11 @@ export interface CommunityCategory {
     description: string;
 }
 
+export interface UserStatus {
+    isMember: boolean;
+    isPending: boolean;
+}
+
 // Interface for PaginationRequest based on the proto file
 export interface PaginationRequest {
     page: number;
@@ -119,14 +124,39 @@ export interface Community {
     bannerUrl: string;
     rules: string;
     creatorId: string;
-    createdAt: string;
+    createdAt: string; // Adjust based on Timestamp serialization
     status: string;
     categories: CommunityCategory[];
     memberCount: number;
+    userStatus: UserStatus;
 }
 
 export interface ListCommunitiesResponse {
     communities: Community[];
+    pagination: PaginationResponse;
+}
+
+export interface GetCommunityResponse {
+    community: Community;
+}
+
+export interface RawMember {
+    id: string;
+    user_id: string;
+    role: string; // e.g., "MODERATOR" or "MEMBER"
+    joined_at: string;
+}
+
+export interface Member {
+    id: string;
+    userId: string;
+    username: string;
+    role: string; // e.g., "MODERATOR" or "MEMBER"
+    joinedAt: string;
+}
+
+export interface ListCommunityMembersResponse {
+    members: Member[];
     pagination: PaginationResponse;
 }
 
@@ -483,6 +513,10 @@ export async function listCommunities(
                             description: cat.description || "",
                         })) || [],
                     memberCount: comm.memberCount || 0,
+                    userStatus: comm.userStatus || {
+                        is_member: false,
+                        is_pending: false,
+                    },
                 })),
                 pagination: {
                     page: pagination.page || 1,
@@ -565,6 +599,159 @@ export async function updateCommunityStatus(
                 );
             }
             throw new Error("Failed to update community status");
+        }
+    });
+
+    return result;
+}
+
+// Add this function below the existing ones in communities.ts
+export async function requestToJoinCommunity(
+    communityId: string,
+    userId: string
+): Promise<void> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse = await api.post(
+                `/communities/${communityId}/join/${userId}`,
+                {},
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to request to join community");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to request to join community"
+                );
+            }
+            throw new Error("Failed to request to join community");
+        }
+    });
+
+    return result;
+}
+
+export async function getCommunity(
+    communityId: string
+): Promise<GetCommunityResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse = await api.get(
+                `/communities/${communityId}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch community");
+            }
+
+            const data = response.data;
+            const community: Community = {
+                id: data.community.id || "",
+                name: data.community.name || "",
+                description: data.community.description || "",
+                iconUrl: data.community.iconUrl || "",
+                bannerUrl: data.community.bannerUrl || "",
+                rules: data.community.rules || "",
+                creatorId: data.community.creatorId || "",
+                createdAt: data.community.createdAt || "",
+                status: data.community.status || "",
+                categories:
+                    data.community.categories.map((cat: CommunityCategory) => ({
+                        id: cat.id || "",
+                        name: cat.name || "",
+                        description: cat.description || "",
+                    })) || [],
+                memberCount: data.community.memberCount || 0,
+                userStatus: data.community.userStatus || {
+                    isMember: false,
+                    isPending: false,
+                },
+            };
+
+            return {
+                community,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to fetch community"
+                );
+            }
+            throw new Error("Failed to fetch community");
+        }
+    });
+
+    return result;
+}
+
+// Function to list community members with role filtering and pagination
+export async function listCommunityMembers(
+    communityId: string,
+    role?: string,
+    page: number = 1,
+    pageSize: number = 25
+): Promise<ListCommunityMembersResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const params: Record<string, string> = {
+                page: page.toString(),
+                page_size: pageSize.toString(),
+            };
+            if (role) params.role = role; // Add role filter if provided
+
+            const response: AxiosResponse = await api.get(
+                `/communities/${communityId}/members`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    params,
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch community members");
+            }
+
+            const data = response.data;
+            const members: Member[] = data.members.map((member :RawMember) => ({
+                id: member.id || "",
+                userId: member.user_id || "",
+                role: member.role, // Default to "MEMBER" if not specified
+                joinedAt: member.joined_at || "",
+            }));
+            const pagination: PaginationResponse = {
+                page: data.pagination.page || 1,
+                page_size: data.pagination.page_size || 25,
+                total_pages: data.pagination.total_pages || 1,
+                total_items: data.pagination.total_items || 0,
+            };
+
+            return {
+                members,
+                pagination,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch community members"
+                );
+            }
+            throw new Error("Failed to fetch community members");
         }
     });
 

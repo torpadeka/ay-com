@@ -21,11 +21,9 @@
         likeThread,
         unbookmarkThread,
         unlikeThread,
-        type GetThreadsResponse,
         type Thread,
     } from "../lib/threads";
     import { onMount } from "svelte";
-    import { navigate } from "svelte5-router";
 
     const { threadId } = $props<{ threadId: string }>();
 

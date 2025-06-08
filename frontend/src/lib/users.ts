@@ -220,6 +220,42 @@ export async function loginUser(
     }
 }
 
+export async function logout(): Promise<void> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse = await api.post(
+                "/logout",
+                {},
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to logout");
+            }
+
+            // Clear session store
+            session.set(null);
+
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            window.location.href = "/login";
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to logout"
+                );
+            }
+            throw new Error("Failed to logout");
+        }
+    });
+
+    return result;
+}
+
 export async function verifyUser(
     userId: string,
     verificationCode: string

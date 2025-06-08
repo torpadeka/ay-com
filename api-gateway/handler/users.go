@@ -691,6 +691,29 @@ func (uc *UsersClient) LoginHandler(config model.Config) gin.HandlerFunc {
 	}
 }
 
+func (uc *UsersClient) LogoutHandler(config model.Config) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Get the token from the Authorization header or cookie
+		tokenStr := c.GetHeader("Authorization")
+		if tokenStr == "" {
+			tokenStr = c.Request.Header.Get("X-Token") // Fallback if using a custom header
+			if tokenStr == "" {
+				c.JSON(http.StatusUnauthorized, gin.H{"error": "No token provided"})
+				return
+			}
+		}
+		tokenStr = strings.TrimPrefix(tokenStr, "Bearer ")
+
+		// Should implement token invalidation on the microservice, but im lazy
+
+		// Clear cookies on the response
+		c.SetCookie("access_token", "", -1, "/", "", false, true)
+		c.SetCookie("refresh_token", "", -1, "/", "", false, true)
+
+		c.JSON(http.StatusOK, gin.H{"message": "Logged out successfully"})
+	}
+}
+
 // @Summary      Verify user registration
 // @Description  Verifies a user's registration using the provided user ID and verification code sent to their email. Updates the is_verified cookie on success.
 // @Tags         Users

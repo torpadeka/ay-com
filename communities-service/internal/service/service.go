@@ -65,18 +65,17 @@ func (s *CommunitiesService) GetCommunity(ctx context.Context, req *proto.GetCom
 }
 
 func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.ListCommunitiesRequest) (*proto.ListCommunitiesResponse, error) {
+	s.logger.Infof("Received ListCommunities request with UserId:", req.UserId)
 	page := req.Pagination.GetPage()
 	pageSize := req.Pagination.GetPageSize()
 	if page < 1 || pageSize < 1 {
 		return nil, status.Error(codes.InvalidArgument, "page and page_size must be positive")
 	}
 
-	// Validate pageSize (25, 30, or 35)
 	if pageSize != 25 && pageSize != 30 && pageSize != 35 {
 		return nil, status.Error(codes.InvalidArgument, "page_size must be 25, 30, or 35")
 	}
 
-	// Validate user_id if provided
 	var userID string
 	if req.UserId != "" {
 		_, err := strconv.Atoi(req.UserId)
@@ -84,9 +83,11 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 			return nil, status.Error(codes.InvalidArgument, "invalid user_id")
 		}
 		userID = req.UserId
+		s.logger.Infof("Assigned userID:", userID)
+	} else {
+		s.logger.Info("userID is empty")
 	}
 
-	// Fetch communities based on type
 	var communities []model.Community
 	var total int64
 	var err error
@@ -101,10 +102,15 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 			return nil, status.Error(codes.InvalidArgument, "user_id is required for JOINED type")
 		}
 		communities, total, err = s.repo.ListUserCommunities(userID, page, pageSize)
-	case "PENDING_REQUESTS", "AVAILABLE": // Existing types, delegate to repository
+	case "PENDING_JOIN":
+		if userID == "" {
+			return nil, status.Error(codes.InvalidArgument, "user_id is required for PENDING_JOIN type")
+		}
+		communities, total, err = s.repo.ListPendingJoinCommunities(userID, page, pageSize)
+	case "PENDING_REQUESTS", "AVAILABLE":
 		communities, total, err = s.repo.ListCommunities(userID, req.Type, page, pageSize)
 	default:
-		return nil, status.Error(codes.InvalidArgument, "invalid type; supported types are PENDING, APPROVED, JOINED, PENDING_REQUESTS, AVAILABLE")
+		communities, total, err = s.repo.ListApprovedCommunities(page, pageSize)
 	}
 
 	if err != nil {
@@ -114,13 +120,25 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 		return nil, status.Errorf(codes.Internal, "failed to list communities: %v", err)
 	}
 
-	// Convert to proto
 	protoCommunities := make([]*proto.Community, len(communities))
 	for i, c := range communities {
-		protoCommunities[i] = convertCommunityToProto(s.repo, &c)
+		protoCommunity := convertCommunityToProto(s.repo, &c)
+		if userID != "" {
+			s.logger.Infof("Checking status for communityID:", c.ID, "with userID:", userID)
+			userIDInt, err := strconv.Atoi(userID)
+			if err != nil {
+				s.logger.Errorf("Failed to convert userID:", err)
+				continue
+			}
+			isMember, isPending := s.repo.CheckUserStatus(uint(c.ID), userIDInt)
+			protoCommunity.UserStatus = &proto.UserStatus{
+				IsMember:  isMember,
+				IsPending: isPending,
+			}
+		}
+		protoCommunities[i] = protoCommunity
 	}
 
-	// Calculate total pages
 	totalPages := int32(total / int64(pageSize))
 	if total%int64(pageSize) > 0 {
 		totalPages++
@@ -254,6 +272,8 @@ func (s *CommunitiesService) ListCommunityMembers(ctx context.Context, req *prot
 		return nil, status.Error(codes.InvalidArgument, "page_size must be 25, 30, or 35")
 	}
 
+	s.logger.Debugf("Asked to fetch community members with Role " + req.Role)
+
 	// Validate role
 	var role model.CommunityRoleEnum
 	if req.Role != "" {
@@ -262,6 +282,8 @@ func (s *CommunitiesService) ListCommunityMembers(ctx context.Context, req *prot
 			role = model.CommunityRoleMember
 		case "MODERATOR":
 			role = model.CommunityRoleModerator
+		case "OWNER":
+			role = model.CommunityRoleOwner
 		default:
 			return nil, status.Error(codes.InvalidArgument, "invalid role")
 		}

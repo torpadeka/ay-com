@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { writable } from "svelte/store";
     import light_logo from "../assets/ay-light.png";
     import dark_logo from "../assets/ay-dark.png";
     import {
@@ -19,17 +20,23 @@
     import { theme, toggleTheme } from "../lib/stores";
     import { onMount } from "svelte";
     import type { GetUserByTokenResponse } from "../lib/users";
-    import { getUserByToken } from "../lib/users";
+    import { getUserByToken, logout } from "../lib/users";
     import HomePage from "./HomePage.svelte";
     import ThreadDetailPage from "./ThreadDetailPage.svelte";
     import AdminPage from "./AdminPage.svelte";
     import CommunityPage from "./CommunityPage.svelte";
+    import CommunityDetailPage from "./CommunityDetailPage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
     let username = $state<string>("");
     let userIsAdmin = $state<boolean>(false);
-    let currentPage = $state("home");
+    let currentPage = writable("home");
+    let isPopupOpen = $state(false); // State for popup visibility
+
+    // Use stores for threadId and communityId
+    let threadId = writable<string | undefined>(undefined);
+    let communityId = writable<string | undefined>(undefined);
 
     onMount(async () => {
         userData = await getUserByToken();
@@ -74,90 +81,141 @@
             pathParts
         ); // Debug log
 
+        // Redirect to /main if path doesn't start with "main"
+        if (pathParts.length > 0 && pathParts[0] !== "main") {
+            window.history.replaceState({}, "", `/main${path}`);
+            return syncPageWithUrl(); // Recurse with updated path
+        }
+
         if (pathParts[0] === "main" && pathParts.length > 1) {
             switch (pathParts[1]) {
                 case "thread":
                     if (pathParts[2]) {
-                        currentPage = "thread-detail";
-                        threadId = pathParts[2]; // Set threadId from URL
+                        currentPage.set("thread-detail");
+                        threadId.set(pathParts[2]);
+                        communityId.set(undefined);
                         console.log(
                             "Set threadId to:",
-                            threadId,
+                            pathParts[2],
                             "currentPage:",
-                            currentPage
+                            "thread-detail"
                         );
                     } else {
-                        currentPage = "home";
-                        threadId = undefined;
+                        currentPage.set("home");
+                        threadId.set(undefined);
+                        communityId.set(undefined);
                     }
                     break;
                 case "communities":
-                    currentPage = "communities";
-                    threadId = undefined;
+                    if (pathParts[2]) {
+                        currentPage.set("community-detail");
+                        communityId.set(pathParts[2]);
+                        threadId.set(undefined);
+                        console.log(
+                            "Set communityId to:",
+                            pathParts[2],
+                            "currentPage:",
+                            "community-detail"
+                        );
+                    } else {
+                        currentPage.set("communities");
+                        communityId.set(undefined);
+                        threadId.set(undefined);
+                    }
                     break;
                 case "explore":
-                    currentPage = "explore";
-                    threadId = undefined;
+                    currentPage.set("explore");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
                 case "notifications":
-                    currentPage = "notifications";
-                    threadId = undefined;
+                    currentPage.set("notifications");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
                 case "messages":
-                    currentPage = "messages";
-                    threadId = undefined;
+                    currentPage.set("messages");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
                 case "bookmarks":
-                    currentPage = "bookmarks";
-                    threadId = undefined;
+                    currentPage.set("bookmarks");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
                 case "premium":
-                    currentPage = "premium";
-                    threadId = undefined;
+                    currentPage.set("premium");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
                 case "profile":
-                    currentPage = "profile";
-                    threadId = undefined;
+                    currentPage.set("profile");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
                 case "settings":
-                    currentPage = "settings";
-                    threadId = undefined;
+                    currentPage.set("settings");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
                 case "admin":
-                    currentPage = "admin";
-                    threadId = undefined;
+                    currentPage.set("admin");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
                 default:
-                    currentPage = "home";
-                    threadId = undefined;
+                    currentPage.set("home");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
                     break;
             }
         } else {
-            currentPage = "home";
-            threadId = undefined;
+            currentPage.set("home");
+            threadId.set(undefined);
+            communityId.set(undefined);
         }
         console.log(
             "After syncPageWithUrl: currentPage:",
-            currentPage,
+            $currentPage,
             "threadId:",
-            threadId
+            $threadId,
+            "communityId:",
+            $communityId
         );
     }
 
     function navigateToSection(page: string, path: string) {
-        currentPage = page; // Always set the current page
+        currentPage.set(page); // Always set the current page
         window.history.pushState({}, "", path); // Always update the URL
         console.log("Navigated to path:", path); // Debug log
     }
 
     function openThreadReply(threadIdParam: string) {
-        threadId = threadIdParam;
-        currentPage = "thread-detail";
+        threadId.set(threadIdParam);
+        currentPage.set("thread-detail");
         navigateToSection("thread-detail", `/main/thread/${threadIdParam}`);
     }
 
-    // Add threadId as a state to manage it dynamically
-    let threadId = $state<string | undefined>(undefined);
+    function openCommunityDetail(communityIdParam: string) {
+        communityId.set(communityIdParam);
+        currentPage.set("community-detail");
+        navigateToSection(
+            "community-detail",
+            `/main/communities/${communityIdParam}`
+        );
+    }
+
+    function togglePopup() {
+        isPopupOpen = !isPopupOpen;
+    }
+
+    async function handleLogout() {
+        try {
+            await logout();
+        } catch (error) {
+            console.error("Error Logging Out:", error);
+        }
+    }
 </script>
 
 <main>
@@ -186,7 +244,7 @@
                 <div class="menu-bar">
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "home" ? "color: #00a6ff;" : ""}
+                        style={$currentPage === "home" ? "color: #00a6ff;" : ""}
                         onclick={() => navigateToSection("home", "/main")}
                     >
                         <House size={25} />
@@ -194,7 +252,7 @@
                     </button>
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "explore"
+                        style={$currentPage === "explore"
                             ? "color: #00a6ff;"
                             : ""}
                         onclick={() =>
@@ -205,7 +263,7 @@
                     </button>
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "notifications"
+                        style={$currentPage === "notifications"
                             ? "color: #00a6ff;"
                             : ""}
                         onclick={() =>
@@ -219,7 +277,7 @@
                     </button>
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "messages"
+                        style={$currentPage === "messages"
                             ? "color: #00a6ff;"
                             : ""}
                         onclick={() =>
@@ -230,7 +288,7 @@
                     </button>
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "bookmarks"
+                        style={$currentPage === "bookmarks"
                             ? "color: #00a6ff;"
                             : ""}
                         onclick={() =>
@@ -241,7 +299,7 @@
                     </button>
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "communities"
+                        style={$currentPage === "communities"
                             ? "color: #00a6ff;"
                             : ""}
                         onclick={() =>
@@ -255,7 +313,7 @@
                     </button>
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "premium"
+                        style={$currentPage === "premium"
                             ? "color: #00a6ff;"
                             : ""}
                         onclick={() =>
@@ -266,7 +324,7 @@
                     </button>
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "profile"
+                        style={$currentPage === "profile"
                             ? "color: #00a6ff;"
                             : ""}
                         onclick={() =>
@@ -277,7 +335,7 @@
                     </button>
                     <button
                         class="menu-button transparent-button"
-                        style={currentPage === "settings"
+                        style={$currentPage === "settings"
                             ? "color: #00a6ff;"
                             : ""}
                         onclick={() =>
@@ -289,7 +347,7 @@
                     {#if userIsAdmin}
                         <button
                             class="menu-button transparent-button"
-                            style={currentPage === "admin"
+                            style={$currentPage === "admin"
                                 ? "color: #00a6ff;"
                                 : ""}
                             onclick={() =>
@@ -307,7 +365,10 @@
                     <span class="post-text">Post</span>
                 </button>
                 <div class="profile-bar">
-                    <button class="profile-bar-button themed-hover themed-text">
+                    <button
+                        class="profile-bar-button themed-hover themed-text"
+                        onclick={togglePopup}
+                    >
                         <div class="left-profile-bar">
                             <img
                                 src={userData && userData.profilePictureUrl}
@@ -325,21 +386,40 @@
                             <Ellipsis size={20} />
                         </div>
                     </button>
+                    {#if isPopupOpen}
+                        <div class="logout-popup">
+                            <button
+                                class="logout-button"
+                                onclick={async () => {
+                                    isPopupOpen = false;
+                                    handleLogout();
+                                }}
+                            >
+                                Logout
+                            </button>
+                        </div>
+                    {/if}
                 </div>
             </div>
         </div>
         <div class="mid-bar">
-            {#if currentPage === "admin"}
+            {#if $currentPage === "admin"}
                 <AdminPage />
             {/if}
-            {#if currentPage === "home"}
+            {#if $currentPage === "home"}
                 <HomePage {openThreadReply} />
             {/if}
-            {#if currentPage === "thread-detail" && threadId !== undefined && threadId !== ""}
-                <ThreadDetailPage {threadId} />
+            {#if $currentPage === "thread-detail" && $threadId !== undefined && $threadId !== ""}
+                <ThreadDetailPage threadId={$threadId} />
             {/if}
-            {#if currentPage === "communities"}
-                <CommunityPage />
+            {#if $currentPage === "communities"}
+                <CommunityPage {openCommunityDetail} />
+            {/if}
+            {#if $currentPage === "community-detail" && $communityId !== undefined && $communityId !== ""}
+                <CommunityDetailPage
+                    communityId={$communityId}
+                    {openThreadReply}
+                />
             {/if}
         </div>
         <div class="right-bar hide-scrollbar">
@@ -476,6 +556,7 @@
         justify-content: space-between;
         align-items: center;
         gap: 0.5rem;
+        position: relative; /* Needed for absolute positioning of popup */
     }
 
     .profile-bar-button {
@@ -594,6 +675,34 @@
         margin-top: 0.2rem;
     }
 
+    /* New Logout Popup Styles */
+    .logout-popup {
+        position: absolute;
+        top: -2rem; /* Position above the profile bar */
+        left: 50%;
+        transform: translateX(0%);
+        width: 6rem;
+        background-color: #fff; /* Default background, adjust via theme if needed */
+        border: 1px solid #ccc; /* Default border, adjust via theme if needed */
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        z-index: 1000;
+        text-align: center;
+    }
+
+    .logout-button {
+        width: 100%;
+        padding: 0.5rem;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+
+    .logout-button:hover {
+        background-color: #f0f0f0; /* Default hover, adjust via theme if needed */
+    }
+
     @media (min-width: v.$breakpoint-tablet) and (max-width: v.$breakpoint-desktop) {
         .logo-container {
             display: flex;
@@ -677,6 +786,11 @@
             justify-content: center;
             padding-bottom: 0.5rem;
         }
+
+        .logout-popup {
+            top: -2.5rem; /* Adjust for smaller profile bar */
+            width: 4rem;
+        }
     }
 
     @media (max-width: v.$breakpoint-mobile) {
@@ -759,6 +873,11 @@
 
         .right-bar {
             display: none;
+        }
+
+        .logout-popup {
+            top: -2.5rem;
+            width: 4rem;
         }
     }
 </style>

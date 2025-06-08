@@ -28,7 +28,9 @@
     } from "../lib/threads";
     import { onMount } from "svelte";
 
-    const { openThreadReply } = $props<{ openThreadReply: (threadId: string) => void }>();
+    const { openThreadReply } = $props<{
+        openThreadReply: (threadId: string) => void;
+    }>();
 
     let loading = $state(true);
 
@@ -722,11 +724,14 @@
                                                     event.key === " "
                                                 ) {
                                                     event.preventDefault();
+                                                    event.stopPropagation();
                                                     handleVote(thread, index);
                                                 }
                                             }}
-                                            onclick={() =>
-                                                handleVote(thread, index)}
+                                            onclick={(event) => {
+                                                event.stopPropagation();
+                                                handleVote(thread, index);
+                                            }}
                                             class="thread-poll-option-wrapper"
                                         >
                                             <div

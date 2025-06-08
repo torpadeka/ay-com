@@ -74,6 +74,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	// Protected User Routes
 	protected.GET("/user/token", usersClient.GetUserHandler())
 	protected.GET("/user/:user_id", usersClient.GetUserByIdHandler())
+	protected.POST("/logout", usersClient.LogoutHandler(config))
 	protected.POST("/predict-spam", handler.PredictSpam(config, logger, http.DefaultClient))
 	protected.POST("/complete-google-user-data", usersClient.CompleteGoogleUserDataHandler(config))
 

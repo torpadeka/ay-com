@@ -160,11 +160,16 @@ func (cc *CommunitiesClient) CreateCommunityHandler() gin.HandlerFunc {
 
 func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		cc.logger.Infof("Request URL:", c.Request.URL.String())
+		cc.logger.Infof("Query Params:", c.Request.URL.Query())
 		userID := c.Query("user_id")
+
+		cc.logger.Infof("Received userID from query:", userID)
+
 		communityType := c.Query("type")
-		validTypes := []string{"JOINED", "PENDING_REQUESTS", "AVAILABLE", "PENDING", "APPROVED"}
+		validTypes := []string{"JOINED", "PENDING_REQUESTS", "AVAILABLE", "PENDING", "APPROVED", "PENDING_JOIN"}
 		if communityType != "" && !slices.Contains(validTypes, communityType) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid type; supported types are JOINED, PENDING_REQUESTS, AVAILABLE, PENDING, APPROVED"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid type; supported types are JOINED, PENDING_REQUESTS, AVAILABLE, PENDING, APPROVED, PENDING_JOIN"})
 			return
 		}
 
@@ -206,6 +211,8 @@ func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 			}
 			return
 		}
+
+		cc.logger.Infof("Response before marshal:", resp)
 
 		// Explicitly marshal the proto message to JSON with EmitUnpopulated
 		jsonBytes, err := protojson.MarshalOptions{
