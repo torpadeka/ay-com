@@ -25,6 +25,8 @@
     let followerCount = $state(0);
     let followingCount = $state(0);
 
+    let selectedProfileTab = $state(1);
+
     onMount(async () => {
         try {
             const [profileResponse, tokenResponse] = await Promise.all([
@@ -127,6 +129,7 @@
                     <div>
                         <h2>{userProfile.username}</h2>
                         <div class="pale-text">{userProfile.name}</div>
+                        <div style="padding: 0.5rem 0;">{userProfile.bio}</div>
                     </div>
                     <div>Joined on {formatDate(userProfile.createdAt)}</div>
                     <div class="profile-metrics">
@@ -140,7 +143,6 @@
                         </div>
                     </div>
                 </div>
-                <p>{userProfile.bio}</p>
 
                 {#if userData && userData.userId.toString() !== userId}
                     {#if isFollowing}
@@ -171,6 +173,52 @@
         {:else}
             <div class="not-found">Profile not found</div>
         {/if}
+        <div class="profile-tab">
+            <button
+                class="profile-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedProfileTab !== 1) selectedProfileTab = 1;
+                }}
+            >
+                <span>Posts</span>
+                {#if selectedProfileTab === 1}
+                    <div class="profile-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class="profile-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedProfileTab !== 2) selectedProfileTab = 2;
+                }}
+            >
+                <span>Replies</span>
+                {#if selectedProfileTab === 2}
+                    <div class="profile-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class="profile-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedProfileTab !== 3) selectedProfileTab = 3;
+                }}
+            >
+                <span>Likes</span>
+                {#if selectedProfileTab === 3}
+                    <div class="profile-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class="profile-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedProfileTab !== 4) selectedProfileTab = 4;
+                }}
+            >
+                <span>Media</span>
+                {#if selectedProfileTab === 4}
+                    <div class="profile-tab-marker"></div>
+                {/if}
+            </button>
+        </div>
     </div>
 </main>
 
@@ -257,5 +305,34 @@
         justify-content: center;
         align-items: center;
         gap: 1rem;
+    }
+
+    .profile-tab {
+        width: 100%;
+        height: 3rem;
+        border-bottom: 1px solid rgb(47, 51, 54);
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .profile-tab-button {
+        width: 24.9%;
+        height: 100%;
+        outline: none;
+        border: none;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .profile-tab-marker {
+        position: absolute;
+        width: 2rem;
+        height: 0.2rem;
+        background-color: #00a6ff;
+        bottom: 0;
+        left: 39%;
+        border-radius: 1rem;
     }
 </style>

@@ -51,8 +51,8 @@
         userData = await getUserByToken();
         console.log(userData?.profilePictureUrl);
 
-        if (userData?.name.length > 14) {
-            displayName = userData.name.substring(0, 14) + "...";
+        if (userData?.name.length > 13) {
+            displayName = userData.name.substring(0, 13) + "...";
         } else {
             displayName = userData?.name || "";
         }
@@ -438,7 +438,7 @@
                 <AdminPage />
             {/if}
             {#if $currentPage === "home"}
-                <HomePage {openThreadReply} />
+                <HomePage {openThreadReply} {openUserProfile} />
             {/if}
             {#if $currentPage === "thread-detail" && $threadId !== undefined && $threadId !== ""}
                 <ThreadDetailPage threadId={$threadId} />
@@ -453,6 +453,7 @@
                 <CommunityDetailPage
                     communityId={$communityId}
                     {openThreadReply}
+                    {openUserProfile}
                 />
             {/if}
             {#if $currentPage === "create-community"}

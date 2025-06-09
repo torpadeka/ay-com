@@ -16,9 +16,10 @@
     } from "../lib/communities";
     import { onMount } from "svelte";
 
-    const { communityId, openThreadReply } = $props<{
+    const { communityId, openThreadReply, openUserProfile } = $props<{
         communityId: string;
         openThreadReply: (threadId: string) => void;
+        openUserProfile: (userId: string) => void;
     }>();
 
     let userData = $state<GetUserByTokenResponse | null>(null);
@@ -34,7 +35,7 @@
             userId: string;
             username: string;
             role: string;
-            joinedAt: string;
+            joinedAt: any;
             profilePictureUrl: string;
             name: string;
         }[]
@@ -44,7 +45,7 @@
             userId: string;
             username: string;
             role: string;
-            joinedAt: string;
+            joinedAt: any;
             profilePictureUrl: string;
             name: string;
         }[]
@@ -432,18 +433,21 @@
                             {#each members as member}
                                 <div class="member-item">
                                     {#if member.profilePictureUrl}
-                                        <img
-                                            src={member.profilePictureUrl}
-                                            alt={member.name}
-                                            class="member-icon"
-                                        />
+                                        <button
+                                            style="all: unset; cursor: pointer;"
+                                            onclick={(event) => {
+                                                event.stopPropagation();
+                                                openUserProfile(member.userId);
+                                            }}
+                                        >
+                                            <img
+                                                src={member.profilePictureUrl}
+                                                alt={member.name}
+                                                class="member-icon"
+                                            />
+                                        </button>
                                     {/if}
                                     <span>{member.name || member.username}</span
-                                    >
-                                    <span class="joined-at"
-                                        >{new Date(
-                                            member.joinedAt
-                                        ).toLocaleDateString()}</span
                                     >
                                     {#if isOwner && member.userId !== userData?.userId.toString()}
                                         <button
@@ -575,7 +579,7 @@
                             <p>Loading join requests...</p>
                         {:else if errorJoinRequests}
                             <p class="error pale-text">{errorJoinRequests}</p>
-                        {:else if joinRequests.length === 0}
+                        {:else if joinRequests.filter((req) => req.status !== "APPROVED").length === 0}
                             <p>No join requests found</p>
                         {:else}
                             <div class="member-list">
@@ -726,7 +730,7 @@
         padding: 1.5rem;
         border-radius: 0.25rem;
         z-index: 1001;
-        width: 35rem;
+        width: 32rem;
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
     }
 
@@ -860,9 +864,10 @@
 
     .member-item {
         display: flex;
-        justify-content: space-between;
+        justify-content: center;
         align-items: center;
         padding: 0.5rem;
+        gap: 1rem;
     }
 
     .member-icon {
@@ -966,7 +971,7 @@
     }
 
     .community-tab-button {
-        width: 19.94%;
+        width: 19.93%;
         height: 100%;
         outline: none;
         border: none;
@@ -975,7 +980,7 @@
     }
 
     .community-tab-button:disabled {
-        width: 19.94%;
+        width: 19.93%;
         height: 100%;
         outline: none;
         border: none;

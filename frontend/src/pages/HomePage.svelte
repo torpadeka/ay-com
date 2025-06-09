@@ -33,8 +33,9 @@
         type ListCommunitiesResponse,
     } from "../lib/communities";
 
-    const { openThreadReply } = $props<{
+    const { openThreadReply, openUserProfile } = $props<{
         openThreadReply: (threadId: string) => void;
+        openUserProfile: (userId: string) => void;
     }>();
 
     let loading = $state(true);
@@ -754,21 +755,44 @@
                     onclick={() => openThreadReply(thread.id)}
                 >
                     {#if userMap.get(thread.userId.toString())}
-                        <img
-                            src={userMap.get(thread.userId.toString())
-                                ?.profilePictureUrl || "#"}
-                            alt="#"
-                            class="profile-picture"
-                        />
+                        <button
+                            style="all: unset;"
+                            onclick={(event) => {
+                                event.stopPropagation();
+                                openUserProfile(thread.userId);
+                            }}
+                        >
+                            <img
+                                src={userMap.get(thread.userId.toString())
+                                    ?.profilePictureUrl || "#"}
+                                alt="#"
+                                class="profile-picture"
+                            />
+                        </button>
                         <div class="thread-box-menu">
                             <div class="thread-owner-info themed-text-invert">
-                                <span class="name"
-                                    >{userMap.get(thread.userId.toString())
-                                        ?.name || "Unknown"}</span
+                                <button
+                                    style="all: unset;"
+                                    onclick={(event) => {
+                                        event.stopPropagation();
+                                        openUserProfile(thread.userId);
+                                    }}
+                                    ><span class="name"
+                                        >{userMap.get(thread.userId.toString())
+                                            ?.name || "Unknown"}</span
+                                    ></button
                                 >
-                                <span class="username pale-text"
-                                    >@{userMap.get(thread.userId.toString())
-                                        ?.username || "unknown"}</span
+                                <button
+                                    style="all: unset;"
+                                    onclick={(event) => {
+                                        event.stopPropagation();
+                                        openUserProfile(thread.userId);
+                                    }}
+                                >
+                                    <span class="username pale-text"
+                                        >@{userMap.get(thread.userId.toString())
+                                            ?.username || "unknown"}</span
+                                    ></button
                                 >
                                 <span class="pale-text">•</span>
                                 <span class="time pale-text"
