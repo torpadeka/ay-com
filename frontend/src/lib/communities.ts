@@ -160,6 +160,28 @@ export interface ListCommunityMembersResponse {
     pagination: PaginationResponse;
 }
 
+export interface RawCommunityJoinRequest {
+    id: string;
+    community_id: string;
+    user_id: string;
+    requested_at: {
+        seconds: number;
+        nanos: number;
+    };
+    status: string;
+}
+
+export interface CommunityJoinRequest {
+    id: string;
+    communityId: string;
+    userId: string;
+    requestedAt: {
+        seconds: number;
+        nanos: number;
+    };
+    status: string;
+}
+
 // Function to get threads for a specific community
 export async function getCommunityThreads(
     communityId: string,
@@ -731,7 +753,7 @@ export async function listCommunityMembers(
             const members: Member[] = data.members.map((member: RawMember) => ({
                 id: member.id || "",
                 userId: member.user_id || "",
-                role: member.role, // Default to "MEMBER" if not specified
+                role: member.role,
                 joinedAt: member.joined_at || "",
             }));
             const pagination: PaginationResponse = {
@@ -788,6 +810,104 @@ export async function updateMemberRole(
                 );
             }
             throw new Error("Failed to update member role");
+        }
+    });
+
+    return result;
+}
+
+// Replace the existing listJoinRequests function
+export async function listJoinRequests(
+    communityId: string,
+    page: number = 1,
+    pageSize: number = 25
+): Promise<{
+    joinRequests: CommunityJoinRequest[];
+    pagination: {
+        page: number;
+        page_size: number;
+        total_pages: number;
+        total_items: number;
+    };
+}> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const params: Record<string, string> = {
+                page: page.toString(),
+                page_size: pageSize.toString(),
+            };
+
+            const response: AxiosResponse = await api.get(
+                `/communities/${communityId}/join-requests`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    params,
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch join requests");
+            }
+
+            const data = response.data;
+            return {
+                joinRequests: data.join_requests.map(
+                    (jr: RawCommunityJoinRequest) => ({
+                        id: jr.id,
+                        communityId: jr.community_id,
+                        userId: jr.user_id,
+                        requestedAt: jr.requested_at,
+                        status: jr.status,
+                    })
+                ),
+                pagination: data.pagination,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch join requests"
+                );
+            }
+            throw new Error("Failed to fetch join requests");
+        }
+    });
+
+    return result;
+}
+
+// Replace the existing updateJoinRequest function
+export async function updateJoinRequest(
+    communityId: string,
+    joinRequestId: string,
+    status: "APPROVED" | "REJECTED"
+): Promise<void> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse = await api.post(
+                `/communities/${communityId}/join-requests/${joinRequestId}`,
+                { status },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "application/json",
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to update join request");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to update join request"
+                );
+            }
+            throw new Error("Failed to update join request");
         }
     });
 

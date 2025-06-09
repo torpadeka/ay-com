@@ -685,7 +685,7 @@
                 <div class="modal-content">
                     <h3>Select a Community</h3>
                     {#each communities as community}
-                        <label> 
+                        <label>
                             <input
                                 type="radio"
                                 name="community"
@@ -1246,7 +1246,24 @@
         gap: 1rem;
     }
 
+    @keyframes skeleton {
+        0% {
+            background-color: rgb(139, 145, 149);
+        }
+        50% {
+            background-color: rgb(182, 190, 196);
+        }
+        100% {
+            background-color: rgb(139, 145, 149);
+        }
+    }
+
     .skeleton {
+        background-color: rgb(139, 145, 149);
+        animation-name: skeleton;
+        animation-duration: 2s;
+        animation-iteration-count: infinite;
+
         &.profile-picture {
             width: 2rem;
             height: 2rem;

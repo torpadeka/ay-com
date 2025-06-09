@@ -27,17 +27,26 @@
     import CommunityPage from "./CommunityPage.svelte";
     import CommunityDetailPage from "./CommunityDetailPage.svelte";
     import CreateNewCommunityPage from "./CreateNewCommunityPage.svelte";
+    import ProfilePage from "./ProfilePage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
     let username = $state<string>("");
     let userIsAdmin = $state<boolean>(false);
     let currentPage = writable("home");
-    let isPopupOpen = $state(false); // State for popup visibility
+    let isPopupOpen = $state(false);
 
-    // Use stores for threadId and communityId
     let threadId = writable<string | undefined>(undefined);
     let communityId = writable<string | undefined>(undefined);
+    let profileUserId = writable<string | undefined>(undefined);
+    // ... (previous imports and state declarations)
+
+    const { params } = $props<{
+        page?: string;
+        threadId?: string;
+        communityId?: string;
+        userId?: string;
+    }>();
 
     onMount(async () => {
         userData = await getUserByToken();
@@ -60,10 +69,8 @@
     });
 
     onMount(() => {
-        // Initial page based on URL or threadId
         syncPageWithUrl();
 
-        // Listen for back/forward navigation
         window.addEventListener("popstate", syncPageWithUrl);
 
         return () => {
@@ -72,107 +79,114 @@
     });
 
     function syncPageWithUrl() {
-        const path = window.location.pathname.replace(/\/+$/, ""); // Remove trailing slashes
+        const path = window.location.pathname.replace(/\/+$/, "");
         const pathParts = path.split("/").filter((part) => part !== "");
 
         console.log(
             "syncPageWithUrl called with path:",
             path,
             "pathParts:",
-            pathParts
+            pathParts,
+            "params:",
+            params
         ); // Debug log
-
-        // Redirect to /main if path doesn't start with "main"
-        if (pathParts.length > 0 && pathParts[0] !== "main") {
-            window.history.replaceState({}, "", `/main${path}`);
-            return syncPageWithUrl(); // Recurse with updated path
-        }
 
         if (pathParts[0] === "main" && pathParts.length > 1) {
             switch (pathParts[1]) {
                 case "thread":
+                    currentPage.set(params.page || "thread-detail");
+                    threadId.set(params.threadId || pathParts[2]);
+                    communityId.set(undefined);
+                    console.log(
+                        "Set threadId to:",
+                        $threadId,
+                        "currentPage:",
+                        $currentPage
+                    );
+                    break;
+                case "communities":
                     if (pathParts[2]) {
+                        if (pathParts[2] === "create") {
+                            currentPage.set(params.page || "create-community");
+                            communityId.set(undefined);
+                            threadId.set(undefined);
+                            console.log("Rendering Create Community Page");
+                        } else {
+                            currentPage.set(params.page || "community-detail");
+                            communityId.set(params.communityId || pathParts[2]);
+                            threadId.set(undefined);
+                            console.log(
+                                "Set communityId to:",
+                                $communityId,
+                                "currentPage:",
+                                $currentPage
+                            );
+                        }
+                    } else {
+                        currentPage.set(params.page || "communities");
+                        communityId.set(undefined);
+                        threadId.set(undefined);
+                    }
+                    break;
+                case "profile":
+                    currentPage.set(params.page || "profile");
+                    profileUserId.set(params.userId || pathParts[2]);
+                    threadId.set(undefined);
+                    communityId.set(undefined);
+                    break;
+                case "explore":
+                    currentPage.set(params.page || "explore");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
+                    break;
+                case "notifications":
+                    currentPage.set(params.page || "notifications");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
+                    break;
+                case "messages":
+                    currentPage.set(params.page || "messages");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
+                    break;
+                case "bookmarks":
+                    currentPage.set(params.page || "bookmarks");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
+                    break;
+                case "premium":
+                    currentPage.set(params.page || "premium");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
+                    break;
+                case "settings":
+                    currentPage.set(params.page || "settings");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
+                    break;
+                case "admin":
+                    currentPage.set(params.page || "admin");
+                    threadId.set(undefined);
+                    communityId.set(undefined);
+                    break;
+                default:
+                    // Handle direct /main/:threadId case using params
+                    if (params.threadId) {
                         currentPage.set("thread-detail");
-                        threadId.set(pathParts[2]);
+                        threadId.set(params.threadId);
                         communityId.set(undefined);
                         console.log(
                             "Set threadId to:",
-                            pathParts[2],
+                            $threadId,
                             "currentPage:",
-                            "thread-detail"
+                            $currentPage,
+                            "from params"
                         );
                     } else {
                         currentPage.set("home");
                         threadId.set(undefined);
                         communityId.set(undefined);
                     }
-                    break;
-                case "communities":
-                    if (pathParts[2]) {
-                        if (pathParts[2] === "create") {
-                            console.log("Rendering Create Community Page");
-                            currentPage.set("create-community");
-                        } else {
-                            currentPage.set("community-detail");
-                            communityId.set(pathParts[2]);
-                            threadId.set(undefined);
-                            console.log(
-                                "Set communityId to:",
-                                pathParts[2],
-                                "currentPage:",
-                                "community-detail"
-                            );
-                        }
-                    } else {
-                        currentPage.set("communities");
-                        communityId.set(undefined);
-                        threadId.set(undefined);
-                    }
-                    break;
-                case "explore":
-                    currentPage.set("explore");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
-                    break;
-                case "notifications":
-                    currentPage.set("notifications");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
-                    break;
-                case "messages":
-                    currentPage.set("messages");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
-                    break;
-                case "bookmarks":
-                    currentPage.set("bookmarks");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
-                    break;
-                case "premium":
-                    currentPage.set("premium");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
-                    break;
-                case "profile":
-                    currentPage.set("profile");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
-                    break;
-                case "settings":
-                    currentPage.set("settings");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
-                    break;
-                case "admin":
-                    currentPage.set("admin");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
-                    break;
-                default:
-                    currentPage.set("home");
-                    threadId.set(undefined);
-                    communityId.set(undefined);
                     break;
             }
         } else {
@@ -191,9 +205,9 @@
     }
 
     function navigateToSection(page: string, path: string) {
-        currentPage.set(page); // Always set the current page
-        window.history.pushState({}, "", path); // Always update the URL
-        console.log("Navigated to path:", path); // Debug log
+        currentPage.set(page);
+        window.history.pushState({}, "", path);
+        console.log("Navigated to path:", path);
     }
 
     function openThreadReply(threadIdParam: string) {
@@ -209,6 +223,12 @@
             "community-detail",
             `/main/communities/${communityIdParam}`
         );
+    }
+
+    function openUserProfile(userIdParam: string) {
+        profileUserId.set(userIdParam);
+        currentPage.set("profile");
+        navigateToSection("profile", `/main/profile/${userIdParam}`);
     }
 
     function openCreateCommunityPage() {
@@ -338,8 +358,10 @@
                         style={$currentPage === "profile"
                             ? "color: #00a6ff;"
                             : ""}
-                        onclick={() =>
-                            navigateToSection("profile", "/main/profile")}
+                        onclick={() => {
+                            if (userData && userData.userId)
+                                openUserProfile(userData?.userId.toString());
+                        }}
                     >
                         <UserPen size={25} />
                         <div class="menu-text">Profile</div>
@@ -424,7 +446,10 @@
                 <ThreadDetailPage threadId={$threadId} />
             {/if}
             {#if $currentPage === "communities"}
-                <CommunityPage {openCommunityDetail} {openCreateCommunityPage} />
+                <CommunityPage
+                    {openCommunityDetail}
+                    {openCreateCommunityPage}
+                />
             {/if}
             {#if $currentPage === "community-detail" && $communityId !== undefined && $communityId !== ""}
                 <CommunityDetailPage
@@ -434,6 +459,9 @@
             {/if}
             {#if $currentPage === "create-community"}
                 <CreateNewCommunityPage />
+            {/if}
+            {#if $currentPage === "profile" && $profileUserId !== undefined && $profileUserId !== ""}
+                <ProfilePage userId={$profileUserId} {openThreadReply} />
             {/if}
         </div>
         <div class="right-bar hide-scrollbar">

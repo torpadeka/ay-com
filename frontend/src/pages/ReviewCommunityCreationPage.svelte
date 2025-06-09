@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { ArrowLeft } from "lucide-svelte";
     import {
         listUnapprovedCommunities,
         updateCommunityStatus,
@@ -190,26 +189,6 @@
 
 <style lang="scss">
     @use "../styles/variables.scss" as v;
-
-    .header-tab {
-        width: 100%;
-        height: 3rem;
-        border-bottom: 1px solid rgb(47, 51, 54);
-        display: flex;
-        flex-direction: row;
-        justify-content: start;
-        align-items: center;
-        padding: 0 1rem;
-        gap: 1rem;
-    }
-
-    .back-button {
-        display: flex;
-        flex-direction: row;
-        justify-content: center;
-        align-items: center;
-        cursor: pointer;
-    }
 
     .content {
         width: 100%;

@@ -10,7 +10,10 @@
         listCommunityMembers,
         requestToJoinCommunity,
         updateMemberRole,
+        listJoinRequests,
+        updateJoinRequest,
         type Community,
+        type CommunityJoinRequest,
     } from "../lib/communities";
     import { onMount } from "svelte";
 
@@ -23,36 +26,46 @@
     let community = $state<Community | null>(null);
     let error = $state<string | null>(null);
     let isOwner = $state(false);
+    let manageMembersAuthorized = $state(false);
 
     let isModalOpen = $state(false);
     let selectedRole = $state<"MODERATOR" | "MEMBER">("MEMBER");
     let allMembers = $state<
         {
-            id: string;
+            userId: string;
             username: string;
             role: string;
             joinedAt: string;
             profilePictureUrl: string;
             name: string;
         }[]
-    >([]); // Store all unfiltered members
+    >([]);
     let members = $state<
         {
-            id: string;
+            userId: string;
             username: string;
             role: string;
             joinedAt: string;
             profilePictureUrl: string;
             name: string;
         }[]
-    >([]); // Filtered members
+    >([]);
+    let joinRequests = $state<any[]>([]);
     let currentPage = $state(1);
+    let joinRequestsPage = $state(1);
     let pageSize = $state(25);
+    let joinRequestsPageSize = $state(25);
     let pageSizes = [25, 30, 35];
     let totalPages = $state(1);
+    let joinRequestsTotalPages = $state(1);
     let loadingMembers = $state(false);
+    let loadingJoinRequests = $state(false);
     let errorMembers = $state<string | null>(null);
+    let errorJoinRequests = $state<string | null>(null);
     let searchQuery = $state("");
+    let joinRequestsSearchQuery = $state("");
+
+    let selectedCommunityTab = $state(1);
 
     onMount(async () => {
         try {
@@ -63,7 +76,6 @@
                 communityId,
                 userData.userId.toString()
             );
-            console.log("Fetched Community in Community Detail:", response);
             community = response.community;
 
             const ownerResponse = await listCommunityMembers(
@@ -75,7 +87,21 @@
             const owner = ownerResponse.members?.[0];
             if (owner && userData.userId.toString() === owner.userId) {
                 isOwner = true;
+                manageMembersAuthorized = true;
             }
+
+            const moderatorResponse = await listCommunityMembers(
+                communityId,
+                "MODERATOR",
+                1,
+                35
+            );
+
+            moderatorResponse.members.forEach((member) => {
+                if (member.userId === userData?.userId.toString()) {
+                    manageMembersAuthorized = true;
+                }
+            });
         } catch (err) {
             error =
                 err instanceof Error ? err.message : "Failed to load community";
@@ -98,11 +124,8 @@
                 page,
                 size
             );
-            console.log("List Members Response", response);
             const initialMembers = response.members || [];
             const memberIds = initialMembers.map((m) => m.userId);
-            console.log("Members", memberIds);
-
             if (memberIds.length !== 0) {
                 const memberDetails = await Promise.all(
                     memberIds.map((id) => getUserById(id.toString()))
@@ -118,7 +141,6 @@
                     };
                 });
                 totalPages = response.pagination.total_pages;
-                // Apply initial filter
                 applyFilter(searchQuery);
             }
         } catch (err) {
@@ -129,9 +151,45 @@
         }
     }
 
+    async function fetchJoinRequests(
+        page: number = joinRequestsPage,
+        size: number = joinRequestsPageSize,
+        query: string = joinRequestsSearchQuery
+    ) {
+        if (!communityId || !userData?.userId || !isOwner) return;
+        loadingJoinRequests = true;
+        errorJoinRequests = null;
+        try {
+            const response = await listJoinRequests(communityId, page, size);
+            console.log("RAW JOIN REQUESTS RESPONSE:", response);
+            const joinRequestIds = response.joinRequests.map((jr) => jr.userId);
+            const userDetails = await Promise.all(
+                joinRequestIds.map((id) => getUserById(id.toString()))
+            );
+            joinRequests = response.joinRequests.map((jr) => {
+                const userDetail = userDetails.find(
+                    (d) => d.userId.toString() === jr.userId
+                );
+                return {
+                    ...jr,
+                    username: userDetail?.username || "",
+                    name: userDetail?.name || "",
+                    profilePictureUrl: userDetail?.profilePictureUrl || "",
+                };
+            });
+            joinRequestsTotalPages = response.pagination.total_pages;
+            applyJoinRequestsFilter(query);
+        } catch (err) {
+            errorJoinRequests = "No join requests found";
+            console.error("Error fetching join requests:", errorJoinRequests);
+        } finally {
+            loadingJoinRequests = false;
+        }
+    }
+
     function applyFilter(query: string) {
         if (!query) {
-            members = [...allMembers]; // Show all members if no query
+            members = [...allMembers];
         } else {
             const lowerCaseQuery = query.toLowerCase();
             members = allMembers.filter(
@@ -142,8 +200,34 @@
         }
     }
 
+    function applyJoinRequestsFilter(query: string) {
+        if (!query) {
+            joinRequests = joinRequests.sort((a, b) => {
+                if (a.status === "PENDING" && b.status !== "PENDING") return -1;
+                if (a.status !== "PENDING" && b.status === "PENDING") return 1;
+                return 0;
+            });
+        } else {
+            const lowerCaseQuery = query.toLowerCase();
+            joinRequests = joinRequests
+                .filter(
+                    (jr) =>
+                        jr.name?.toLowerCase().includes(lowerCaseQuery) ||
+                        jr.username?.toLowerCase().includes(lowerCaseQuery)
+                )
+                .sort((a, b) => {
+                    if (a.status === "PENDING" && b.status !== "PENDING")
+                        return -1;
+                    if (a.status !== "PENDING" && b.status === "PENDING")
+                        return 1;
+                    return 0;
+                });
+        }
+    }
+
     $effect(() => {
-        applyFilter(searchQuery); // Reapply filter whenever searchQuery changes
+        applyFilter(searchQuery);
+        applyJoinRequestsFilter(joinRequestsSearchQuery);
     });
 
     function openModal() {
@@ -153,7 +237,7 @@
 
     function closeModal() {
         isModalOpen = false;
-        searchQuery = ""; // Reset search query when closing modal
+        searchQuery = "";
     }
 
     function changePage(page: number) {
@@ -161,9 +245,19 @@
         fetchMembers(page, pageSize);
     }
 
+    function changeJoinRequestsPage(page: number) {
+        joinRequestsPage = page;
+        fetchJoinRequests(page, joinRequestsPageSize);
+    }
+
     function updatePageSize(size: number) {
         pageSize = size;
         fetchMembers(currentPage, size);
+    }
+
+    function updateJoinRequestsPageSize(size: number) {
+        joinRequestsPageSize = size;
+        fetchJoinRequests(joinRequestsPage, size);
     }
 
     function switchRole(role: "MODERATOR" | "MEMBER") {
@@ -182,8 +276,8 @@
                 communityId,
                 userData.userId.toString()
             );
-            getCommunity(communityId, userData.userId.toString());
             if (community) community.userStatus.isPending = true;
+            await getCommunity(communityId, userData.userId.toString());
         } catch (error) {
             console.error("Request to join error:", error);
         }
@@ -196,9 +290,27 @@
         if (!communityId || !userData?.userId || !isOwner) return;
         try {
             await updateMemberRole(communityId, memberId, newRole);
-            fetchMembers(currentPage, pageSize); // Refresh members list
+            fetchMembers(currentPage, pageSize);
         } catch (error) {
             console.error("Failed to update role:", error);
+        }
+    }
+
+    async function handleJoinRequestAction(
+        joinRequestId: string,
+        status: "APPROVED" | "REJECTED"
+    ) {
+        if (!isOwner) return;
+        try {
+            await updateJoinRequest(communityId, joinRequestId, status);
+            fetchJoinRequests(joinRequestsPage, joinRequestsPageSize); // Refresh join requests
+            if (community)
+                await getCommunity(communityId, userData!.userId.toString()); // Refresh community data
+        } catch (error) {
+            console.error(
+                `Failed to ${status.toLowerCase()} join request:`,
+                error
+            );
         }
     }
 </script>
@@ -242,7 +354,7 @@
                             onkeypress={(e) => e.key === "Enter" && openModal()}
                         >
                             <UserRound size={20} />
-                            <div>{community.memberCount}</div>
+                            <div>{community.memberCount} Members</div>
                         </div>
                     </div>
                     <div class="categories">
@@ -272,7 +384,7 @@
                 </div>
             </div>
         {:else}
-            <p>Community not found</p>
+            <div class="not-found">Community not found</div>
         {/if}
 
         {#if isModalOpen}
@@ -286,8 +398,9 @@
             <div class="modal themed-text themed-background">
                 <div class="modal-content">
                     <h2>Community Members</h2>
-                    <div class="search-bar">
+                    <div>
                         <input
+                            class="input-bar search-bar"
                             type="text"
                             placeholder="Search by name or username..."
                             bind:value={searchQuery}
@@ -328,24 +441,26 @@
                                     {/if}
                                     <span>{member.name || member.username}</span
                                     >
-                                    <span class="role">{member.role}</span>
                                     <span class="joined-at"
                                         >{new Date(
                                             member.joinedAt
                                         ).toLocaleDateString()}</span
                                     >
-                                    {#if isOwner && member.id !== userData?.userId.toString()}
+                                    {#if isOwner && member.userId !== userData?.userId.toString()}
                                         <button
-                                            class="role-button"
+                                            class="button"
                                             onclick={() =>
                                                 updateRole(
-                                                    member.id,
-                                                    member.role === "MODERATOR"
+                                                    member.userId,
+                                                    selectedRole === "MODERATOR"
                                                         ? "MEMBER"
                                                         : "MODERATOR"
                                                 )}
                                         >
-                                            {member.role === "MODERATOR"
+                                            {console.log(
+                                                "ROLE" + member.role + "."
+                                            )}
+                                            {selectedRole === "MODERATOR"
                                                 ? "Demote to Member"
                                                 : "Promote to Moderator"}
                                         </button>
@@ -390,6 +505,182 @@
                 </div>
             </div>
         {/if}
+        <div class="community-tab">
+            <button
+                class="community-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedCommunityTab !== 1) selectedCommunityTab = 1;
+                }}
+            >
+                <span>Top</span>
+                {#if selectedCommunityTab === 1}
+                    <div class="community-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class="community-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedCommunityTab !== 2) selectedCommunityTab = 2;
+                }}
+            >
+                <span>Latest</span>
+                {#if selectedCommunityTab === 2}
+                    <div class="community-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class="community-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedCommunityTab !== 3) selectedCommunityTab = 3;
+                }}
+            >
+                <span>Media</span>
+                {#if selectedCommunityTab === 3}
+                    <div class="community-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class="community-tab-button themed-background themed-text themed-hover"
+                onclick={() => {
+                    if (selectedCommunityTab !== 4) selectedCommunityTab = 4;
+                }}
+            >
+                <span>About</span>
+                {#if selectedCommunityTab === 4}
+                    <div class="community-tab-marker"></div>
+                {/if}
+            </button>
+            <button
+                class={"community-tab-button themed-background themed-text" +
+                    (manageMembersAuthorized ? " themed-hover" : "")}
+                onclick={() => {
+                    if (selectedCommunityTab !== 5) selectedCommunityTab = 5;
+                }}
+                disabled={!manageMembersAuthorized}
+            >
+                <span class={manageMembersAuthorized ? "" : "pale-text"}
+                    >Members</span
+                >
+                {#if selectedCommunityTab === 5}
+                    <div class="community-tab-marker"></div>
+                {/if}
+            </button>
+        </div>
+        {#if selectedCommunityTab === 5}
+            <div>
+                <div class="manage-members-content">
+                    <h2>Join Requests</h2>
+                    <div class="manage-members-list">
+                        {#if loadingJoinRequests}
+                            <p>Loading join requests...</p>
+                        {:else if errorJoinRequests}
+                            <p class="error pale-text">{errorJoinRequests}</p>
+                        {:else if joinRequests.length === 0}
+                            <p>No join requests found</p>
+                        {:else}
+                            <div class="member-list">
+                                {#each joinRequests as jr (jr.id)}
+                                    {#if jr.status !== "APPROVED"}
+                                        <div class="member-item">
+                                            <div class="member-item-data">
+                                                {#if jr.profilePictureUrl}
+                                                    <img
+                                                        src={jr.profilePictureUrl}
+                                                        alt=""
+                                                        class="member-icon"
+                                                    />
+                                                {/if}
+                                                <span
+                                                    >{jr.name ||
+                                                        jr.username}</span
+                                                >
+                                            </div>
+                                            <div class="member-item-status">
+                                                <span class="status"
+                                                    >{jr.status}</span
+                                                >
+                                                <span class="joined-at"
+                                                    >{new Date(
+                                                        jr.requestedAt.seconds *
+                                                            1000 +
+                                                            jr.requestedAt
+                                                                .nanos /
+                                                                1000000
+                                                    ).toLocaleDateString()}</span
+                                                >
+                                            </div>
+                                            <div class="join-request-options">
+                                                {#if isOwner && jr.status === "PENDING"}
+                                                    <button
+                                                        class="blue-button"
+                                                        onclick={() =>
+                                                            handleJoinRequestAction(
+                                                                jr.id,
+                                                                "APPROVED"
+                                                            )}
+                                                    >
+                                                        Approve
+                                                    </button>
+                                                    <button
+                                                        class="blue-button"
+                                                        onclick={() =>
+                                                            handleJoinRequestAction(
+                                                                jr.id,
+                                                                "REJECTED"
+                                                            )}
+                                                    >
+                                                        Reject
+                                                    </button>
+                                                {/if}
+                                            </div>
+                                        </div>
+                                    {/if}
+                                {/each}
+                            </div>
+                            <div class="pagination">
+                                <select
+                                    bind:value={joinRequestsPageSize}
+                                    onchange={() =>
+                                        updateJoinRequestsPageSize(
+                                            joinRequestsPageSize
+                                        )}
+                                >
+                                    {#each pageSizes as size}
+                                        <option value={size}
+                                            >{size} per page</option
+                                        >
+                                    {/each}
+                                </select>
+                                <button
+                                    class="button"
+                                    onclick={() =>
+                                        changeJoinRequestsPage(
+                                            joinRequestsPage - 1
+                                        )}
+                                    disabled={joinRequestsPage <= 1}
+                                >
+                                    Previous
+                                </button>
+                                <span
+                                    >Page {joinRequestsPage} of {joinRequestsTotalPages}</span
+                                >
+                                <button
+                                    class="button"
+                                    onclick={() =>
+                                        changeJoinRequestsPage(
+                                            joinRequestsPage + 1
+                                        )}
+                                    disabled={joinRequestsPage >=
+                                        joinRequestsTotalPages}
+                                >
+                                    Next
+                                </button>
+                            </div>
+                        {/if}
+                    </div>
+                </div>
+            </div>
+        {/if}
     </div>
 </main>
 
@@ -427,6 +718,40 @@
         position: relative;
     }
 
+    .modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 1.5rem;
+        border-radius: 0.25rem;
+        z-index: 1001;
+        width: 35rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal-content h2 {
+        margin-bottom: 1rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+    }
+
+    .search-bar {
+        width: 10rem;
+        margin-bottom: 1rem;
+        padding-left: 0.5rem;
+    }
+
     .community-icon {
         width: 10rem;
         border-radius: 50%;
@@ -456,10 +781,9 @@
 
     .community-details-header {
         display: flex;
-        flex-direction: row;
+        flex-direction: column;
         justify-content: center;
-        align-items: center;
-        gap: 1rem;
+        align-items: start;
     }
 
     .community-members {
@@ -486,44 +810,26 @@
         font-size: 0.9rem;
     }
 
-    .modal-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
+    .manage-members-content {
         width: 100%;
-        height: 100%;
-        background-color: rgba(0, 0, 0, 0.5);
-        z-index: 1000;
+        padding: 1rem 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
     }
 
-    .modal {
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        padding: 1.5rem;
-        border-radius: 0.25rem;
-        z-index: 1001;
-        width: 30rem;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .modal-content h2 {
-        margin-bottom: 1rem;
-        font-size: 1.25rem;
-        font-weight: 600;
+    .manage-members-list {
+        width: 100%;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
     }
 
     .search-bar {
-        margin-bottom: 1rem;
-    }
-
-    .search-bar input {
-        width: 100%;
-        padding: 0.5rem;
-        border: 1px solid #ccc;
-        border-radius: 0.25rem;
-        font-size: 1rem;
+        width: 80%;
     }
 
     .tab-selection {
@@ -566,23 +872,10 @@
         margin-right: 0.5rem;
     }
 
-    .role,
-    .joined-at {
+    .joined-at,
+    .status {
         font-size: 0.9rem;
         color: #666;
-    }
-
-    .role-button {
-        padding: 0.25rem 0.5rem;
-        border: 1px solid #ccc;
-        border-radius: 0.25rem;
-        background-color: #00a6ff;
-        color: white;
-        cursor: pointer;
-    }
-
-    .role-button:hover {
-        background-color: #0088cc;
     }
 
     .pagination {
@@ -608,5 +901,95 @@
         justify-content: flex-end;
         gap: 1rem;
         margin-top: 1rem;
+    }
+
+    .member-item-data {
+        display: flex;
+        flex-direction: row;
+        justify-content: start;
+        align-items: center;
+        gap: 0.5rem;
+        width: 9rem;
+    }
+
+    .member-item-status {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .join-request-options {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 0.2rem;
+    }
+
+    .blue-button {
+        background-color: #00a6ff;
+        color: white;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        cursor: pointer;
+    }
+
+    .blue-button:hover {
+        background-color: #0088cc;
+    }
+
+    .blue-button:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+    }
+
+    .not-found {
+        width: 100%;
+        padding: 1rem 0;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .community-tab {
+        width: 100%;
+        height: 3rem;
+        border-bottom: 1px solid rgb(47, 51, 54);
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .community-tab-button {
+        width: 19.94%;
+        height: 100%;
+        outline: none;
+        border: none;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .community-tab-button:disabled {
+        width: 19.94%;
+        height: 100%;
+        outline: none;
+        border: none;
+        cursor: default;
+        position: relative;
+    }
+
+    .community-tab-marker {
+        position: absolute;
+        width: 2rem;
+        height: 0.2rem;
+        background-color: #00a6ff;
+        bottom: 0;
+        left: 37%;
+        border-radius: 1rem;
     }
 </style>

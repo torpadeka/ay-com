@@ -189,7 +189,7 @@ func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize 
 	// Count total communities the user is a member of
 	if err := r.db.Model(&model.Community{}).
 		Joins("JOIN community_members cm ON communities.id = cm.community_id").
-		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL", userIDInt).
+		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL AND communities.status = 'APPROVED'", userIDInt).
 		Count(&total).Error; err != nil {
 		r.logger.Error("Failed to count user communities: " + err.Error())
 		return nil, 0, err

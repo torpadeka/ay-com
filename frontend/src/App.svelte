@@ -11,17 +11,14 @@
     import LandingPage from "./pages/LandingPage.svelte";
     import ForgottenPasswordPage from "./pages/ForgottenPasswordPage.svelte";
     import CompleteDataPage from "./pages/CompleteDataPage.svelte";
-    import ThreadDetailPage from "./pages/ThreadDetailPage.svelte";
 
     let isLoading = $state(true);
     let sessionValue: SessionData | null = $state(null);
 
-    // Subscribe to session updates
     session.subscribe((value) => {
         sessionValue = value;
     });
 
-    // Subscribe to theme updates and apply to <html>
     theme.subscribe((value) => {
         document.documentElement.classList.remove("theme-light", "theme-dark");
         document.documentElement.classList.add(`theme-${value}`);
@@ -39,7 +36,6 @@
         isLoading = false;
     });
 
-    // React to session changes and handle navigation
     $effect(() => {
         if (!isLoading && sessionValue !== undefined) {
             const currentPath = window.location.pathname;
@@ -71,7 +67,6 @@
         }
     });
 
-    // Handle root path redirection
     $effect(() => {
         if (!isLoading) {
             const path = window.location.pathname;
@@ -99,7 +94,31 @@
         <Route path="/forgot-password" component={ForgottenPasswordPage} />
         <Route path="/complete-data" component={CompleteDataPage} />
         <Route path="/main" component={MainPage} />
-        <Route path="/main/:threadId" component={MainPage} />
+        <Route
+            path="/main/thread/:threadId"
+            component={MainPage}
+            params={{ page: "thread-detail" }}
+        />
+        <Route
+            path="/main/communities"
+            component={MainPage}
+            params={{ page: "communities" }}
+        />
+        <Route
+            path="/main/communities/:communityId"
+            component={MainPage}
+            params={{ page: "community-detail" }}
+        />
+        <Route
+            path="/main/communities/create"
+            component={MainPage}
+            params={{ page: "create-community" }}
+        />
+        <Route
+            path="/main/profile/:userId"
+            component={MainPage}
+            params={{ page: "profile" }}
+        />
         <Route path="/" redirect="/landing" />
     </Router>
 </main>
