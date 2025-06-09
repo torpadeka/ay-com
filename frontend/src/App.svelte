@@ -93,7 +93,7 @@
         <Route path="/landing" component={LandingPage} />
         <Route path="/forgot-password" component={ForgottenPasswordPage} />
         <Route path="/complete-data" component={CompleteDataPage} />
-        <Route path="/main" component={MainPage} />
+        <Route path="/main" component={MainPage} params={{ page: "home" }} />
         <Route
             path="/main/thread/:threadId"
             component={MainPage}
@@ -118,6 +118,41 @@
             path="/main/profile/:userId"
             component={MainPage}
             params={{ page: "profile" }}
+        />
+        <Route
+            path="/main/explore"
+            component={MainPage}
+            params={{ page: "explore" }}
+        />
+        <Route
+            path="/main/notifications"
+            component={MainPage}
+            params={{ page: "notifications" }}
+        />
+        <Route
+            path="/main/messages"
+            component={MainPage}
+            params={{ page: "messages" }}
+        />
+        <Route
+            path="/main/bookmarks"
+            component={MainPage}
+            params={{ page: "bookmarks" }}
+        />
+        <Route
+            path="/main/premium"
+            component={MainPage}
+            params={{ page: "premium" }}
+        />
+        <Route
+            path="/main/settings"
+            component={MainPage}
+            params={{ page: "settings" }}
+        />
+        <Route
+            path="/main/admin"
+            component={MainPage}
+            params={{ page: "admin" }}
         />
         <Route path="/" redirect="/landing" />
     </Router>

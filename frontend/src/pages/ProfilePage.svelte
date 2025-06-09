@@ -1,6 +1,16 @@
 <script lang="ts">
     import { ArrowLeft } from "lucide-svelte";
-    import { getUserById, type GetUserByIdResponse } from "../lib/users";
+    import {
+        getUserById,
+        getUserByToken,
+        type GetUserByIdResponse,
+        type GetUserByTokenResponse,
+        getFollowers,
+        getFollowing,
+        checkFollowStatus,
+        followUser,
+        unfollowUser,
+    } from "../lib/users";
     import { onMount } from "svelte";
 
     const { userId, openThreadReply } = $props<{
@@ -8,17 +18,81 @@
         openThreadReply: (threadId: string) => void;
     }>();
 
+    let userData = $state<GetUserByTokenResponse | null>(null);
     let userProfile = $state<GetUserByIdResponse | null>(null);
     let error = $state("");
+    let isFollowing = $state(false);
+    let followerCount = $state(0);
+    let followingCount = $state(0);
 
     onMount(async () => {
         try {
-            const response = await getUserById(userId);
-            userProfile = response;
-        } catch (error) {
+            const [profileResponse, tokenResponse] = await Promise.all([
+                getUserById(userId),
+                getUserByToken(),
+            ]);
+            userProfile = profileResponse;
+            userData = tokenResponse;
+
+            // Check follow status if not the current user's profile
+            if (userData && userData.userId.toString() !== userId) {
+                const followStatus = await checkFollowStatus(userId);
+                if (followStatus) {
+                    isFollowing = followStatus.is_following;
+                    console.log("Updated isFollowing:", isFollowing);
+                }
+            }
+
+            // Fetch follower and following counts
+            const [followers, following] = await Promise.all([
+                getFollowers(userId),
+                getFollowing(userId),
+            ]);
+            followerCount = followers ? followers.length : 0;
+            followingCount = following ? following.length : 0;
+        } catch (err) {
             error = "User profile not found";
         }
     });
+
+    function formatDate(createdAt: string): string {
+        const date = new Date(createdAt);
+        return date.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+        });
+    }
+
+    async function handleFollow() {
+        if (userData && userId) {
+            const response = await followUser(userId);
+            if (response && response.success) {
+                isFollowing = true;
+            }
+            const [followers, following] = await Promise.all([
+                getFollowers(userId),
+                getFollowing(userId),
+            ]);
+            followerCount = followers ? followers.length : 0;
+            followingCount = following ? following.length : 0;
+        }
+    }
+
+    async function handleUnfollow() {
+        if (userData && userId) {
+            const response = await unfollowUser(userId);
+            if (response && response.success) {
+                isFollowing = false;
+            }
+        }
+        const [followers, following] = await Promise.all([
+            getFollowers(userId),
+            getFollowing(userId),
+        ]);
+        followerCount = followers ? followers.length : 0;
+        followingCount = following ? following.length : 0;
+    }
 </script>
 
 <main>
@@ -46,6 +120,52 @@
                         alt="User Icon"
                         class="user-icon"
                     />
+                {/if}
+            </div>
+            <div class="profile-details">
+                <div class="profile-header">
+                    <div>
+                        <h2>{userProfile.username}</h2>
+                        <div class="pale-text">{userProfile.name}</div>
+                    </div>
+                    <div>Joined on {formatDate(userProfile.createdAt)}</div>
+                    <div class="profile-metrics">
+                        <div>
+                            {followingCount}
+                            <span class="pale-text">Following</span>
+                        </div>
+                        <div>
+                            {followerCount}
+                            <span class="pale-text">Followers</span>
+                        </div>
+                    </div>
+                </div>
+                <p>{userProfile.bio}</p>
+
+                {#if userData && userData.userId.toString() !== userId}
+                    {#if isFollowing}
+                        <button
+                            class="blue-button"
+                            onclick={(event) => {
+                                event.stopPropagation();
+                                handleUnfollow();
+                            }}
+                            style="width: 10rem;"
+                        >
+                            Unfollow
+                        </button>
+                    {:else}
+                        <button
+                            class="blue-button"
+                            onclick={(event) => {
+                                event.stopPropagation();
+                                handleFollow();
+                            }}
+                            style="width: 10rem;"
+                        >
+                            Follow
+                        </button>
+                    {/if}
                 {/if}
             </div>
         {:else}
@@ -111,5 +231,31 @@
         flex-direction: row;
         justify-content: center;
         align-items: center;
+    }
+
+    .profile-details {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        padding: 1.5rem 1rem;
+        margin-top: 0.3rem;
+        gap: 0.5rem;
+    }
+
+    .profile-header {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+    }
+
+    .profile-metrics {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
     }
 </style>

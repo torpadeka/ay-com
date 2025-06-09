@@ -1198,6 +1198,174 @@ func (uc *UsersClient) GetUserByIdHandler() gin.HandlerFunc {
 			"registrationVerified": resp.RegistrationVerified,
 			"deactivated":          resp.Deactivated,
 			"isAdmin":              resp.IsAdmin,
+			"createdAt":            resp.CreatedAt,
 		})
+	}
+}
+
+// @Summary      Get followers of a user
+// @Description  Retrieves the list of users following the specified user ID.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        user_id  path  string  true  "User ID"
+// @Success      200  {object}  object{followers=[]object{user_id=string,name=string,username=string,profile_picture_url=string}}  "List of followers"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid user ID"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/user/{user_id}/followers [get]
+func (uc *UsersClient) GetFollowersHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userId := c.Param("user_id")
+		if userId == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
+			return
+		}
+
+		req := &proto.GetFollowersRequest{UserId: userId}
+		resp, err := uc.client.GetFollowers(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"followers": resp.Followers})
+	}
+}
+
+// @Summary      Get users a user is following
+// @Description  Retrieves the list of users the specified user ID is following.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        user_id  path  string  true  "User ID"
+// @Success      200  {object}  object{following=[]object{user_id=string,name=string,username=string,profile_picture_url=string}}  "List of following"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid user ID"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/user/{user_id}/following [get]
+func (uc *UsersClient) GetFollowingHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userId := c.Param("user_id")
+		if userId == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
+			return
+		}
+
+		req := &proto.GetFollowingRequest{UserId: userId}
+		resp, err := uc.client.GetFollowing(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"following": resp.Following})
+	}
+}
+
+// @Summary      Follow a user
+// @Description  Allows the authenticated user to follow another user.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.FollowUserRequest  true  "Follower and following user IDs"
+// @Success      200  {object}  object{success=bool,message=string}  "Follow result"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/follow [post]
+func (uc *UsersClient) FollowUserHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req proto.FollowUserRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		resp, err := uc.client.FollowUser(context.Background(), &req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"success": resp.Success, "message": resp.Message})
+	}
+}
+
+// @Summary      Unfollow a user
+// @Description  Allows the authenticated user to unfollow another user.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.UnfollowUserRequest  true  "Follower and following user IDs"
+// @Success      200  {object}  object{success=bool,message=string}  "Unfollow result"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/unfollow [post]
+func (uc *UsersClient) UnfollowUserHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req proto.UnfollowUserRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		resp, err := uc.client.UnfollowUser(context.Background(), &req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"success": resp.Success, "message": resp.Message})
+	}
+}
+
+// @Summary      Check follow status
+// @Description  Checks if the authenticated user is following another user.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.CheckFollowStatusRequest  true  "Follower and following user IDs"
+// @Success      200  {object}  object{is_following=bool,message=string}  "Follow status"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/check-follow [post]
+func (uc *UsersClient) CheckFollowStatusHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req proto.CheckFollowStatusRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		resp, err := uc.client.CheckFollowStatus(context.Background(), &req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"is_following": resp.IsFollowing, "message": resp.Message})
 	}
 }

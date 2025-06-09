@@ -1,13 +1,5 @@
 <script lang="ts">
     import { ArrowLeft } from "lucide-svelte";
-    import {
-        listUnapprovedCommunities,
-        updateCommunityStatus,
-        type Community,
-        type PaginationResponse,
-    } from "../lib/communities"; // Updated to use SvelteKit alias
-    import { getUserById, type GetUserByIdResponse } from "../lib/users"; // Import from users.ts
-    import { onMount } from "svelte";
     import ReviewCommunityCreationPage from "./ReviewCommunityCreationPage.svelte";
 
     let selectedPage = $state(0);

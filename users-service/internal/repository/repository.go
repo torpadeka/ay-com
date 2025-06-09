@@ -136,3 +136,54 @@ func (r *UserRepository) UpdateRefreshToken(ctx context.Context, token string, n
 			"expires_at": expiry,
 		}).Error
 }
+
+func (r *UserRepository) GetFollowers(ctx context.Context, userID int) ([]*model.User, error) {
+	var followers []*model.User
+	if err := r.db.WithContext(ctx).
+		Raw("SELECT u.* FROM users u JOIN follows f ON u.id = f.follower_id WHERE f.following_id = ?", userID).
+		Scan(&followers).Error; err != nil {
+		return nil, err
+	}
+	return followers, nil
+}
+
+func (r *UserRepository) GetFollowing(ctx context.Context, userID int) ([]*model.User, error) {
+	var following []*model.User
+	if err := r.db.WithContext(ctx).
+		Raw("SELECT u.* FROM users u JOIN follows f ON u.id = f.following_id WHERE f.follower_id = ?", userID).
+		Scan(&following).Error; err != nil {
+		return nil, err
+	}
+	return following, nil
+}
+
+func (r *UserRepository) FollowUser(ctx context.Context, followerID, followingID int) error {
+	follow := &model.Follow{
+		FollowerID:  followerID,
+		FollowingID: followingID,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+	if err := r.db.WithContext(ctx).Where("follower_id = ? AND following_id = ?", followerID, followingID).
+		FirstOrCreate(follow).Error; err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *UserRepository) UnfollowUser(ctx context.Context, followerID, followingID int) error {
+	return r.db.WithContext(ctx).
+		Where("follower_id = ? AND following_id = ?", followerID, followingID).
+		Delete(&model.Follow{}).Error
+}
+
+func (r *UserRepository) CheckFollowStatus(ctx context.Context, followerID, followingID int) (bool, error) {
+	var count int64
+	if err := r.db.WithContext(ctx).
+		Model(&model.Follow{}).
+		Where("follower_id = ? AND following_id = ?", followerID, followingID).
+		Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}

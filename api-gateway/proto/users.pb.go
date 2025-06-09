@@ -1705,6 +1705,7 @@ type GetUserByIdResponse struct {
 	RegistrationVerified bool                   `protobuf:"varint,12,opt,name=registration_verified,json=registrationVerified,proto3" json:"registration_verified,omitempty"`
 	Deactivated          bool                   `protobuf:"varint,13,opt,name=deactivated,proto3" json:"deactivated,omitempty"`
 	IsAdmin              bool                   `protobuf:"varint,14,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
+	CreatedAt            string                 `protobuf:"bytes,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -1837,6 +1838,569 @@ func (x *GetUserByIdResponse) GetIsAdmin() bool {
 	return false
 }
 
+func (x *GetUserByIdResponse) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+type GetFollowersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFollowersRequest) Reset() {
+	*x = GetFollowersRequest{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFollowersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFollowersRequest) ProtoMessage() {}
+
+func (x *GetFollowersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFollowersRequest.ProtoReflect.Descriptor instead.
+func (*GetFollowersRequest) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *GetFollowersRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetFollowersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Followers     []*UserInfo            `protobuf:"bytes,1,rep,name=followers,proto3" json:"followers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFollowersResponse) Reset() {
+	*x = GetFollowersResponse{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFollowersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFollowersResponse) ProtoMessage() {}
+
+func (x *GetFollowersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFollowersResponse.ProtoReflect.Descriptor instead.
+func (*GetFollowersResponse) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *GetFollowersResponse) GetFollowers() []*UserInfo {
+	if x != nil {
+		return x.Followers
+	}
+	return nil
+}
+
+type GetFollowingRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFollowingRequest) Reset() {
+	*x = GetFollowingRequest{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFollowingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFollowingRequest) ProtoMessage() {}
+
+func (x *GetFollowingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFollowingRequest.ProtoReflect.Descriptor instead.
+func (*GetFollowingRequest) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *GetFollowingRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetFollowingResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Following     []*UserInfo            `protobuf:"bytes,1,rep,name=following,proto3" json:"following,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFollowingResponse) Reset() {
+	*x = GetFollowingResponse{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFollowingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFollowingResponse) ProtoMessage() {}
+
+func (x *GetFollowingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFollowingResponse.ProtoReflect.Descriptor instead.
+func (*GetFollowingResponse) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetFollowingResponse) GetFollowing() []*UserInfo {
+	if x != nil {
+		return x.Following
+	}
+	return nil
+}
+
+type FollowUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FollowerId    string                 `protobuf:"bytes,1,opt,name=follower_id,json=followerId,proto3" json:"follower_id,omitempty"`    // User who wants to follow
+	FollowingId   string                 `protobuf:"bytes,2,opt,name=following_id,json=followingId,proto3" json:"following_id,omitempty"` // User to be followed
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FollowUserRequest) Reset() {
+	*x = FollowUserRequest{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FollowUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FollowUserRequest) ProtoMessage() {}
+
+func (x *FollowUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FollowUserRequest.ProtoReflect.Descriptor instead.
+func (*FollowUserRequest) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *FollowUserRequest) GetFollowerId() string {
+	if x != nil {
+		return x.FollowerId
+	}
+	return ""
+}
+
+func (x *FollowUserRequest) GetFollowingId() string {
+	if x != nil {
+		return x.FollowingId
+	}
+	return ""
+}
+
+type FollowUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FollowUserResponse) Reset() {
+	*x = FollowUserResponse{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FollowUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FollowUserResponse) ProtoMessage() {}
+
+func (x *FollowUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FollowUserResponse.ProtoReflect.Descriptor instead.
+func (*FollowUserResponse) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *FollowUserResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *FollowUserResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type UnfollowUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FollowerId    string                 `protobuf:"bytes,1,opt,name=follower_id,json=followerId,proto3" json:"follower_id,omitempty"`    // User who wants to unfollow
+	FollowingId   string                 `protobuf:"bytes,2,opt,name=following_id,json=followingId,proto3" json:"following_id,omitempty"` // User to be unfollowed
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnfollowUserRequest) Reset() {
+	*x = UnfollowUserRequest{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnfollowUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnfollowUserRequest) ProtoMessage() {}
+
+func (x *UnfollowUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnfollowUserRequest.ProtoReflect.Descriptor instead.
+func (*UnfollowUserRequest) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *UnfollowUserRequest) GetFollowerId() string {
+	if x != nil {
+		return x.FollowerId
+	}
+	return ""
+}
+
+func (x *UnfollowUserRequest) GetFollowingId() string {
+	if x != nil {
+		return x.FollowingId
+	}
+	return ""
+}
+
+type UnfollowUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnfollowUserResponse) Reset() {
+	*x = UnfollowUserResponse{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnfollowUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnfollowUserResponse) ProtoMessage() {}
+
+func (x *UnfollowUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnfollowUserResponse.ProtoReflect.Descriptor instead.
+func (*UnfollowUserResponse) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *UnfollowUserResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *UnfollowUserResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type CheckFollowStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FollowerId    string                 `protobuf:"bytes,1,opt,name=follower_id,json=followerId,proto3" json:"follower_id,omitempty"`    // User who might be following
+	FollowingId   string                 `protobuf:"bytes,2,opt,name=following_id,json=followingId,proto3" json:"following_id,omitempty"` // User to check if followed
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckFollowStatusRequest) Reset() {
+	*x = CheckFollowStatusRequest{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckFollowStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckFollowStatusRequest) ProtoMessage() {}
+
+func (x *CheckFollowStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckFollowStatusRequest.ProtoReflect.Descriptor instead.
+func (*CheckFollowStatusRequest) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *CheckFollowStatusRequest) GetFollowerId() string {
+	if x != nil {
+		return x.FollowerId
+	}
+	return ""
+}
+
+func (x *CheckFollowStatusRequest) GetFollowingId() string {
+	if x != nil {
+		return x.FollowingId
+	}
+	return ""
+}
+
+type CheckFollowStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IsFollowing   bool                   `protobuf:"varint,1,opt,name=is_following,json=isFollowing,proto3" json:"is_following,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckFollowStatusResponse) Reset() {
+	*x = CheckFollowStatusResponse{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckFollowStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckFollowStatusResponse) ProtoMessage() {}
+
+func (x *CheckFollowStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckFollowStatusResponse.ProtoReflect.Descriptor instead.
+func (*CheckFollowStatusResponse) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *CheckFollowStatusResponse) GetIsFollowing() bool {
+	if x != nil {
+		return x.IsFollowing
+	}
+	return false
+}
+
+func (x *CheckFollowStatusResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type UserInfo struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	UserId            string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Name              string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Username          string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
+	ProfilePictureUrl string                 `protobuf:"bytes,4,opt,name=profile_picture_url,json=profilePictureUrl,proto3" json:"profile_picture_url,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *UserInfo) Reset() {
+	*x = UserInfo{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserInfo) ProtoMessage() {}
+
+func (x *UserInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserInfo.ProtoReflect.Descriptor instead.
+func (*UserInfo) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *UserInfo) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UserInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UserInfo) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *UserInfo) GetProfilePictureUrl() string {
+	if x != nil {
+		return x.ProfilePictureUrl
+	}
+	return ""
+}
+
 var File_api_gateway_proto_users_proto protoreflect.FileDescriptor
 
 const file_api_gateway_proto_users_proto_rawDesc = "" +
@@ -1965,7 +2529,7 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\x1eCompleteGoogleUserDataResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\"-\n" +
 	"\x12GetUserByIdRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xc3\x03\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xe2\x03\n" +
 	"\x13GetUserByIdResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1985,7 +2549,43 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"isVerified\x123\n" +
 	"\x15registration_verified\x18\f \x01(\bR\x14registrationVerified\x12 \n" +
 	"\vdeactivated\x18\r \x01(\bR\vdeactivated\x12\x19\n" +
-	"\bis_admin\x18\x0e \x01(\bR\aisAdmin2\xc4\b\n" +
+	"\bis_admin\x18\x0e \x01(\bR\aisAdmin\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x0f \x01(\tR\tcreatedAt\".\n" +
+	"\x13GetFollowersRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"E\n" +
+	"\x14GetFollowersResponse\x12-\n" +
+	"\tfollowers\x18\x01 \x03(\v2\x0f.users.UserInfoR\tfollowers\".\n" +
+	"\x13GetFollowingRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"E\n" +
+	"\x14GetFollowingResponse\x12-\n" +
+	"\tfollowing\x18\x01 \x03(\v2\x0f.users.UserInfoR\tfollowing\"W\n" +
+	"\x11FollowUserRequest\x12\x1f\n" +
+	"\vfollower_id\x18\x01 \x01(\tR\n" +
+	"followerId\x12!\n" +
+	"\ffollowing_id\x18\x02 \x01(\tR\vfollowingId\"H\n" +
+	"\x12FollowUserResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"Y\n" +
+	"\x13UnfollowUserRequest\x12\x1f\n" +
+	"\vfollower_id\x18\x01 \x01(\tR\n" +
+	"followerId\x12!\n" +
+	"\ffollowing_id\x18\x02 \x01(\tR\vfollowingId\"J\n" +
+	"\x14UnfollowUserResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"^\n" +
+	"\x18CheckFollowStatusRequest\x12\x1f\n" +
+	"\vfollower_id\x18\x01 \x01(\tR\n" +
+	"followerId\x12!\n" +
+	"\ffollowing_id\x18\x02 \x01(\tR\vfollowingId\"X\n" +
+	"\x19CheckFollowStatusResponse\x12!\n" +
+	"\fis_following\x18\x01 \x01(\bR\visFollowing\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\x83\x01\n" +
+	"\bUserInfo\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\busername\x18\x03 \x01(\tR\busername\x12.\n" +
+	"\x13profile_picture_url\x18\x04 \x01(\tR\x11profilePictureUrl2\xc4\v\n" +
 	"\fUsersService\x12?\n" +
 	"\fRegisterUser\x12\x16.users.RegisterRequest\x1a\x17.users.RegisterResponse\x126\n" +
 	"\tLoginUser\x12\x13.users.LoginRequest\x1a\x14.users.LoginResponse\x12F\n" +
@@ -2001,7 +2601,13 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\rVerifySession\x12\x1b.users.VerifySessionRequest\x1a\x1c.users.VerifySessionResponse\x12G\n" +
 	"\fRefreshToken\x12\x1a.users.RefreshTokenRequest\x1a\x1b.users.RefreshTokenResponse\x12e\n" +
 	"\x16CompleteGoogleUserData\x12$.users.CompleteGoogleUserDataRequest\x1a%.users.CompleteGoogleUserDataResponse\x12D\n" +
-	"\vGetUserById\x12\x19.users.GetUserByIdRequest\x1a\x1a.users.GetUserByIdResponseB1Z/github.com/torpadeka/ay-com/users-service/protob\x06proto3"
+	"\vGetUserById\x12\x19.users.GetUserByIdRequest\x1a\x1a.users.GetUserByIdResponse\x12I\n" +
+	"\fGetFollowers\x12\x1a.users.GetFollowersRequest\x1a\x1b.users.GetFollowersResponse\"\x00\x12I\n" +
+	"\fGetFollowing\x12\x1a.users.GetFollowingRequest\x1a\x1b.users.GetFollowingResponse\"\x00\x12C\n" +
+	"\n" +
+	"FollowUser\x12\x18.users.FollowUserRequest\x1a\x19.users.FollowUserResponse\"\x00\x12I\n" +
+	"\fUnfollowUser\x12\x1a.users.UnfollowUserRequest\x1a\x1b.users.UnfollowUserResponse\"\x00\x12X\n" +
+	"\x11CheckFollowStatus\x12\x1f.users.CheckFollowStatusRequest\x1a .users.CheckFollowStatusResponse\"\x00B1Z/github.com/torpadeka/ay-com/users-service/protob\x06proto3"
 
 var (
 	file_api_gateway_proto_users_proto_rawDescOnce sync.Once
@@ -2015,7 +2621,7 @@ func file_api_gateway_proto_users_proto_rawDescGZIP() []byte {
 	return file_api_gateway_proto_users_proto_rawDescData
 }
 
-var file_api_gateway_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_api_gateway_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_api_gateway_proto_users_proto_goTypes = []any{
 	(*GoogleLoginRequest)(nil),             // 0: users.GoogleLoginRequest
 	(*GoogleLoginResponse)(nil),            // 1: users.GoogleLoginResponse
@@ -2045,41 +2651,64 @@ var file_api_gateway_proto_users_proto_goTypes = []any{
 	(*CompleteGoogleUserDataResponse)(nil), // 25: users.CompleteGoogleUserDataResponse
 	(*GetUserByIdRequest)(nil),             // 26: users.GetUserByIdRequest
 	(*GetUserByIdResponse)(nil),            // 27: users.GetUserByIdResponse
+	(*GetFollowersRequest)(nil),            // 28: users.GetFollowersRequest
+	(*GetFollowersResponse)(nil),           // 29: users.GetFollowersResponse
+	(*GetFollowingRequest)(nil),            // 30: users.GetFollowingRequest
+	(*GetFollowingResponse)(nil),           // 31: users.GetFollowingResponse
+	(*FollowUserRequest)(nil),              // 32: users.FollowUserRequest
+	(*FollowUserResponse)(nil),             // 33: users.FollowUserResponse
+	(*UnfollowUserRequest)(nil),            // 34: users.UnfollowUserRequest
+	(*UnfollowUserResponse)(nil),           // 35: users.UnfollowUserResponse
+	(*CheckFollowStatusRequest)(nil),       // 36: users.CheckFollowStatusRequest
+	(*CheckFollowStatusResponse)(nil),      // 37: users.CheckFollowStatusResponse
+	(*UserInfo)(nil),                       // 38: users.UserInfo
 }
 var file_api_gateway_proto_users_proto_depIdxs = []int32{
-	2,  // 0: users.UsersService.RegisterUser:input_type -> users.RegisterRequest
-	4,  // 1: users.UsersService.LoginUser:input_type -> users.LoginRequest
-	6,  // 2: users.UsersService.GetUserByToken:input_type -> users.GetUserByTokenRequest
-	8,  // 3: users.UsersService.VerifyUser:input_type -> users.VerifyRequest
-	10, // 4: users.UsersService.ResendVerificationCode:input_type -> users.ResendRequest
-	12, // 5: users.UsersService.CheckAvailability:input_type -> users.CheckAvailabilityRequest
-	14, // 6: users.UsersService.GetSecurityQuestion:input_type -> users.GetSecurityQuestionRequest
-	16, // 7: users.UsersService.ValidateSecurityAnswer:input_type -> users.ValidateSecurityAnswerRequest
-	18, // 8: users.UsersService.ResetPassword:input_type -> users.ResetPasswordRequest
-	0,  // 9: users.UsersService.GoogleLogin:input_type -> users.GoogleLoginRequest
-	20, // 10: users.UsersService.VerifySession:input_type -> users.VerifySessionRequest
-	22, // 11: users.UsersService.RefreshToken:input_type -> users.RefreshTokenRequest
-	24, // 12: users.UsersService.CompleteGoogleUserData:input_type -> users.CompleteGoogleUserDataRequest
-	26, // 13: users.UsersService.GetUserById:input_type -> users.GetUserByIdRequest
-	3,  // 14: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
-	5,  // 15: users.UsersService.LoginUser:output_type -> users.LoginResponse
-	7,  // 16: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
-	9,  // 17: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
-	11, // 18: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
-	13, // 19: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse
-	15, // 20: users.UsersService.GetSecurityQuestion:output_type -> users.GetSecurityQuestionResponse
-	17, // 21: users.UsersService.ValidateSecurityAnswer:output_type -> users.ValidateSecurityAnswerResponse
-	19, // 22: users.UsersService.ResetPassword:output_type -> users.ResetPasswordResponse
-	1,  // 23: users.UsersService.GoogleLogin:output_type -> users.GoogleLoginResponse
-	21, // 24: users.UsersService.VerifySession:output_type -> users.VerifySessionResponse
-	23, // 25: users.UsersService.RefreshToken:output_type -> users.RefreshTokenResponse
-	25, // 26: users.UsersService.CompleteGoogleUserData:output_type -> users.CompleteGoogleUserDataResponse
-	27, // 27: users.UsersService.GetUserById:output_type -> users.GetUserByIdResponse
-	14, // [14:28] is the sub-list for method output_type
-	0,  // [0:14] is the sub-list for method input_type
-	0,  // [0:0] is the sub-list for extension type_name
-	0,  // [0:0] is the sub-list for extension extendee
-	0,  // [0:0] is the sub-list for field type_name
+	38, // 0: users.GetFollowersResponse.followers:type_name -> users.UserInfo
+	38, // 1: users.GetFollowingResponse.following:type_name -> users.UserInfo
+	2,  // 2: users.UsersService.RegisterUser:input_type -> users.RegisterRequest
+	4,  // 3: users.UsersService.LoginUser:input_type -> users.LoginRequest
+	6,  // 4: users.UsersService.GetUserByToken:input_type -> users.GetUserByTokenRequest
+	8,  // 5: users.UsersService.VerifyUser:input_type -> users.VerifyRequest
+	10, // 6: users.UsersService.ResendVerificationCode:input_type -> users.ResendRequest
+	12, // 7: users.UsersService.CheckAvailability:input_type -> users.CheckAvailabilityRequest
+	14, // 8: users.UsersService.GetSecurityQuestion:input_type -> users.GetSecurityQuestionRequest
+	16, // 9: users.UsersService.ValidateSecurityAnswer:input_type -> users.ValidateSecurityAnswerRequest
+	18, // 10: users.UsersService.ResetPassword:input_type -> users.ResetPasswordRequest
+	0,  // 11: users.UsersService.GoogleLogin:input_type -> users.GoogleLoginRequest
+	20, // 12: users.UsersService.VerifySession:input_type -> users.VerifySessionRequest
+	22, // 13: users.UsersService.RefreshToken:input_type -> users.RefreshTokenRequest
+	24, // 14: users.UsersService.CompleteGoogleUserData:input_type -> users.CompleteGoogleUserDataRequest
+	26, // 15: users.UsersService.GetUserById:input_type -> users.GetUserByIdRequest
+	28, // 16: users.UsersService.GetFollowers:input_type -> users.GetFollowersRequest
+	30, // 17: users.UsersService.GetFollowing:input_type -> users.GetFollowingRequest
+	32, // 18: users.UsersService.FollowUser:input_type -> users.FollowUserRequest
+	34, // 19: users.UsersService.UnfollowUser:input_type -> users.UnfollowUserRequest
+	36, // 20: users.UsersService.CheckFollowStatus:input_type -> users.CheckFollowStatusRequest
+	3,  // 21: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
+	5,  // 22: users.UsersService.LoginUser:output_type -> users.LoginResponse
+	7,  // 23: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
+	9,  // 24: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
+	11, // 25: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
+	13, // 26: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse
+	15, // 27: users.UsersService.GetSecurityQuestion:output_type -> users.GetSecurityQuestionResponse
+	17, // 28: users.UsersService.ValidateSecurityAnswer:output_type -> users.ValidateSecurityAnswerResponse
+	19, // 29: users.UsersService.ResetPassword:output_type -> users.ResetPasswordResponse
+	1,  // 30: users.UsersService.GoogleLogin:output_type -> users.GoogleLoginResponse
+	21, // 31: users.UsersService.VerifySession:output_type -> users.VerifySessionResponse
+	23, // 32: users.UsersService.RefreshToken:output_type -> users.RefreshTokenResponse
+	25, // 33: users.UsersService.CompleteGoogleUserData:output_type -> users.CompleteGoogleUserDataResponse
+	27, // 34: users.UsersService.GetUserById:output_type -> users.GetUserByIdResponse
+	29, // 35: users.UsersService.GetFollowers:output_type -> users.GetFollowersResponse
+	31, // 36: users.UsersService.GetFollowing:output_type -> users.GetFollowingResponse
+	33, // 37: users.UsersService.FollowUser:output_type -> users.FollowUserResponse
+	35, // 38: users.UsersService.UnfollowUser:output_type -> users.UnfollowUserResponse
+	37, // 39: users.UsersService.CheckFollowStatus:output_type -> users.CheckFollowStatusResponse
+	21, // [21:40] is the sub-list for method output_type
+	2,  // [2:21] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_api_gateway_proto_users_proto_init() }
@@ -2093,7 +2722,7 @@ func file_api_gateway_proto_users_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_gateway_proto_users_proto_rawDesc), len(file_api_gateway_proto_users_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

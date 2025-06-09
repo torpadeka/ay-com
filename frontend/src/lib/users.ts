@@ -45,6 +45,57 @@ export interface GetUserByIdResponse {
     isVerified: boolean;
     isAdmin: boolean;
     registrationVerified: boolean;
+    createdAt: string;
+}
+
+export interface UserInfo {
+    userId: string;
+    name: string;
+    username: string;
+    profilePictureUrl: string;
+}
+
+export interface GetUserByTokenResponse {
+    userId: number;
+    name: string;
+    username: string;
+    email: string;
+    profilePictureUrl: string;
+    bannerUrl: string;
+    bio: string;
+    isBanned: boolean;
+    isPremium: boolean;
+    isPrivate: boolean;
+    isVerified: boolean;
+    isAdmin: boolean;
+    registrationVerified: boolean;
+}
+
+export interface GetUserByIdResponse {
+    userId: number;
+    name: string;
+    username: string;
+    email: string;
+    profilePictureUrl: string;
+    bannerUrl: string;
+    bio: string;
+    isBanned: boolean;
+    isPremium: boolean;
+    isPrivate: boolean;
+    isVerified: boolean;
+    isAdmin: boolean;
+    registrationVerified: boolean;
+    createdAt: string;
+}
+
+export interface FollowResponse {
+    success: boolean;
+    message: string;
+}
+
+export interface CheckFollowStatusResponse {
+    is_following: boolean;
+    message: string;
 }
 
 export async function getSessionData(): Promise<SessionData | null> {
@@ -422,6 +473,7 @@ export async function getUserById(
                 isVerified,
                 isAdmin,
                 registrationVerified,
+                createdAt,
             } = response.data;
 
             return {
@@ -438,6 +490,7 @@ export async function getUserById(
                 isVerified,
                 isAdmin,
                 registrationVerified,
+                createdAt,
             };
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
@@ -446,6 +499,175 @@ export async function getUserById(
                 );
             }
             throw new Error("Failed to fetch user data");
+        }
+    });
+
+    return result;
+}
+
+export async function getFollowers(userId: string): Promise<UserInfo[] | null> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse<{ followers: UserInfo[] }> =
+                await api.get(`/user/${userId}/followers`, {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch followers");
+            }
+
+            return response.data.followers;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to fetch followers"
+                );
+            }
+            throw new Error("Failed to fetch followers");
+        }
+    });
+
+    return result;
+}
+
+export async function getFollowing(userId: string): Promise<UserInfo[] | null> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response: AxiosResponse<{ following: UserInfo[] }> =
+                await api.get(`/user/${userId}/following`, {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch following");
+            }
+
+            return response.data.following;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to fetch following"
+                );
+            }
+            throw new Error("Failed to fetch following");
+        }
+    });
+
+    return result;
+}
+
+export async function followUser(
+    followingId: string
+): Promise<FollowResponse | null> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const sessionData = await getSessionData();
+            if (!sessionData) throw new Error("No active session");
+
+            const response: AxiosResponse<FollowResponse> = await api.post(
+                "/follow",
+                { follower_id: sessionData.userId, following_id: followingId },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to follow user");
+            }
+
+            return response.data;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to follow user"
+                );
+            }
+            throw new Error("Failed to follow user");
+        }
+    });
+
+    return result;
+}
+
+export async function unfollowUser(
+    followingId: string
+): Promise<FollowResponse | null> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const sessionData = await getSessionData();
+            if (!sessionData) throw new Error("No active session");
+
+            const response: AxiosResponse<FollowResponse> = await api.post(
+                "/unfollow",
+                { follower_id: sessionData.userId, following_id: followingId },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to unfollow user");
+            }
+
+            return response.data;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to unfollow user"
+                );
+            }
+            throw new Error("Failed to unfollow user");
+        }
+    });
+
+    return result;
+}
+
+export async function checkFollowStatus(
+    followingId: string
+): Promise<CheckFollowStatusResponse | null> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const sessionData = await getSessionData();
+            if (!sessionData) throw new Error("No active session");
+
+            const response: AxiosResponse<CheckFollowStatusResponse> =
+                await api.post(
+                    "/check-follow",
+                    {
+                        follower_id: sessionData.userId.toString(),
+                        following_id: followingId,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${accessToken}`,
+                        },
+                    }
+                );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to check follow status");
+            }
+
+            return response.data;
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to check follow status"
+                );
+            }
+            throw new Error("Failed to check follow status");
         }
     });
 

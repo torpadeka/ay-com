@@ -39,7 +39,6 @@
     let threadId = writable<string | undefined>(undefined);
     let communityId = writable<string | undefined>(undefined);
     let profileUserId = writable<string | undefined>(undefined);
-    // ... (previous imports and state declarations)
 
     const { params } = $props<{
         page?: string;
@@ -170,7 +169,6 @@
                     communityId.set(undefined);
                     break;
                 default:
-                    // Handle direct /main/:threadId case using params
                     if (params.threadId) {
                         currentPage.set("thread-detail");
                         threadId.set(params.threadId);

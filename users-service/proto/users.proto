@@ -17,6 +17,11 @@ service UsersService {
     rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
     rpc CompleteGoogleUserData(CompleteGoogleUserDataRequest) returns (CompleteGoogleUserDataResponse);
     rpc GetUserById(GetUserByIdRequest) returns (GetUserByIdResponse);
+    rpc GetFollowers (GetFollowersRequest) returns (GetFollowersResponse) {}
+    rpc GetFollowing (GetFollowingRequest) returns (GetFollowingResponse) {}
+    rpc FollowUser (FollowUserRequest) returns (FollowUserResponse) {}
+    rpc UnfollowUser (UnfollowUserRequest) returns (UnfollowUserResponse) {}
+    rpc CheckFollowStatus (CheckFollowStatusRequest) returns (CheckFollowStatusResponse) {}
 }
 
 message GoogleLoginRequest {
@@ -202,4 +207,58 @@ message GetUserByIdResponse {
     bool registration_verified = 12;
     bool deactivated = 13;
     bool is_admin = 14;
+    string created_at = 15;
+}
+
+message GetFollowersRequest {
+    string user_id = 1;
+}
+
+message GetFollowersResponse {
+    repeated UserInfo followers = 1;
+}
+
+message GetFollowingRequest {
+    string user_id = 1;
+}
+
+message GetFollowingResponse {
+    repeated UserInfo following = 1;
+}
+
+message FollowUserRequest {
+    string follower_id = 1; // User who wants to follow
+    string following_id = 2; // User to be followed
+}
+
+message FollowUserResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message UnfollowUserRequest {
+    string follower_id = 1; // User who wants to unfollow
+    string following_id = 2; // User to be unfollowed
+}
+
+message UnfollowUserResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message CheckFollowStatusRequest {
+    string follower_id = 1; // User who might be following
+    string following_id = 2; // User to check if followed
+}
+
+message CheckFollowStatusResponse {
+    bool is_following = 1;
+    string message = 2;
+}
+
+message UserInfo {
+    string user_id = 1;
+    string name = 2;
+    string username = 3;
+    string profile_picture_url = 4;
 }

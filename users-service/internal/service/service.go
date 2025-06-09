@@ -988,6 +988,8 @@ func (s *UsersService) GetUserById(ctx context.Context, req *proto.GetUserByIdRe
 		return nil, status.Error(codes.Internal, "Failed to retrieve user")
 	}
 
+	createdAtStr := user.CreatedAt.Format(time.RFC3339)
+
 	return &proto.GetUserByIdResponse{
 			UserId: strconv.Itoa(user.ID),
 			Name:   user.Name, Username: user.Username,
@@ -1001,7 +1003,119 @@ func (s *UsersService) GetUserById(ctx context.Context, req *proto.GetUserByIdRe
 			IsPrivate:            user.IsPrivate,
 			Deactivated:          user.Deactivated,
 			IsAdmin:              user.IsAdmin,
+			CreatedAt:            createdAtStr,
 		},
 
 		nil
+}
+
+func (s *UsersService) GetFollowers(ctx context.Context, req *proto.GetFollowersRequest) (*proto.GetFollowersResponse, error) {
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+
+	followers, err := s.repo.GetFollowers(ctx, userID)
+	if err != nil {
+		s.logger.Error("Failed to get followers: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to get followers")
+	}
+
+	var followerInfos []*proto.UserInfo
+	for _, follower := range followers {
+		followerInfos = append(followerInfos, &proto.UserInfo{
+			UserId:            strconv.Itoa(follower.ID),
+			Name:              follower.Name,
+			Username:          follower.Username,
+			ProfilePictureUrl: follower.ProfilePictureURL,
+		})
+	}
+
+	return &proto.GetFollowersResponse{Followers: followerInfos}, nil
+}
+
+func (s *UsersService) GetFollowing(ctx context.Context, req *proto.GetFollowingRequest) (*proto.GetFollowingResponse, error) {
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+
+	following, err := s.repo.GetFollowing(ctx, userID)
+	if err != nil {
+		s.logger.Error("Failed to get following: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to get following")
+	}
+
+	var followingInfos []*proto.UserInfo
+	for _, user := range following {
+		followingInfos = append(followingInfos, &proto.UserInfo{
+			UserId:            strconv.Itoa(user.ID),
+			Name:              user.Name,
+			Username:          user.Username,
+			ProfilePictureUrl: user.ProfilePictureURL,
+		})
+	}
+
+	return &proto.GetFollowingResponse{Following: followingInfos}, nil
+}
+
+func (s *UsersService) FollowUser(ctx context.Context, req *proto.FollowUserRequest) (*proto.FollowUserResponse, error) {
+	followerID, err := strconv.Atoi(req.FollowerId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid follower ID")
+	}
+	followingID, err := strconv.Atoi(req.FollowingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid following ID")
+	}
+
+	if followerID == followingID {
+		return nil, status.Error(codes.InvalidArgument, "Cannot follow yourself")
+	}
+
+	if err := s.repo.FollowUser(ctx, followerID, followingID); err != nil {
+		s.logger.Error("Failed to follow user: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to follow user")
+	}
+
+	return &proto.FollowUserResponse{Success: true, Message: "Followed user successfully"}, nil
+}
+
+func (s *UsersService) UnfollowUser(ctx context.Context, req *proto.UnfollowUserRequest) (*proto.UnfollowUserResponse, error) {
+	followerID, err := strconv.Atoi(req.FollowerId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid follower ID")
+	}
+	followingID, err := strconv.Atoi(req.FollowingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid following ID")
+	}
+
+	if err := s.repo.UnfollowUser(ctx, followerID, followingID); err != nil {
+		s.logger.Error("Failed to unfollow user: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to unfollow user")
+	}
+
+	return &proto.UnfollowUserResponse{Success: true, Message: "Unfollowed user successfully"}, nil
+}
+
+func (s *UsersService) CheckFollowStatus(ctx context.Context, req *proto.CheckFollowStatusRequest) (*proto.CheckFollowStatusResponse, error) {
+	s.logger.Debug("Accepted Follower ID: " + req.FollowerId)
+	s.logger.Debug("Accepted Following ID: " + req.FollowerId)
+	followerID, err := strconv.Atoi(req.FollowerId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid follower ID")
+	}
+	followingID, err := strconv.Atoi(req.FollowingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "Invalid following ID")
+	}
+
+	isFollowing, err := s.repo.CheckFollowStatus(ctx, followerID, followingID)
+	if err != nil {
+		s.logger.Error("Failed to check follow status: " + err.Error())
+		return nil, status.Error(codes.Internal, "Failed to check follow status")
+	}
+
+	return &proto.CheckFollowStatusResponse{IsFollowing: isFollowing, Message: "Follow status checked"}, nil
 }

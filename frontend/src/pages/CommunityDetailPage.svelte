@@ -13,7 +13,6 @@
         listJoinRequests,
         updateJoinRequest,
         type Community,
-        type CommunityJoinRequest,
     } from "../lib/communities";
     import { onMount } from "svelte";
 
@@ -553,8 +552,9 @@
             <button
                 class={"community-tab-button themed-background themed-text" +
                     (manageMembersAuthorized ? " themed-hover" : "")}
-                onclick={() => {
+                onclick={async () => {
                     if (selectedCommunityTab !== 5) selectedCommunityTab = 5;
+                    await fetchJoinRequests();
                 }}
                 disabled={!manageMembersAuthorized}
             >
@@ -774,7 +774,7 @@
         flex-direction: column;
         justify-content: center;
         align-items: start;
-        padding: 1rem 1rem;
+        padding: 1.5rem 1rem;
         margin-top: 0.3rem;
         gap: 0.5rem;
     }
@@ -855,6 +855,7 @@
         max-height: 20rem;
         overflow-y: auto;
         margin-bottom: 1rem;
+        width: 100%;
     }
 
     .member-item {
@@ -862,7 +863,6 @@
         justify-content: space-between;
         align-items: center;
         padding: 0.5rem;
-        border-bottom: 1px solid #ccc;
     }
 
     .member-icon {
@@ -989,7 +989,7 @@
         height: 0.2rem;
         background-color: #00a6ff;
         bottom: 0;
-        left: 37%;
+        left: 36%;
         border-radius: 1rem;
     }
 </style>

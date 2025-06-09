@@ -78,6 +78,13 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/predict-spam", handler.PredictSpam(config, logger, http.DefaultClient))
 	protected.POST("/complete-google-user-data", usersClient.CompleteGoogleUserDataHandler(config))
 
+	// New Protected User Routes for Follower/Following
+	protected.GET("/user/:user_id/followers", usersClient.GetFollowersHandler())
+	protected.GET("/user/:user_id/following", usersClient.GetFollowingHandler())
+	protected.POST("/follow", usersClient.FollowUserHandler())
+	protected.POST("/unfollow", usersClient.UnfollowUserHandler())
+	protected.POST("/check-follow", usersClient.CheckFollowStatusHandler())
+
 	// Protected Thread Routes
 	protected.POST("/threads/create", threadsClient.CreateThreadHandler())
 	protected.POST("/threads/reply", threadsClient.CreateReplyHandler())
@@ -97,22 +104,22 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.GET("/threads/:threadId/media", threadsClient.GetThreadMediaHandler())
 
 	// Protected Community Routes
-	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())                                    // Create a new community
-	protected.GET("/communities/:community_id", communitiesClient.GetCommunityHandler())                                 // Get a specific community
-	protected.GET("/communities", communitiesClient.GetUserCommunitiesHandler())                                         // List communities (e.g., joined, pending, approved)
-	protected.GET("/communities/search", communitiesClient.SearchCommunitiesHandler())                                   // Search communities
-	protected.GET("/communities/:community_id/members", communitiesClient.ListCommunityMembersHandler())                 // List community members
-	protected.POST("/communities/:community_id/members/:user_id/role", communitiesClient.UpdateMemberRoleHandler())      // Update member role (e.g., promote to moderator)
-	protected.POST("/communities/:community_id/join/:user_id", communitiesClient.CreateJoinRequestHandler())             // Create join request for a user
-	protected.GET("/communities/:community_id/join-requests", communitiesClient.ListJoinRequestsHandler())               // List join requests for a community
-	protected.POST("/communities/:community_id/join-requests/:request_id", communitiesClient.UpdateJoinRequestHandler()) // Update join request (approve/reject)
-	protected.GET("/communities/categories", communitiesClient.ListCommunityCategoriesHandler())                         // List community categories
-	protected.POST("/communities/categories", communitiesClient.CreateCommunityCategoryHandler())                        // Create community category
-	protected.PUT("/communities/categories/:id", communitiesClient.UpdateCommunityCategoryHandler())                     // Update community category
-	protected.DELETE("/communities/categories/:id", communitiesClient.DeleteCommunityCategoryHandler())                  // Delete community category
+	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
+	protected.GET("/communities/:community_id", communitiesClient.GetCommunityHandler())
+	protected.GET("/communities", communitiesClient.GetUserCommunitiesHandler())
+	protected.GET("/communities/search", communitiesClient.SearchCommunitiesHandler())
+	protected.GET("/communities/:community_id/members", communitiesClient.ListCommunityMembersHandler())
+	protected.POST("/communities/:community_id/members/:user_id/role", communitiesClient.UpdateMemberRoleHandler())
+	protected.POST("/communities/:community_id/join/:user_id", communitiesClient.CreateJoinRequestHandler())
+	protected.GET("/communities/:community_id/join-requests", communitiesClient.ListJoinRequestsHandler())
+	protected.POST("/communities/:community_id/join-requests/:request_id", communitiesClient.UpdateJoinRequestHandler())
+	protected.GET("/communities/categories", communitiesClient.ListCommunityCategoriesHandler())
+	protected.POST("/communities/categories", communitiesClient.CreateCommunityCategoryHandler())
+	protected.PUT("/communities/categories/:id", communitiesClient.UpdateCommunityCategoryHandler())
+	protected.DELETE("/communities/categories/:id", communitiesClient.DeleteCommunityCategoryHandler())
 
 	adminProtected := protected.Group("/communities")
-	adminProtected.Use(handler.AdminMiddleware(config, logger)) // Define AdminMiddleware to check for admin role
+	adminProtected.Use(handler.AdminMiddleware(config, logger))
 	adminProtected.POST("/:community_id/status", communitiesClient.UpdateCommunityStatusHandler())
 
 	return r
