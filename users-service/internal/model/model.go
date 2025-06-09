@@ -26,6 +26,22 @@ type User struct {
 	Deactivated          bool      `gorm:"default:false"`
 	NewsletterSubscribed bool      `gorm:"default:false"`
 	IsAdmin              bool      `gorm:"default:false"`
+
+	// Many-to-many relationships for following
+	Followers []User `gorm:"many2many:follows;foreignKey:ID;joinForeignKey:FollowerID;References:ID;joinReferences:FollowingID"`
+	Following []User `gorm:"many2many:follows;foreignKey:ID;joinForeignKey:FollowingID;References:ID;joinReferences:FollowerID"`
+}
+
+type Follow struct {
+	ID          int       `gorm:"primaryKey;autoIncrement"`
+	FollowerID  int       `gorm:"not null;index:idx_follower_following,unique"` // User who is following
+	FollowingID int       `gorm:"not null;index:idx_follower_following,unique"` // User being followed
+	CreatedAt   time.Time `gorm:"default:current_timestamp"`
+	UpdatedAt   time.Time `gorm:"default:current_timestamp"`
+
+	// Foreign keys (optional, GORM will handle this via the many-to-many)
+	Follower  User `gorm:"foreignKey:FollowerID;references:ID"`
+	Following User `gorm:"foreignKey:FollowingID;references:ID"`
 }
 
 type RefreshToken struct {

@@ -702,7 +702,6 @@ func (uc *UsersClient) LogoutHandler(config model.Config) gin.HandlerFunc {
 				return
 			}
 		}
-		tokenStr = strings.TrimPrefix(tokenStr, "Bearer ")
 
 		// Should implement token invalidation on the microservice, but im lazy
 

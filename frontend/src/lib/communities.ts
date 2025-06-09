@@ -640,16 +640,20 @@ export async function requestToJoinCommunity(
 }
 
 export async function getCommunity(
-    communityId: string
+    communityId: string,
+    userId?: string
 ): Promise<GetCommunityResponse> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
         try {
+            const params: Record<string, string> = {};
+            if (userId) params.user_id = userId;
             const response: AxiosResponse = await api.get(
                 `/communities/${communityId}`,
                 {
                     headers: {
                         Authorization: `Bearer ${accessToken}`,
                     },
+                    params,
                 }
             );
 

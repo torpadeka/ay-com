@@ -58,6 +58,24 @@ func (s *CommunitiesService) GetCommunity(ctx context.Context, req *proto.GetCom
 		protoModerators[i] = convertCommunityMemberToProto(&m)
 	}
 
+	if req.UserId != "" {
+		userIDInt, err := strconv.Atoi(req.UserId)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to convert given user ID: %v", err)
+		}
+
+		communityIDInt, err := strconv.Atoi(protoCommunity.Id)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to convert given community ID: %v", err)
+		}
+
+		isMember, isPending := s.repo.CheckUserStatus(uint(communityIDInt), userIDInt)
+		protoCommunity.UserStatus = &proto.UserStatus{
+			IsMember:  isMember,
+			IsPending: isPending,
+		}
+	}
+
 	return &proto.GetCommunityResponse{
 		Community:  protoCommunity,
 		Moderators: protoModerators,
@@ -65,7 +83,6 @@ func (s *CommunitiesService) GetCommunity(ctx context.Context, req *proto.GetCom
 }
 
 func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.ListCommunitiesRequest) (*proto.ListCommunitiesResponse, error) {
-	s.logger.Infof("Received ListCommunities request with UserId:", req.UserId)
 	page := req.Pagination.GetPage()
 	pageSize := req.Pagination.GetPageSize()
 	if page < 1 || pageSize < 1 {
@@ -83,7 +100,6 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 			return nil, status.Error(codes.InvalidArgument, "invalid user_id")
 		}
 		userID = req.UserId
-		s.logger.Infof("Assigned userID:", userID)
 	} else {
 		s.logger.Info("userID is empty")
 	}
@@ -124,10 +140,8 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 	for i, c := range communities {
 		protoCommunity := convertCommunityToProto(s.repo, &c)
 		if userID != "" {
-			s.logger.Infof("Checking status for communityID:", c.ID, "with userID:", userID)
 			userIDInt, err := strconv.Atoi(userID)
 			if err != nil {
-				s.logger.Errorf("Failed to convert userID:", err)
 				continue
 			}
 			isMember, isPending := s.repo.CheckUserStatus(uint(c.ID), userIDInt)
@@ -271,8 +285,6 @@ func (s *CommunitiesService) ListCommunityMembers(ctx context.Context, req *prot
 	if pageSize != 25 && pageSize != 30 && pageSize != 35 {
 		return nil, status.Error(codes.InvalidArgument, "page_size must be 25, 30, or 35")
 	}
-
-	s.logger.Debugf("Asked to fetch community members with Role " + req.Role)
 
 	// Validate role
 	var role model.CommunityRoleEnum

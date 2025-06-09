@@ -59,7 +59,10 @@
             userData = await getUserByToken();
             if (!userData) throw new Error("User not authenticated");
 
-            const response = await getCommunity(communityId);
+            const response = await getCommunity(
+                communityId,
+                userData.userId.toString()
+            );
             console.log("Fetched Community in Community Detail:", response);
             community = response.community;
 
@@ -179,7 +182,8 @@
                 communityId,
                 userData.userId.toString()
             );
-            getCommunity(communityId);
+            getCommunity(communityId, userData.userId.toString());
+            if (community) community.userStatus.isPending = true;
         } catch (error) {
             console.error("Request to join error:", error);
         }
@@ -247,30 +251,23 @@
                         {/each}
                     </div>
                     <p>{community.description}</p>
-                    <p class="pale-text">
-                        {isOwner ? "You Are the Owner" : ""}
-                        {!isOwner &&
-                        community.userStatus &&
-                        community.userStatus.isMember
-                            ? "You Are a Member"
-                            : ""}
-                        {!isOwner &&
-                        community.userStatus &&
-                        community.userStatus.isMember
-                            ? "Membership Pending Approval"
-                            : ""}
-                    </p>
-                    {#if !community.userStatus || (!community.userStatus.isMember && !community.userStatus.isPending)}
+                    {#if !community.userStatus.isMember && !community.userStatus.isPending}
                         <button
                             class="blue-button"
-                            aria-label="Request Join Community"
                             onclick={(event) => {
                                 event.stopPropagation();
                                 handleRequestToJoin(community!.id);
                             }}
+                            style="width: 10rem;"
                         >
                             Request to Join
                         </button>
+                    {:else if isOwner}
+                        <p class="pale-text">You are The Owner</p>
+                    {:else if community.userStatus.isPending}
+                        <p class="pale-text">Membership Pending Approval</p>
+                    {:else if community.userStatus.isMember}
+                        <p class="pale-text">You Are a Member</p>
                     {/if}
                 </div>
             </div>

@@ -97,6 +97,7 @@ message PaginationResponse {
 // Request to fetch a specific community by ID.
 message GetCommunityRequest {
   string community_id = 1; // Changed from uint32 to string
+  string user_id = 2;
 }
 
 // Response for fetching a specific community.

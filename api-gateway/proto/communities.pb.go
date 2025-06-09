@@ -632,6 +632,7 @@ func (x *PaginationResponse) GetTotalItems() int64 {
 type GetCommunityRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CommunityId   string                 `protobuf:"bytes,1,opt,name=community_id,json=communityId,proto3" json:"community_id,omitempty"` // Changed from uint32 to string
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -669,6 +670,13 @@ func (*GetCommunityRequest) Descriptor() ([]byte, []int) {
 func (x *GetCommunityRequest) GetCommunityId() string {
 	if x != nil {
 		return x.CommunityId
+	}
+	return ""
+}
+
+func (x *GetCommunityRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
 	}
 	return ""
 }
@@ -2133,9 +2141,10 @@ const file_api_gateway_proto_communities_proto_rawDesc = "" +
 	"\vtotal_pages\x18\x03 \x01(\x05R\n" +
 	"totalPages\x12\x1f\n" +
 	"\vtotal_items\x18\x04 \x01(\x03R\n" +
-	"totalItems\"8\n" +
+	"totalItems\"Q\n" +
 	"\x13GetCommunityRequest\x12!\n" +
-	"\fcommunity_id\x18\x01 \x01(\tR\vcommunityId\"\x8a\x01\n" +
+	"\fcommunity_id\x18\x01 \x01(\tR\vcommunityId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"\x8a\x01\n" +
 	"\x14GetCommunityResponse\x124\n" +
 	"\tcommunity\x18\x01 \x01(\v2\x16.communities.CommunityR\tcommunity\x12<\n" +
 	"\n" +

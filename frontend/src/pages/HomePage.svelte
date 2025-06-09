@@ -685,7 +685,7 @@
                 <div class="modal-content">
                     <h3>Select a Community</h3>
                     {#each communities as community}
-                        <label>
+                        <label> 
                             <input
                                 type="radio"
                                 name="community"
@@ -1048,7 +1048,7 @@
     .modal-content {
         display: flex;
         flex-direction: column;
-        gap: 1rem;
+        gap: 0rem;
 
         h3 {
             margin-bottom: 1rem;

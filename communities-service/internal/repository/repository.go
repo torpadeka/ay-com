@@ -198,7 +198,7 @@ func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize 
 	// Fetch communities the user is a member of with preloaded categories
 	if err := r.db.Preload("Categories").
 		Joins("JOIN community_members cm ON communities.id = cm.community_id").
-		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL AND ", userIDInt).
+		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL", userIDInt).
 		Offset(int(offset)).
 		Limit(int(pageSize)).
 		Find(&communities).Error; err != nil {

@@ -232,7 +232,8 @@ func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 func (cc *CommunitiesClient) GetCommunityHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		communityID := c.Param("community_id")
-		req := &proto.GetCommunityRequest{CommunityId: communityID}
+		userID := c.Query("user_id")
+		req := &proto.GetCommunityRequest{CommunityId: communityID, UserId: userID}
 		resp, err := cc.client.GetCommunity(c.Request.Context(), req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {

@@ -26,6 +26,7 @@
     import AdminPage from "./AdminPage.svelte";
     import CommunityPage from "./CommunityPage.svelte";
     import CommunityDetailPage from "./CommunityDetailPage.svelte";
+    import CreateNewCommunityPage from "./CreateNewCommunityPage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
@@ -108,15 +109,20 @@
                     break;
                 case "communities":
                     if (pathParts[2]) {
-                        currentPage.set("community-detail");
-                        communityId.set(pathParts[2]);
-                        threadId.set(undefined);
-                        console.log(
-                            "Set communityId to:",
-                            pathParts[2],
-                            "currentPage:",
-                            "community-detail"
-                        );
+                        if (pathParts[2] === "create") {
+                            console.log("Rendering Create Community Page");
+                            currentPage.set("create-community");
+                        } else {
+                            currentPage.set("community-detail");
+                            communityId.set(pathParts[2]);
+                            threadId.set(undefined);
+                            console.log(
+                                "Set communityId to:",
+                                pathParts[2],
+                                "currentPage:",
+                                "community-detail"
+                            );
+                        }
                     } else {
                         currentPage.set("communities");
                         communityId.set(undefined);
@@ -203,6 +209,11 @@
             "community-detail",
             `/main/communities/${communityIdParam}`
         );
+    }
+
+    function openCreateCommunityPage() {
+        currentPage.set("create-community");
+        navigateToSection("create-community", `/main/communities/create`);
     }
 
     function togglePopup() {
@@ -413,13 +424,16 @@
                 <ThreadDetailPage threadId={$threadId} />
             {/if}
             {#if $currentPage === "communities"}
-                <CommunityPage {openCommunityDetail} />
+                <CommunityPage {openCommunityDetail} {openCreateCommunityPage} />
             {/if}
             {#if $currentPage === "community-detail" && $communityId !== undefined && $communityId !== ""}
                 <CommunityDetailPage
                     communityId={$communityId}
                     {openThreadReply}
                 />
+            {/if}
+            {#if $currentPage === "create-community"}
+                <CreateNewCommunityPage />
             {/if}
         </div>
         <div class="right-bar hide-scrollbar">
@@ -608,6 +622,7 @@
 
     .mid-bar {
         width: 36rem;
+        height: 100%;
         border-left: 1px solid rgb(47, 51, 54);
         border-right: 1px solid rgb(47, 51, 54);
     }
