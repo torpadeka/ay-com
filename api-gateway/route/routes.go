@@ -98,6 +98,11 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/threads/pin", threadsClient.PinThreadHandler())
 	protected.POST("/threads/unpin", threadsClient.UnpinThreadHandler())
 
+	protected.POST("/threads/categories", threadsClient.CreateCategoryHandler())
+	protected.GET("/threads/categories", threadsClient.GetCategoriesHandler())
+	protected.PUT("/threads/categories/:id", threadsClient.UpdateCategoryHandler())
+	protected.DELETE("/threads/categories/:id", threadsClient.DeleteCategoryHandler())
+
 	protected.GET("/threads/:threadId", threadsClient.GetThreadHandler())
 	protected.GET("/threads", threadsClient.GetThreadsHandler())
 	protected.GET("/threads/:threadId/replies", threadsClient.GetRepliesHandler())

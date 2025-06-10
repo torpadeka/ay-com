@@ -641,14 +641,13 @@ func (r *ThreadRepository) UpdateCategory(ctx context.Context, category *model.C
 
 // DeleteCategory soft-`delete`s a category by its ID.
 func (r *ThreadRepository) DeleteCategory(ctx context.Context, categoryID int) error {
-	r.logger.Debugf("Deleting category: id=%d...", categoryID)
-
-	if err := r.db.WithContext(ctx).Where("id = ?", categoryID).Update("deleted_at", gorm.Expr("NOW()")).Error; err != nil {
-		r.logger.Errorf("Failed to delete category: %v", err)
-		return err
+	result := r.db.Model(&model.Category{}).Where("id = ?", categoryID).Update("deleted_at", gorm.Expr("NOW()"))
+	if result.Error != nil {
+		return result.Error
 	}
-
-	r.logger.Debugf("Category deleted successfully: id=%d", categoryID)
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
 	return nil
 }
 

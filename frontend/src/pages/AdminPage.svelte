@@ -1,6 +1,7 @@
 <script lang="ts">
     import { ArrowLeft } from "lucide-svelte";
     import ReviewCommunityCreationPage from "./ReviewCommunityCreationPage.svelte";
+    import ManageThreadCategoryPage from "./ManageThreadCategoryPage.svelte";
 
     let selectedPage = $state(0);
 </script>
@@ -38,10 +39,22 @@
                             >
                         </div>
                     </div>
+                    <div class="action-box">
+                        <div class="action-box-title">Threads</div>
+                        <div>
+                            <button
+                                onclick={() => (selectedPage = 3)}
+                                class="button">Manage Thread Categories</button
+                            >
+                        </div>
+                    </div>
                 </div>
             {/if}
             {#if selectedPage === 1}
                 <ReviewCommunityCreationPage />
+            {/if}
+            {#if selectedPage === 3}
+                <ManageThreadCategoryPage />
             {/if}
         </div>
     </div>
@@ -88,6 +101,7 @@
         align-items: center;
         padding: 1rem 1.5rem;
         width: 100%;
+        gap: 1rem;
     }
 
     .actions-menu-title {

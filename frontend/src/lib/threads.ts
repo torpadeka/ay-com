@@ -16,6 +16,12 @@ export interface ThreadData {
     mentions?: string;
 }
 
+export interface Category {
+    id: string;
+    name: string;
+    description: string;
+}
+
 export interface CreateThreadResponse {
     threadId: string;
     message?: string; // Optional, as the backend might not always return a message
@@ -592,6 +598,117 @@ export async function unbookmarkThread(
                 );
             }
             throw new Error("Failed to unlike thread");
+        }
+    });
+}
+
+export async function getCategories(): Promise<Category[]> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/threads/categories", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+            });
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch categories");
+            }
+            // Ensure categories is always an array, default to empty if undefined or null
+            const categoriesData = response.data.categories || [];
+            return categoriesData.map((cat: Category) => ({
+                id: cat.id,
+                name: cat.name,
+                description: cat.description,
+            }));
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to fetch categories"
+                );
+            }
+            throw new Error("Failed to fetch categories");
+        }
+    });
+}
+
+export async function createCategory(category: {
+    name: string;
+    description: string;
+}): Promise<void> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post("/threads/categories", category, {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "Content-Type": "application/json",
+                },
+                withCredentials: true,
+            });
+            if (response.status !== 200) {
+                throw new Error("Failed to create category");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to create category"
+                );
+            }
+            throw new Error("Failed to create category");
+        }
+    });
+}
+
+export async function updateCategory(
+    id: string,
+    category: { name: string; description: string }
+): Promise<void> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.put(
+                `/threads/categories/${id}`,
+                category,
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "application/json",
+                    },
+                    withCredentials: true,
+                }
+            );
+            if (response.status !== 200) {
+                throw new Error("Failed to update category");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to update category"
+                );
+            }
+            throw new Error("Failed to update category");
+        }
+    });
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.delete(`/threads/categories/${id}`, {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+            });
+            if (response.status !== 200) {
+                throw new Error("Failed to delete category");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to delete category"
+                );
+            }
+            throw new Error("Failed to delete category");
         }
     });
 }
