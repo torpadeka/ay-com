@@ -5,6 +5,7 @@
         CalendarCheck,
         Heart,
         Image,
+        List,
         MapPin,
         MessageCircle,
         Repeat2,
@@ -21,6 +22,7 @@
         likeThread,
         unbookmarkThread,
         unlikeThread,
+        type Category,
         type Thread,
     } from "../lib/threads";
     import { onMount } from "svelte";
@@ -50,6 +52,10 @@
     let fileInput = $state<HTMLInputElement | null>(null);
     let selectedFiles = $state<File[]>([]);
 
+    let categories = $state<Category[]>([]);
+    let showCategoryModal = $state(false);
+    let selectedCategories = $state<Category[]>([]); // Changed to array of Category
+
     function adjustTextareaHeight() {
         if (textareaElement) {
             textareaElement.style.height = "1rem";
@@ -71,15 +77,6 @@
     });
 
     let showReplySetting = $state(false);
-    let replySetting = $state("Everyone");
-
-    function toggleReplySetting() {
-        showReplySetting = !showReplySetting;
-    }
-
-    function setReplySetting(value: string) {
-        replySetting = value;
-    }
 
     function handleFileSelect(event: Event) {
         const input = event.target as HTMLInputElement;
@@ -402,6 +399,15 @@
                             class="post-thread-options-button transparent-button"
                         >
                             <MapPin size={18} />
+                        </button>
+                        <button
+                            class="post-thread-options-button transparent-button"
+                            onclick={() => {
+                                showCategoryModal = true;
+                            }}
+                            disabled={categories.length === 0}
+                        >
+                            <List size={18} />
                         </button>
                     </div>
                     <button

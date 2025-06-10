@@ -8,10 +8,10 @@
         type Category,
     } from "../lib/threads";
 
-    let categories: Category[] = [];
-    let newCategory = { name: "", description: "" };
-    let selectedCategory: Category | null = null;
-    let error = "";
+    let categories: Category[] = $state([]);
+    let newCategory = $state({ name: "", description: "" });
+    let selectedCategory: Category | null = $state(null);
+    let error = $state("");
 
     onMount(async () => {
         await loadCategories();
@@ -49,7 +49,6 @@
     }
 
     async function deleteCategoryAction(id: string) {
-        if (!confirm("Are you sure you want to delete this category?")) return;
         try {
             await deleteCategory(id);
             await loadCategories();
@@ -59,83 +58,87 @@
     }
 
     function selectCategory(category: Category) {
-        selectedCategory = { ...category };
+        selectedCategory = category;
     }
 </script>
 
-<div class="container mx-auto p-4">
-    <h1 class="text-2xl font-bold mb-4">Manage Thread Categories</h1>
-
-    {#if error}
-        <div class="bg-red-100 text-red-800 p-2 mb-4">{error}</div>
-    {/if}
+<div class="main-container">
+    <div class="title">Manage Thread Categories</div>
 
     <!-- Create Form -->
-    <div class="mb-6 p-4 border rounded">
-        <h2 class="text-xl mb-2">Add New Category</h2>
+    <div class="create-category-box">
+        <div class="subtitle">Add New Category</div>
         <input
             bind:value={newCategory.name}
             placeholder="Name"
-            class="border p-2 mb-2 w-full"
+            class="generic-input"
         />
         <textarea
             bind:value={newCategory.description}
             placeholder="Description"
-            class="border p-2 mb-2 w-full"
+            class="generic-input"
         ></textarea>
-        <button
-            on:click={createCategoryAction}
-            class="bg-blue-500 text-white p-2 rounded">Create</button
+        <button onclick={createCategoryAction} class="blue-button"
+            >Create</button
         >
     </div>
 
-    <!-- Update Form -->
-    {#if selectedCategory}
-        <div class="mb-6 p-4 border rounded">
-            <h2 class="text-xl mb-2">Edit Category</h2>
-            <input
-                bind:value={selectedCategory.name}
-                placeholder="Name"
-                class="border p-2 mb-2 w-full"
-            />
-            <textarea
-                bind:value={selectedCategory.description}
-                placeholder="Description"
-                class="border p-2 mb-2 w-full"
-            ></textarea>
-            <button
-                on:click={updateCategoryAction}
-                class="bg-green-500 text-white p-2 rounded mr-2">Save</button
-            >
-            <button
-                on:click={() => (selectedCategory = null)}
-                class="bg-gray-500 text-white p-2 rounded">Cancel</button
-            >
-        </div>
+    {#if error}
+        <div class="">{error}</div>
     {/if}
 
-    <!-- Categories List -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="category-list">
+        <div class="subtitle">Categories List</div>
         {#if categories.length === 0}
-            <div class="text-center p-4 text-gray-500">
-                No categories available.
-            </div>
+            <div>No categories available.</div>
         {:else}
             {#each categories as category}
-                <div class="border p-4 rounded">
-                    <h3 class="font-bold">{category.name}</h3>
-                    <p>{category.description}</p>
-                    <div class="mt-2">
-                        <button
-                            on:click={() => selectCategory(category)}
-                            class="bg-yellow-500 text-white p-1 rounded mr-2"
-                            >Edit</button
-                        >
-                        <button
-                            on:click={() => deleteCategoryAction(category.id)}
-                            class="bg-red-500 text-white p-1 rounded"
-                            >Delete</button
-                        >
+                <div>
+                    {#if selectedCategory !== category}
+                        <div class="category-list-items">
+                            <h3 class="">{category.name}</h3>
+                            <p>{category.description}</p>
+                        </div>
+                    {/if}
+
+                    {#if selectedCategory === category}
+                        <div class="edit-form">
+                            <input
+                                bind:value={selectedCategory.name}
+                                placeholder="Name"
+                                class="generic-input"
+                            />
+                            <textarea
+                                bind:value={selectedCategory.description}
+                                placeholder="Description"
+                                class="generic-input"
+                            ></textarea>
+                        </div>
+                    {/if}
+
+                    <div class="actions">
+                        {#if selectedCategory !== category}
+                            <button
+                                onclick={() => selectCategory(category)}
+                                class="button">Edit</button
+                            >
+
+                            <button
+                                onclick={() =>
+                                    deleteCategoryAction(category.id)}
+                                class="button">Delete</button
+                            >
+                        {/if}
+                        {#if selectedCategory === category}
+                            <button
+                                onclick={updateCategoryAction}
+                                class="button">Save</button
+                            >
+                            <button
+                                onclick={() => (selectedCategory = null)}
+                                class="button">Cancel</button
+                            >
+                        {/if}
                     </div>
                 </div>
             {/each}
@@ -144,7 +147,88 @@
 </div>
 
 <style lang="scss">
-    .container {
-        max-width: 1200px;
+    .main-container {
+        max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem 0;
+    }
+
+    textarea {
+        width: 15rem;
+        resize: none;
+        height: 4rem;
+    }
+
+    input {
+        width: 15rem;
+        height: 2rem;
+    }
+
+    .title {
+        width: 100%;
+        font-weight: bold;
+        border-bottom: 1px solid rgb(47, 51, 54);
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        padding-bottom: 1rem;
+    }
+
+    .subtitle {
+        font-weight: bold;
+    }
+
+    .create-category-box {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem 0;
+        gap: 1rem;
+        border-bottom: 1px solid rgb(47, 51, 54);
+    }
+
+    .category-list {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem 0;
+        gap: 0.2rem;
+        border-bottom: 1px solid rgb(47, 51, 54);
+    }
+
+    .edit-form {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 0;
+    }
+
+    .category-list-items {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem 0;
+        gap: 0.2rem;
+    }
+
+    .actions {
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 0.2rem;
     }
 </style>

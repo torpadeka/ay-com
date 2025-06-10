@@ -5,6 +5,7 @@
         Heart,
         Image,
         LayoutList,
+        List,
         MapPin,
         MessageCircle,
         Repeat2,
@@ -19,10 +20,12 @@
         bookmarkThread,
         castPollVote,
         createThread,
+        getCategories,
         getThreads,
         likeThread,
         unbookmarkThread,
         unlikeThread,
+        type Category,
         type GetThreadsResponse,
         type Thread,
     } from "../lib/threads";
@@ -48,6 +51,9 @@
     let communities = $state<Community[]>([]);
     let showCommunityModal = $state(false);
     let selectedCommunityId = $state<string | null>(null);
+    let categories = $state<Category[]>([]);
+    let showCategoryModal = $state(false);
+    let selectedCategories = $state<Category[]>([]); // Changed to array of Category
 
     onMount(async () => {
         userData = await getUserByToken();
@@ -55,6 +61,7 @@
             await fetchUserCommunities();
             await fetchThreads();
             await fetchUserDataForThreads();
+            await fetchThreadCategories();
             loading = false;
         }
     });
@@ -215,6 +222,16 @@
         if (!userData?.userId) return;
 
         try {
+            let categoryIds = "";
+
+            selectedCategories.forEach((cat) => {
+                if (categoryIds.length === 0) {
+                    categoryIds = cat.id;
+                } else {
+                    categoryIds = categoryIds + ", " + cat.id;
+                }
+            });
+
             await createThread({
                 userId: userData.userId.toString(),
                 content: postInputValue,
@@ -223,6 +240,7 @@
                 pollQuestion: postPoll?.question,
                 pollOptions: postPoll?.options.join(","),
                 communityId: selectedCommunityId || "",
+                categoryIds: categoryIds,
             });
             postInputValue = "";
             selectedFiles = [];
@@ -281,6 +299,16 @@
         }
         userMap = newMap; // Reassign to trigger reactivity
         console.log("Updated userMap:", userMap);
+    }
+
+    async function fetchThreadCategories() {
+        try {
+            const threadCategories = await getCategories();
+
+            categories = threadCategories;
+        } catch (error) {
+            console.log(error);
+        }
     }
 
     function formatRelativeTime(timestamp: string): string {
@@ -422,6 +450,16 @@
             await fetchUserDataForThreads();
         } catch (error) {
             console.error("Failed to like thread:", error);
+        }
+    }
+
+    function toggleCategory(category: Category) {
+        if (selectedCategories.some((c) => c.id === category.id)) {
+            selectedCategories = selectedCategories.filter(
+                (c) => c.id !== category.id
+            );
+        } else {
+            selectedCategories = [...selectedCategories, category];
         }
     }
 </script>
@@ -656,6 +694,15 @@
                         </button>
                         <button
                             class="post-thread-options-button transparent-button"
+                            onclick={() => {
+                                showCategoryModal = true;
+                            }}
+                            disabled={categories.length === 0}
+                        >
+                            <List size={18} />
+                        </button>
+                        <button
+                            class="post-thread-options-button transparent-button"
                         >
                             <CalendarCheck size={18} />
                         </button>
@@ -707,6 +754,47 @@
                         <button
                             class="button"
                             onclick={() => (showCommunityModal = false)}
+                            >Done</button
+                        >
+                    </div>
+                </div>
+            </div>
+        {/if}
+        {#if showCategoryModal}
+            <div
+                class="modal-overlay"
+                onclick={() => (showCategoryModal = false)}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) =>
+                    e.key === "Enter" && (showCategoryModal = false)}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="modal-content">
+                    <h3>Select Categories</h3>
+                    {#each categories as category}
+                        <label>
+                            <input
+                                type="checkbox"
+                                name="category"
+                                value={category.id}
+                                checked={selectedCategories.some(
+                                    (c) => c.id === category.id
+                                )}
+                                onchange={() => toggleCategory(category)}
+                            />
+                            {category.name}
+                        </label>
+                    {/each}
+                    <div class="modal-actions">
+                        <button
+                            class="button"
+                            onclick={() => (selectedCategories = [])}
+                            >Clear</button
+                        >
+                        <button
+                            class="button"
+                            onclick={() => (showCategoryModal = false)}
                             >Done</button
                         >
                     </div>
@@ -903,6 +991,19 @@
                                             </div>
                                         {/each}
                                     </div>
+                                </div>
+                            {/if}
+                            {#if thread.categories && thread.categories.length > 0}
+                                <div class="categories">
+                                    {#each thread.categories as category}
+                                        {#if categories.length > 0}
+                                            <span class="category-tag"
+                                                >{categories.filter(
+                                                    (cat) => cat.id === category
+                                                )[0].name}</span
+                                            >
+                                        {/if}
+                                    {/each}
                                 </div>
                             {/if}
                             <div class="thread-options">
@@ -1539,5 +1640,20 @@
             max-height: 12rem; // Match the max-height for consistency
             height: auto;
         }
+    }
+
+    .categories {
+        display: flex;
+        flex-direction: row;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .category-tag {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        border: 1px solid rgb(47, 51, 54);
+        border-radius: 0.5rem;
+        font-size: 0.9rem;
     }
 </style>
