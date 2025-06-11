@@ -28,6 +28,7 @@
     import CommunityDetailPage from "./CommunityDetailPage.svelte";
     import CreateNewCommunityPage from "./CreateNewCommunityPage.svelte";
     import ProfilePage from "./ProfilePage.svelte";
+    import BookmarksPage from "./BookmarksPage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
@@ -465,6 +466,9 @@
             {/if}
             {#if $currentPage === "profile" && $profileUserId !== undefined && $profileUserId !== ""}
                 <ProfilePage userId={$profileUserId} {openThreadReply} />
+            {/if}
+            {#if $currentPage === "bookmarks"}
+                <BookmarksPage {openThreadReply} {openUserProfile} />
             {/if}
         </div>
         <div class="right-bar hide-scrollbar">

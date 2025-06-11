@@ -1071,3 +1071,91 @@ export async function deleteCategory(id: string): Promise<void> {
         }
     });
 }
+
+export interface GetBookmarkedThreadsParams {
+    userId: string;
+    pageSize: number;
+    nextPageToken?: string;
+    sortBy?: string;
+    sortOrder?: string;
+    searchQuery?: string;
+}
+
+export async function getBookmarkedThreads(
+    params: GetBookmarkedThreadsParams
+): Promise<GetThreadsResponse> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/threads/bookmarks", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+                params: {
+                    user_id: params.userId,
+                    page_size: params.pageSize,
+                    next_page_token: params.nextPageToken,
+                    sort_by: params.sortBy,
+                    sort_order: params.sortOrder,
+                    search: params.searchQuery,
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch bookmarked threads");
+            }
+
+            return {
+                threads: response.data.threads.map(
+                    (thread: RawThreadResponse) => ({
+                        id: thread.id,
+                        userId: thread.user_id || "",
+                        content: thread.content || "",
+                        poll: thread.poll
+                            ? {
+                                  id: thread.poll.id || "",
+                                  question: thread.poll.question || "",
+                                  options:
+                                      thread.poll.options.map((opt) => ({
+                                          id: opt.id,
+                                          text: opt.text,
+                                      })) || [],
+                                  percentages: thread.poll.percentages || [],
+                                  userVotes: thread.poll.user_votes || [],
+                              }
+                            : undefined,
+                        fileUrls: thread.file_urls || [],
+                        createdAt: thread.created_at || "",
+                        isAdvertisement: thread.is_advertisement,
+                        replyToThreadId: thread.reply_to_thread_id,
+                        repostOfThreadId: thread.repost_of_thread_id,
+                        repostText: thread.repost_text,
+                        categories: thread.categories || [],
+                        replyPolicy: thread.reply_policy || "",
+                        likeCount: thread.like_count ?? 0,
+                        repostCount: thread.repost_count ?? 0,
+                        bookmarkCount: thread.bookmark_count ?? 0,
+                        replyCount: thread.reply_count ?? 0,
+                        isPinned: thread.is_pinned,
+                        isLiked: thread.is_liked,
+                        isBookmarked: thread.is_bookmarked,
+                        communityId: thread.community_id,
+                        isReplied: thread.is_replied,
+                        isReposted: thread.is_reposted,
+                        hashtags: thread.hashtags || [],
+                        mentions: thread.mentions || [],
+                    })
+                ),
+                nextPageToken: response.data.nextPageToken,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch bookmarked threads"
+                );
+            }
+            throw new Error("Failed to fetch bookmarked threads");
+        }
+    });
+}

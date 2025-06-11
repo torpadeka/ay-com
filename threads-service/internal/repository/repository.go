@@ -458,15 +458,20 @@ func (r *ThreadRepository) GetFilesByThreadID(ctx context.Context, threadID int)
 	return files, nil
 }
 
-func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int, nextPageToken *string, limit int, sortBy, sortOrder string) ([]model.Thread, string, error) {
-	r.logger.Debugf("Fetching bookmarked threads for user_id=%d...", userID)
+func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int, nextPageToken *string, limit int, sortBy, sortOrder, searchQuery string) ([]model.Thread, string, error) {
+	r.logger.Debugf("Fetching bookmarked threads for user_id=%d, search_query=%s...", userID, searchQuery)
 
-	// Join threads with bookmarks to get bookmarked threads
 	query := r.db.WithContext(ctx).Model(&model.Thread{}).
 		Joins("INNER JOIN bookmarks ON bookmarks.thread_id = threads.id").
 		Where("bookmarks.user_id = ?", userID).
 		Where("threads.deleted_at IS NULL").
 		Where("threads.scheduled_at IS NULL OR threads.scheduled_at <= ?", time.Now())
+
+	// Apply search query
+	if searchQuery != "" {
+		query = query.Where("threads.content ILIKE ?", "%"+searchQuery+"%")
+		r.logger.Debugf("Applied search query: %s", searchQuery)
+	}
 
 	// Handle cursor-based pagination
 	var cursor struct {
@@ -474,12 +479,10 @@ func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int,
 		ID        int
 	}
 	if nextPageToken != nil && *nextPageToken != "" {
-		// Decode the nextPageToken (assumed to be a JSON string of {created_at, id})
 		if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
 			r.logger.Errorf("Invalid nextPageToken: %v", err)
 			return nil, "", fmt.Errorf("invalid pagination token")
 		}
-		// Fetch threads before the cursor
 		query = query.Where("(threads.created_at < ? OR (threads.created_at = ? AND threads.id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
 	}
 
@@ -490,15 +493,14 @@ func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int,
 	if sortOrder == "" {
 		sortOrder = "DESC"
 	}
-	// Always sort by created_at first, then id to ensure consistent ordering
-	query = query.Order("threads.created_at " + sortOrder + ", threads.id " + sortOrder).Limit(limit)
+	query = query.Order("threads." + sortBy + " " + sortOrder + ", threads.id " + sortOrder).Limit(limit)
 
 	// Fetch bookmarked threads with preloaded associations
 	var threads []model.Thread
 	if err := query.
 		Preload("Poll").
 		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
-			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
+			return db.Order("poll_options.id ASC")
 		}).
 		Preload("Files").
 		Preload("Categories").
@@ -520,12 +522,12 @@ func (r *ThreadRepository) GetBookmarkedThreads(ctx context.Context, userID int,
 		tokenBytes, err := json.Marshal(cursor)
 		if err != nil {
 			r.logger.Errorf("Failed to encode nextPageToken: %v", err)
-			return threads, "", nil // Return threads even if token generation fails
+			return threads, "", nil
 		}
 		nextToken = string(tokenBytes)
 	}
 
-	r.logger.Debugf("Bookmarked threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
+	r.logger.Debugf("Bookmarked threads fetched successfully: user_id=%d, count=%d, search_query=%s", userID, len(threads), searchQuery)
 	return threads, nextToken, nil
 }
 

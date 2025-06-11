@@ -255,6 +255,7 @@ message GetBookmarkedThreadsRequest {
   int32 page_size = 3;
   string sort_by = 4; // Optional: e.g., "CreatedAt"
   string sort_order = 5; // Optional: "ASC", "DESC"
+  string search_query = 6; // Optional: Search term for thread content
 }
 
 message GetBookmarkedThreadsResponse {

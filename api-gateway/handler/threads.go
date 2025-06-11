@@ -753,14 +753,15 @@ func (tc *ThreadsClient) GetRepliesHandler() gin.HandlerFunc {
 }
 
 // @Summary      Get bookmarked threads
-// @Description  Retrieves a list of bookmarked threads for a user with pagination.
+// @Description  Retrieves a list of bookmarked threads for a user with pagination and optional search.
 // @Tags         Threads
 // @Produce      json
-// @Param        user_id        query  string  true  "User ID"
+// @Param        user_id        query  string  true   "User ID"
 // @Param        page_size      query  string  false  "Number of items per page"
 // @Param        next_page_token query  string  false  "Token for next page"
 // @Param        sort_by        query  string  false  "Sort by field (e.g., created_at)"
 // @Param        sort_order     query  string  false  "Sort order (e.g., DESC)"
+// @Param        search         query  string  false  "Search query for thread content"
 // @Success      200  {object}  gin.H  "List of bookmarked threads with next page token"
 // @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid page_size"
 // @Failure      500  {object}  model.ErrorResponse  "Internal server error"
@@ -772,6 +773,7 @@ func (tc *ThreadsClient) GetBookmarkedThreadsHandler() gin.HandlerFunc {
 		nextPageToken := c.Query("next_page_token")
 		sortBy := c.Query("sort_by")
 		sortOrder := c.Query("sort_order")
+		searchQuery := c.Query("search")
 
 		if userID == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
@@ -790,6 +792,7 @@ func (tc *ThreadsClient) GetBookmarkedThreadsHandler() gin.HandlerFunc {
 			NextPageToken: nextPageToken,
 			SortBy:        sortBy,
 			SortOrder:     sortOrder,
+			SearchQuery:   searchQuery,
 		}
 
 		resp, err := tc.client.GetBookmarkedThreads(c.Request.Context(), req)
@@ -802,7 +805,6 @@ func (tc *ThreadsClient) GetBookmarkedThreadsHandler() gin.HandlerFunc {
 			return
 		}
 
-		// Map the response including reply_count
 		c.JSON(http.StatusOK, gin.H{
 			"threads":       mapThreadsResponse(resp.Threads),
 			"nextPageToken": resp.NextPageToken,

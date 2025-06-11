@@ -77,6 +77,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/threads/poll/vote", threadsClient.CastPollVoteHandler())
 	protected.POST("/threads/unlike", threadsClient.UnlikeThreadHandler())
 	protected.POST("/threads/bookmark", threadsClient.BookmarkThreadHandler())
+	protected.GET("/threads/bookmarks", threadsClient.GetBookmarkedThreadsHandler())
 	protected.POST("/threads/unbookmark", threadsClient.UnbookmarkThreadHandler())
 	protected.DELETE("/threads/delete", threadsClient.DeleteThreadHandler())
 	protected.POST("/threads/pin", threadsClient.PinThreadHandler())

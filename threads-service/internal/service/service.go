@@ -1526,19 +1526,18 @@ func (s *ThreadsService) GetBookmarkedThreads(ctx context.Context, req *proto.Ge
 		nextPageToken = &req.NextPageToken
 	}
 
-	threads, nextToken, err := s.repo.GetBookmarkedThreads(ctx, userID, nextPageToken, limit, req.SortBy, req.SortOrder)
+	threads, nextToken, err := s.repo.GetBookmarkedThreads(ctx, userID, nextPageToken, limit, req.SortBy, req.SortOrder, req.SearchQuery)
 	if err != nil {
 		s.logger.Errorf("Failed to fetch bookmarked threads: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to fetch bookmarked threads")
 	}
 
-	// No need for validation here; repository already filters invalid threads
 	protoThreads := make([]*proto.Thread, len(threads))
 	for i, thread := range threads {
 		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
 	}
 
-	s.logger.Infof("Bookmarked threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
+	s.logger.Infof("Bookmarked threads fetched successfully: user_id=%d, count=%d, search_query=%s", userID, len(threads), req.SearchQuery)
 	return &proto.GetBookmarkedThreadsResponse{
 		Threads:       protoThreads,
 		NextPageToken: nextToken,
