@@ -326,10 +326,6 @@ func (cc *CommunitiesClient) ListCommunityMembersHandler() gin.HandlerFunc {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid page_size"})
 			return
 		}
-		if pageSize != 25 && pageSize != 30 && pageSize != 35 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "page_size must be 25, 30, or 35"})
-			return
-		}
 
 		req := &proto.ListCommunityMembersRequest{
 			CommunityId: communityID,

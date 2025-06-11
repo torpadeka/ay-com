@@ -16,6 +16,8 @@
         getUserByToken,
         getUserById,
         type GetUserByTokenResponse,
+        getFollowing,
+        type UserInfo,
     } from "../lib/users";
     import {
         bookmarkThread,
@@ -46,33 +48,76 @@
         openUserProfile: (userId: string) => void;
     }>();
 
-    let loading = $state(true);
-
-    let userData = $state<GetUserByTokenResponse | null>(null);
-    let selectedHeaderTab = $state(1);
-    let threads = $state<Thread[]>([]);
-    let nextPageToken = $state("");
-    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map());
     let communities = $state<Community[]>([]);
     let showCommunityModal = $state(false);
     let selectedCommunityId = $state<string | null>(null);
     let categories = $state<Category[]>([]);
     let showCategoryModal = $state(false);
     let selectedCategories = $state<Category[]>([]);
+
+    let loading = $state(true);
+    let loadingMore = $state(false);
+    let isFetching = $state(false); // Prevent duplicate fetches
+    let scrollMessage = $state("");
+
+    let sentinel = $state<HTMLElement | null>(null);
+    let observer = $state<IntersectionObserver | null>(null);
+
+    let userData = $state<GetUserByTokenResponse | null>(null);
+    let selectedHeaderTab = $state(1);
+    let threads = $state<Thread[]>([]);
+    let nextPageToken = $state("");
+    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map());
     let showMoreMenu = $state<Map<string, boolean>>(new Map()); // Track which thread's more menu is open
     let showRepostModal = $state(false);
     let selectedRepostThread = $state("");
     let originalThreadsMap = $state<Map<string, Thread>>(new Map());
 
-    onMount(async () => {
-        userData = await getUserByToken();
-        if (userData?.userId) {
-            await fetchUserCommunities();
-            await fetchThreads();
-            await fetchUserDataForThreads();
-            await fetchThreadCategories();
-            loading = false;
+    let followingUsers = $state<UserInfo[]>([]); // Store followed users
+
+    onMount(() => {
+        // Define async initialization logic
+        async function initialize() {
+            userData = await getUserByToken();
+            if (userData?.userId) {
+                await fetchUserCommunities();
+                await fetchFollowingUsers();
+                await fetchThreads(); // Initial fetch
+                await fetchUserDataForThreads();
+                await fetchThreadCategories();
+                loading = false;
+
+                // Set up Intersection Observer
+                observer = new IntersectionObserver(
+                    (entries) => {
+                        if (
+                            entries[0].isIntersecting &&
+                            nextPageToken &&
+                            !isFetching
+                        ) {
+                            loadMoreThreads();
+                        }
+                    },
+                    { rootMargin: "100px" } // Trigger when sentinel is 100px from viewport
+                );
+                if (sentinel) {
+                    observer.observe(sentinel);
+                }
+            }
         }
+
+        // Call async function
+        initialize().catch((error) => {
+            console.error("Failed to initialize:", error);
+        });
+
+        // Return cleanup function synchronously
+        return () => {
+            // Cleanup observer on component unmount
+            if (observer && sentinel) {
+                observer.unobserve(sentinel);
+            }
+        };
     });
 
     interface PollDraft {
@@ -119,7 +164,9 @@
             return () =>
                 textareaElement!.removeEventListener("input", handleInput);
         }
+    });
 
+    $effect(() => {
         if (repostTextareaElement) {
             adjustRepostTextareaHeight();
             const handleInput = () => adjustRepostTextareaHeight();
@@ -133,6 +180,17 @@
         }
     });
 
+    $effect(() => {
+        // Explicitly depend on selectedHeaderTab to ensure refetch
+        selectedHeaderTab; // Reference to trigger effect
+        threads = []; // Clear existing threads
+        nextPageToken = ""; // Ensure fresh fetch
+        loading = true; // Show loading state
+        scrollMessage = ""; // Clear scroll message
+        fetchThreads().then(() => {
+            fetchUserDataForThreads(); // Ensure user data is fetched after threads
+        });
+    });
     let showReplySetting = $state(false);
     let replySetting = $state("Everyone");
 
@@ -223,6 +281,17 @@
 
     function removeFile(index: number) {
         selectedFiles = selectedFiles.filter((_, i) => i !== index);
+    }
+
+    async function fetchFollowingUsers() {
+        if (!userData?.userId) return;
+        try {
+            const following = await getFollowing(userData.userId.toString());
+            followingUsers = following || [];
+            console.log("User is following these users:", followingUsers);
+        } catch (error) {
+            console.error("Failed to fetch following users:", error);
+        }
     }
 
     async function fetchUserCommunities() {
@@ -351,25 +420,57 @@
         }
     }
 
-    async function fetchThreads() {
+    async function fetchThreads(nextToken = "") {
         if (!userData?.userId) return;
 
         try {
+            isFetching = true;
+            if (nextToken) {
+                loadingMore = true;
+            }
+
+            // For "Following" tab, pass followed user IDs or empty array if none
+            const userIds =
+                selectedHeaderTab === 2
+                    ? followingUsers.map((user) => user.user_id) // Use user_id instead of userId
+                    : undefined;
+
+            if (selectedHeaderTab === 2 && (!userIds || userIds.length === 0)) {
+                threads = []; // Ensure no threads are shown
+                nextPageToken = ""; // Reset pagination
+                loading = false; // Hide skeleton
+                loadingMore = false; // Stop loading more
+                isFetching = false; // Allow future fetches
+                scrollMessage = "You haven't followed anyone!";
+                return; // Exit early
+            }
+
+            console.log("FETCHING WITH userIds:", userIds);
+            console.log("followingUsers:", followingUsers);
+
             const response: GetThreadsResponse = await getThreads({
                 userId: userData.userId.toString(),
                 pageSize: 10,
+                nextPageToken: nextToken,
+                userIds: userIds || undefined, // Pass undefined for "For You"
             });
 
             const userCommunityIds = new Set(communities.map((c) => c.id));
-            threads = response.threads.filter(
+            const newThreads = response.threads.filter(
                 (thread) =>
                     !thread.communityId ||
                     userCommunityIds.has(thread.communityId)
             );
-            nextPageToken = response.nextPageToken || "";
 
-            // Fetch original threads for reposts
-            const repostThreads = threads.filter(
+            if (nextToken) {
+                threads = [...threads, ...newThreads];
+            } else {
+                threads = newThreads;
+            }
+            nextPageToken = response.nextPageToken || "";
+            loading = false; // Hide skeleton after successful fetch
+
+            const repostThreads = newThreads.filter(
                 (thread) => thread.repostOfThreadId
             );
             const newOriginalThreadsMap = new Map(originalThreadsMap);
@@ -392,14 +493,25 @@
                             `Failed to fetch original thread ${thread.repostOfThreadId}:`,
                             error
                         );
-                        // Optionally, remove the repost thread if the original can't be fetched
-                        // threads = threads.filter((t) => t.id !== thread.id);
                     }
                 }
             }
             originalThreadsMap = newOriginalThreadsMap;
         } catch (error) {
             console.error("Failed to fetch threads:", error);
+            loading = false; // Hide skeleton on error
+            scrollMessage =
+                "You have somehow reached the end of the abyss in AY.com";
+        } finally {
+            isFetching = false;
+            loadingMore = false;
+        }
+    }
+    // Function to load more threads
+    async function loadMoreThreads() {
+        if (nextPageToken && !isFetching) {
+            await fetchThreads(nextPageToken);
+            await fetchUserDataForThreads();
         }
     }
 
@@ -868,46 +980,6 @@
                 </div>
             </div>
         </div>
-        {#if showCommunityModal}
-            <div
-                class="modal-overlay"
-                onclick={() => (showCommunityModal = false)}
-                role="button"
-                tabindex="0"
-                onkeypress={(e) =>
-                    e.key === "Enter" && (showCommunityModal = false)}
-            ></div>
-            <div class="modal themed-text themed-background">
-                <div class="modal-content">
-                    <h3>Select a Community</h3>
-                    {#each communities as community}
-                        <label>
-                            <input
-                                type="radio"
-                                name="community"
-                                value={community.id}
-                                checked={selectedCommunityId === community.id}
-                                onchange={() =>
-                                    (selectedCommunityId = community.id)}
-                            />
-                            {community.name}
-                        </label>
-                    {/each}
-                    <div class="modal-actions">
-                        <button
-                            class="button"
-                            onclick={() => (selectedCommunityId = null)}
-                            >Remove</button
-                        >
-                        <button
-                            class="button"
-                            onclick={() => (showCommunityModal = false)}
-                            >Done</button
-                        >
-                    </div>
-                </div>
-            </div>
-        {/if}
         {#if showCategoryModal}
             <div
                 class="modal-overlay"
@@ -978,6 +1050,46 @@
                 </div>
             </div>
         {/if}
+        {#if showCommunityModal}
+            <div
+                class="modal-overlay"
+                onclick={() => (showCommunityModal = false)}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) =>
+                    e.key === "Enter" && (showCommunityModal = false)}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="modal-content">
+                    <h3>Select a Community</h3>
+                    {#each communities as community}
+                        <label>
+                            <input
+                                type="radio"
+                                name="community"
+                                value={community.id}
+                                checked={selectedCommunityId === community.id}
+                                onchange={() =>
+                                    (selectedCommunityId = community.id)}
+                            />
+                            {community.name}
+                        </label>
+                    {/each}
+                    <div class="modal-actions">
+                        <button
+                            class="button"
+                            onclick={() => (selectedCommunityId = null)}
+                            >Remove</button
+                        >
+                        <button
+                            class="button"
+                            onclick={() => (showCommunityModal = false)}
+                            >Done</button
+                        >
+                    </div>
+                </div>
+            </div>
+        {/if}
         <div class="threads">
             {#if loading === true}
                 <div class="thread-box">
@@ -1032,7 +1144,7 @@
                             <img
                                 src={userMap.get(thread.userId.toString())
                                     ?.profilePictureUrl || "#"}
-                                alt="Profile"
+                                alt=""
                                 class="profile-picture"
                             />
                         </button>
@@ -1530,6 +1642,30 @@
                     {/if}
                 </div>
             {/each}
+
+            <div bind:this={sentinel} class="sentinel"></div>
+
+            {#if loadingMore}
+                <!-- Loading skeletons for additional threads -->
+                <div class="thread-box">
+                    <div class="skeleton profile-picture"></div>
+                    <div class="thread-skeleton-menu">
+                        <div class="skeleton top"></div>
+                        <div class="skeleton middle"></div>
+                        <div class="skeleton bottom"></div>
+                    </div>
+                </div>
+                <div class="thread-box">
+                    <div class="skeleton profile-picture"></div>
+                    <div class="thread-skeleton-menu">
+                        <div class="skeleton top"></div>
+                        <div class="skeleton middle"></div>
+                        <div class="skeleton bottom"></div>
+                    </div>
+                </div>
+            {/if}
+
+            <div class="scroll-message">{scrollMessage}</div>
         </div>
     </div>
 </main>
@@ -2220,5 +2356,18 @@
         border-radius: 1rem;
         padding: 1rem;
         width: 100%;
+    }
+
+    .sentinel {
+        height: 1px; /* Minimal height to avoid affecting layout */
+    }
+
+    .scroll-message {
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem 0;
     }
 </style>

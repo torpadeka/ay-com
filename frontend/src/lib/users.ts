@@ -49,10 +49,10 @@ export interface GetUserByIdResponse {
 }
 
 export interface UserInfo {
-    userId: string;
+    user_id: string;
     name: string;
     username: string;
-    profilePictureUrl: string;
+    profile_picture_url: string;
 }
 
 export interface GetUserByTokenResponse {
@@ -415,7 +415,7 @@ export async function getUserByToken(): Promise<GetUserByTokenResponse> {
 export async function completeGoogleUserData(
     formData: FormData
 ): Promise<void> {
-    try {
+try {
         await makeAuthenticatedRequest(async (accessToken) => {
             const response = await api.post(
                 "/complete-google-user-data",
@@ -673,3 +673,4 @@ export async function checkFollowStatus(
 
     return result;
 }
+

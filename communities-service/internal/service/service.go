@@ -281,11 +281,6 @@ func (s *CommunitiesService) ListCommunityMembers(ctx context.Context, req *prot
 		return nil, status.Error(codes.InvalidArgument, "page and page_size must be positive")
 	}
 
-	// Validate pageSize (25, 30, or 35)
-	if pageSize != 25 && pageSize != 30 && pageSize != 35 {
-		return nil, status.Error(codes.InvalidArgument, "page_size must be 25, 30, or 35")
-	}
-
 	// Validate role
 	var role model.CommunityRoleEnum
 	if req.Role != "" {
