@@ -486,16 +486,22 @@ export async function listCommunities(
     userId?: string,
     type?: string,
     page: number = 1,
-    pageSize: number = 25
+    pageSize: number = 25,
+    searchQuery?: string,
+    categoryIds?: string[]
 ): Promise<ListCommunitiesResponse> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
         try {
-            const params: Record<string, string> = {
+            const params: Record<string, string | string[]> = {
                 page: page.toString(),
                 page_size: pageSize.toString(),
             };
             if (userId) params.user_id = userId;
             if (type) params.type = type;
+            if (searchQuery) params.search = searchQuery;
+            if (categoryIds && categoryIds.length > 0) {
+                params["category_ids[]"] = categoryIds; // Send array directly
+            }
 
             const response: AxiosResponse = await api.get("/communities", {
                 headers: {

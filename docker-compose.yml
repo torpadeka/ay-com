@@ -150,6 +150,24 @@ services:
                 condition: service_healthy
         networks:
             - app-network
+    communities-service:
+        build: ./communities-service
+        ports:
+            - "5003:5003"
+        environment:
+            - LOG_LEVEL=debug
+            - ENV=deployment
+            - DATABASE_URL=postgres://user:password@aycom-db:5432/communities?sslmode=disable
+            - RABBITMQ_HOST=rabbitmq
+            - RABBITMQ_PORT=5672
+            - PORT=5002
+        depends_on:
+            aycom-db:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        networks:
+            - app-network
     frontend:
         build:
             context: ./frontend
@@ -168,6 +186,7 @@ services:
             - aycom-db
             - users-service
             - threads-service
+            - communities-service
             - api-gateway
         networks:
             - app-network

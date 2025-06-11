@@ -1,16 +1,14 @@
 <script lang="ts">
     import { ArrowLeft } from "lucide-svelte";
     import {
-        createCommunity,
         listCommunities,
         listCommunityCategories,
         requestToJoinCommunity,
         type ListCommunitiesResponse,
-        type Community,
+        type CommunityCategory,
     } from "../lib/communities";
     import { onMount } from "svelte";
     import { getUserByToken, type GetUserByTokenResponse } from "../lib/users";
-    import { navigate } from "svelte5-router";
 
     const { openCommunityDetail, openCreateCommunityPage } = $props<{
         openCommunityDetail: (communityId: string) => void;
@@ -24,6 +22,9 @@
     });
 
     // Community list state
+    let categories = $state<CommunityCategory[]>([]);
+    let searchQuery = $state("");
+    let selectedCategoryIds = $state<string[]>([]);
     let communities = $state<any[]>([]);
     let currentPage = $state(1);
     let pageSize = $state(25);
@@ -31,6 +32,16 @@
     let totalCommunityPages = $state(1);
     let loadingCommunities = $state(true);
     let errorCommunities = $state("");
+
+    onMount(async () => {
+        userData = await getUserByToken();
+        try {
+            const categoryResponse = await listCommunityCategories(1, 35); // Fetch up to 100 categories
+            categories = categoryResponse.categories;
+        } catch (error) {
+            console.error("Failed to fetch categories:", error);
+        }
+    });
 
     // Fetch communities based on selected tab
     async function fetchCommunities(
@@ -53,16 +64,27 @@
                     userId,
                     "AVAILABLE",
                     page,
-                    size
+                    size,
+                    searchQuery,
+                    selectedCategoryIds
                 );
             } else if (selectedHeaderTab === 2) {
-                response = await listCommunities(userId, "JOINED", page, size);
+                response = await listCommunities(
+                    userId,
+                    "JOINED",
+                    page,
+                    size,
+                    searchQuery,
+                    selectedCategoryIds
+                );
             } else if (selectedHeaderTab === 3) {
                 response = await listCommunities(
                     userId,
                     "PENDING_JOIN",
                     page,
-                    size
+                    size,
+                    searchQuery,
+                    selectedCategoryIds
                 );
             }
 
@@ -178,6 +200,32 @@
                     <div class="header-tab-marker"></div>
                 {/if}
             </button>
+        </div>
+
+        <div class="filter-section themed-background themed-text">
+            <input
+                type="text"
+                bind:value={searchQuery}
+                placeholder="Search communities..."
+                class="search-input themed-background themed-text"
+                oninput={() => {
+                    currentPage = 1; // Reset to page 1 on search
+                    fetchCommunities();
+                }}
+            />
+            <select
+                multiple
+                bind:value={selectedCategoryIds}
+                class="category-select themed-background themed-text"
+                onchange={() => {
+                    currentPage = 1; // Reset to page 1 on category change
+                    fetchCommunities();
+                }}
+            >
+                {#each categories as category}
+                    <option value={category.id}>{category.name}</option>
+                {/each}
+            </select>
         </div>
 
         <div class="community-list">
@@ -351,6 +399,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
+        border-top: 1px solid rgb(47, 51, 54);
     }
 
     .community-grid {
@@ -439,6 +488,43 @@
         }
         .community-grid {
             grid-template-columns: 1fr;
+        }
+    }
+
+    .filter-section {
+        width: 98%;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .search-input {
+        padding: 0.5rem;
+        border: 1px solid rgb(47, 51, 54);
+        border-radius: 0.5rem;
+        font-size: 0.95rem;
+        width: 100%;
+        box-sizing: border-box;
+
+        &:focus {
+            outline: none;
+            border-color: #00a6ff;
+        }
+    }
+
+    .category-select {
+        padding: 0.5rem;
+        border: 1px solid rgb(47, 51, 54);
+        border-radius: 0.5rem;
+        font-size: 0.95rem;
+        width: 100%;
+        height: 6rem; /* Fixed height for multi-select */
+        box-sizing: border-box;
+
+        &:focus {
+            outline: none;
+            border-color: #00a6ff;
         }
     }
 </style>

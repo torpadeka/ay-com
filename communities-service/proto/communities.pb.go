@@ -738,8 +738,10 @@ func (x *GetCommunityResponse) GetModerators() []*CommunityMember {
 type ListCommunitiesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Pagination    *PaginationRequest     `protobuf:"bytes,1,opt,name=pagination,proto3" json:"pagination,omitempty"`
-	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // Optional: UserID to fetch joined communities or pending requests
-	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`                   // "JOINED", "PENDING_REQUESTS", "AVAILABLE"
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	SearchQuery   string                 `protobuf:"bytes,4,opt,name=search_query,json=searchQuery,proto3" json:"search_query,omitempty"` // Search by name or description
+	CategoryIds   []string               `protobuf:"bytes,5,rep,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"` // Filter by category IDs
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -793,6 +795,20 @@ func (x *ListCommunitiesRequest) GetType() string {
 		return x.Type
 	}
 	return ""
+}
+
+func (x *ListCommunitiesRequest) GetSearchQuery() string {
+	if x != nil {
+		return x.SearchQuery
+	}
+	return ""
+}
+
+func (x *ListCommunitiesRequest) GetCategoryIds() []string {
+	if x != nil {
+		return x.CategoryIds
+	}
+	return nil
 }
 
 // Response for listing communities.
@@ -2149,13 +2165,15 @@ const file_communities_service_proto_communities_proto_rawDesc = "" +
 	"\tcommunity\x18\x01 \x01(\v2\x16.communities.CommunityR\tcommunity\x12<\n" +
 	"\n" +
 	"moderators\x18\x02 \x03(\v2\x1c.communities.CommunityMemberR\n" +
-	"moderators\"\x85\x01\n" +
+	"moderators\"\xcb\x01\n" +
 	"\x16ListCommunitiesRequest\x12>\n" +
 	"\n" +
 	"pagination\x18\x01 \x01(\v2\x1e.communities.PaginationRequestR\n" +
 	"pagination\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04type\x18\x03 \x01(\tR\x04type\"\x94\x01\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12!\n" +
+	"\fsearch_query\x18\x04 \x01(\tR\vsearchQuery\x12!\n" +
+	"\fcategory_ids\x18\x05 \x03(\tR\vcategoryIds\"\x94\x01\n" +
 	"\x17ListCommunitiesResponse\x128\n" +
 	"\vcommunities\x18\x01 \x03(\v2\x16.communities.CommunityR\vcommunities\x12?\n" +
 	"\n" +

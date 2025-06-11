@@ -104,6 +104,19 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 		s.logger.Info("userID is empty")
 	}
 
+	// Convert category_ids to uint slice
+	var categoryIDs []uint
+	for _, catID := range req.CategoryIds {
+		id, err := strconv.Atoi(catID)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid category_id")
+		}
+		if id < 1 {
+			return nil, status.Error(codes.InvalidArgument, "category_id must be positive")
+		}
+		categoryIDs = append(categoryIDs, uint(id))
+	}
+
 	var communities []model.Community
 	var total int64
 	var err error
@@ -124,7 +137,7 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 		}
 		communities, total, err = s.repo.ListPendingJoinCommunities(userID, page, pageSize)
 	case "PENDING_REQUESTS", "AVAILABLE":
-		communities, total, err = s.repo.ListCommunities(userID, req.Type, page, pageSize)
+		communities, total, err = s.repo.ListCommunities(userID, req.Type, req.SearchQuery, categoryIDs, page, pageSize)
 	default:
 		communities, total, err = s.repo.ListApprovedCommunities(page, pageSize)
 	}

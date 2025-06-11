@@ -44,15 +44,29 @@ func (r *CommunityRepository) ListModerators(communityID uint) ([]model.Communit
 	return moderators, nil
 }
 
-func (r *CommunityRepository) ListCommunities(userID string, communityType string, page, pageSize int32) ([]model.Community, int64, error) {
+func (r *CommunityRepository) ListCommunities(userID string, communityType string, searchQuery string, categoryIDs []uint, page, pageSize int32) ([]model.Community, int64, error) {
 	var communities []model.Community
 	var total int64
 
 	offset := (page - 1) * pageSize
 
+	dbQuery := r.db.Model(&model.Community{}).Preload("Categories")
+
+	if searchQuery != "" {
+		dbQuery = dbQuery.Where("communities.name ILIKE ? OR communities.description ILIKE ?", "%"+searchQuery+"%", "%"+searchQuery+"%")
+		r.logger.Infof("Applying search query: %s", searchQuery)
+	}
+
+	r.logger.Debugf("categoryIDs: %v", categoryIDs)
+
+	if len(categoryIDs) > 0 {
+		dbQuery = dbQuery.Joins("JOIN community_category_mappings ON community_category_mappings.community_id = communities.id").
+			Where("community_category_mappings.community_category_id IN ?", categoryIDs)
+		r.logger.Infof("Applying category filter: %v", categoryIDs)
+	}
+
 	switch communityType {
 	case "PENDING_REQUESTS":
-		// Logic for pending join requests (assuming join requests are linked to user)
 		if userID == "" {
 			return nil, 0, fmt.Errorf("user_id is required for PENDING_REQUESTS type")
 		}
@@ -60,40 +74,24 @@ func (r *CommunityRepository) ListCommunities(userID string, communityType strin
 		if err != nil {
 			return nil, 0, fmt.Errorf("invalid user_id: %w", err)
 		}
-		if err := r.db.Model(&model.CommunityJoinRequest{}).
-			Joins("JOIN communities ON community_join_requests.community_id = communities.id").
-			Where("community_join_requests.user_id = ? AND community_join_requests.status = 'PENDING' AND communities.deleted_at IS NULL", userIDInt).
-			Count(&total).Error; err != nil {
-			r.logger.Error("Failed to count pending join requests: " + err.Error())
-			return nil, 0, err
-		}
-		if err := r.db.Preload("Categories").
-			Joins("JOIN community_join_requests ON communities.id = community_join_requests.community_id").
-			Where("community_join_requests.user_id = ? AND community_join_requests.status = 'PENDING' AND communities.deleted_at IS NULL", userIDInt).
-			Offset(int(offset)).
-			Limit(int(pageSize)).
-			Find(&communities).Error; err != nil {
-			r.logger.Error("Failed to fetch pending join requests: " + err.Error())
-			return nil, 0, err
-		}
+		dbQuery = dbQuery.Joins("JOIN community_join_requests ON communities.id = community_join_requests.community_id").
+			Where("community_join_requests.user_id = ? AND community_join_requests.status = 'PENDING' AND communities.deleted_at IS NULL", userIDInt)
 	case "AVAILABLE":
-		// Logic for publicly available communities (e.g., approved and not deleted)
-		if err := r.db.Model(&model.Community{}).
-			Where("status = ? AND deleted_at IS NULL", model.CommunityStatusApproved).
-			Count(&total).Error; err != nil {
-			r.logger.Error("Failed to count available communities: " + err.Error())
-			return nil, 0, err
-		}
-		if err := r.db.Preload("Categories").
-			Where("status = ? AND deleted_at IS NULL", model.CommunityStatusApproved).
-			Offset(int(offset)).
-			Limit(int(pageSize)).
-			Find(&communities).Error; err != nil {
-			r.logger.Error("Failed to fetch available communities: " + err.Error())
-			return nil, 0, err
-		}
+		dbQuery = dbQuery.Where("status = ? AND deleted_at IS NULL", model.CommunityStatusApproved)
 	default:
 		return nil, 0, gorm.ErrInvalidData
+	}
+
+	// Count total items for pagination
+	if err := dbQuery.Count(&total).Error; err != nil {
+		r.logger.Errorf("Failed to count communities: %v", err)
+		return nil, 0, fmt.Errorf("failed to count communities: %w", err)
+	}
+
+	// Fetch communities with pagination
+	if err := dbQuery.Offset(int(offset)).Limit(int(pageSize)).Find(&communities).Error; err != nil {
+		r.logger.Errorf("Failed to fetch communities: %v", err)
+		return nil, 0, fmt.Errorf("failed to fetch communities: %w", err)
 	}
 
 	return communities, total, nil

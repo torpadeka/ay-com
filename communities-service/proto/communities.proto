@@ -109,8 +109,10 @@ message GetCommunityResponse {
 // Request to fetch communities (e.g., joined, available, pending join requests).
 message ListCommunitiesRequest {
   PaginationRequest pagination = 1;
-  string user_id = 2; // Optional: UserID to fetch joined communities or pending requests
-  string type = 3; // "JOINED", "PENDING_REQUESTS", "AVAILABLE"
+  string user_id = 2;
+  string type = 3;
+  string search_query = 4; // Search by name or description
+  repeated string category_ids = 5; // Filter by category IDs
 }
 
 // Response for listing communities.

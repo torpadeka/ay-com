@@ -6,7 +6,7 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o email-worker ./cmd
+RUN CGO_ENABLED=0 GOOS=linux go build -o communities-service ./cmd
 
 
 FROM alpine:latest
@@ -15,10 +15,10 @@ RUN apk add --no-cache ca-certificates
 
 WORKDIR /app
 
-COPY --from=builder /app/email-worker .
+COPY --from=builder /app/communities-service .
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-RUN chown appuser:appgroup /app/email-worker && chmod +x /app/email-worker
+RUN chown appuser:appgroup /app/communities-service && chmod +x /app/communities-service
 USER appuser
 
-CMD ["./email-worker"]
+CMD ["./communities-service"]

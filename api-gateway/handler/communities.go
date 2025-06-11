@@ -160,11 +160,11 @@ func (cc *CommunitiesClient) CreateCommunityHandler() gin.HandlerFunc {
 
 func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		cc.logger.Infof("Request URL:", c.Request.URL.String())
-		cc.logger.Infof("Query Params:", c.Request.URL.Query())
+		cc.logger.Infof("Request URL: %s", c.Request.URL.String())
+		cc.logger.Infof("Query Params: %v", c.Request.URL.Query())
 		userID := c.Query("user_id")
 
-		cc.logger.Infof("Received userID from query:", userID)
+		cc.logger.Infof("Received userID from query: %s", userID)
 
 		communityType := c.Query("type")
 		validTypes := []string{"JOINED", "PENDING_REQUESTS", "AVAILABLE", "PENDING", "APPROVED", "PENDING_JOIN"}
@@ -188,9 +188,38 @@ func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 			return
 		}
 
+		// Extract search query
+		searchQuery := c.Query("search")
+
+		// Extract and validate category_ids (comma-separated or multiple query params)
+		var categoryIDs []string
+		// Try c.QueryArray first
+		categoryIDsStr := c.QueryArray("category_ids")
+		if len(categoryIDsStr) == 0 {
+			// Explicitly check for category_ids[] in raw query
+			query := c.Request.URL.Query()
+			if values, ok := query["category_ids[]"]; ok && len(values) > 0 {
+				categoryIDsStr = values
+			}
+		}
+		cc.logger.Infof("Parsed category_ids: %v", categoryIDsStr)
+		for _, id := range categoryIDsStr {
+			if _, err := strconv.Atoi(id); err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("invalid category_id: %s", id)})
+				return
+			}
+			if idInt, _ := strconv.Atoi(id); idInt < 1 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("category_id must be positive: %s", id)})
+				return
+			}
+			categoryIDs = append(categoryIDs, id)
+		}
+
 		req := &proto.ListCommunitiesRequest{
-			UserId: userID,
-			Type:   communityType,
+			UserId:      userID,
+			Type:        communityType,
+			SearchQuery: searchQuery,
+			CategoryIds: categoryIDs,
 			Pagination: &proto.PaginationRequest{
 				Page:     int32(page),
 				PageSize: int32(pageSize),
@@ -212,7 +241,7 @@ func (cc *CommunitiesClient) GetUserCommunitiesHandler() gin.HandlerFunc {
 			return
 		}
 
-		cc.logger.Infof("Response before marshal:", resp)
+		cc.logger.Infof("Response before marshal: %v", resp)
 
 		// Explicitly marshal the proto message to JSON with EmitUnpopulated
 		jsonBytes, err := protojson.MarshalOptions{
