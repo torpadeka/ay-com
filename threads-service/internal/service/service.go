@@ -720,6 +720,11 @@ func (s *ThreadsService) CreateRepost(ctx context.Context, req *proto.CreateRepo
 func (s *ThreadsService) GetThread(ctx context.Context, req *proto.GetThreadRequest) (*proto.GetThreadResponse, error) {
 	s.logger.Debug("Fetching Thread...")
 
+	if req.UserId == "" {
+		s.logger.Error("Missing user ID in GetThreadRequest")
+		return nil, status.Error(codes.InvalidArgument, "User ID is required")
+	}
+
 	if req.ThreadId == "" {
 		s.logger.Error("Missing thread ID in GetThreadRequest")
 		return nil, status.Error(codes.InvalidArgument, "Thread ID is required")
@@ -729,6 +734,12 @@ func (s *ThreadsService) GetThread(ctx context.Context, req *proto.GetThreadRequ
 	if err != nil {
 		s.logger.Errorf("Invalid thread ID: %s", req.ThreadId)
 		return nil, status.Error(codes.InvalidArgument, "Invalid thread ID")
+	}
+
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		s.logger.Errorf("Invalid user ID: %s", req.UserId)
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
 
 	thread, err := s.repo.GetThreadByID(ctx, threadID)
@@ -741,7 +752,7 @@ func (s *ThreadsService) GetThread(ctx context.Context, req *proto.GetThreadRequ
 		return nil, status.Error(codes.Internal, "Failed to fetch thread")
 	}
 
-	protoThread := s.mapThreadToProto(ctx, thread, 0)
+	protoThread := s.mapThreadToProto(ctx, thread, userID)
 	s.logger.Infof("Thread fetched successfully: thread_id=%d", threadID)
 	return &proto.GetThreadResponse{
 		Thread: protoThread,
@@ -868,10 +879,21 @@ func (s *ThreadsService) GetReplies(ctx context.Context, req *proto.GetRepliesRe
 		return nil, status.Error(codes.InvalidArgument, "Thread ID is required")
 	}
 
+	if req.UserId == "" {
+		s.logger.Error("Missing user ID in GetRepliesRequest")
+		return nil, status.Error(codes.InvalidArgument, "User ID is required")
+	}
+
 	threadID, err := strconv.Atoi(req.ThreadId)
 	if err != nil {
 		s.logger.Errorf("Invalid thread ID: %s", req.ThreadId)
 		return nil, status.Error(codes.InvalidArgument, "Invalid thread ID")
+	}
+
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		s.logger.Errorf("Invalid user ID: %s", req.UserId)
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
 
 	_, err = s.repo.GetThreadByID(ctx, threadID)
@@ -895,7 +917,7 @@ func (s *ThreadsService) GetReplies(ctx context.Context, req *proto.GetRepliesRe
 	// No need for validation here; repository already filters invalid threads
 	protoReplies := make([]*proto.Thread, len(replies))
 	for i, reply := range replies {
-		protoReplies[i] = s.mapThreadToProto(ctx, &reply, 0)
+		protoReplies[i] = s.mapThreadToProto(ctx, &reply, userID)
 	}
 
 	s.logger.Infof("Replies fetched successfully: thread_id=%d, count=%d", threadID, len(replies))

@@ -256,12 +256,13 @@ func (tc *ThreadsClient) CreateThreadHandler() gin.HandlerFunc {
 func (tc *ThreadsClient) CreateReplyHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if err := c.Request.ParseMultipartForm(50 << 20); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form"})
+			tc.logger.Errorf("Failed to parse multipart form: %v", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Failed to parse form: %s", err.Error())})
 			return
 		}
 
 		userID := c.Request.FormValue("user_id")
-		parentThreadID := c.Param("parent_thread_id")
+		parentThreadID := c.Request.FormValue("parent_thread_id")
 		content := c.Request.FormValue("content")
 		communityID := c.Request.FormValue("community_id")
 		replyPolicy := c.Request.FormValue("reply_policy")
@@ -271,8 +272,11 @@ func (tc *ThreadsClient) CreateReplyHandler() gin.HandlerFunc {
 
 		if userID == "" || parentThreadID == "" || content == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id, parent_thread_id, and content are required"})
+			tc.logger.Errorf("Failed to parse multipart form: %v", "Data missing")
 			return
 		}
+
+		tc.logger.Debug("Parsed 1st part of creating reply")
 
 		// Handle media uploads
 		fileURLs := make([]string, 0)
@@ -543,7 +547,13 @@ func (tc *ThreadsClient) GetThreadHandler() gin.HandlerFunc {
 			return
 		}
 
-		req := &proto.GetThreadRequest{ThreadId: threadID}
+		userID := c.Query("user_id")
+		if userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
+			return
+		}
+
+		req := &proto.GetThreadRequest{ThreadId: threadID, UserId: userID}
 		resp, err := tc.client.GetThread(c.Request.Context(), req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
@@ -650,9 +660,15 @@ func (tc *ThreadsClient) GetRepliesHandler() gin.HandlerFunc {
 		pageStr := c.Query("page")
 		sortBy := c.Query("sort_by")
 		sortOrder := c.Query("sort_order")
+		userID := c.Query("user_id")
 
 		if threadID == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "thread_id is required"})
+			return
+		}
+
+		if userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
 			return
 		}
 
@@ -668,6 +684,7 @@ func (tc *ThreadsClient) GetRepliesHandler() gin.HandlerFunc {
 			PageSize:  pageSize,
 			SortBy:    sortBy,
 			SortOrder: sortOrder,
+			UserId:    userID,
 		}
 
 		resp, err := tc.client.GetReplies(c.Request.Context(), req)

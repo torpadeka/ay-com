@@ -904,6 +904,7 @@ func (x *CreateRepostResponse) GetThreadId() string {
 type GetThreadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -941,6 +942,13 @@ func (*GetThreadRequest) Descriptor() ([]byte, []int) {
 func (x *GetThreadRequest) GetThreadId() string {
 	if x != nil {
 		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *GetThreadRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
 	}
 	return ""
 }
@@ -1156,6 +1164,7 @@ type GetRepliesRequest struct {
 	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	SortBy        string                 `protobuf:"bytes,4,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`          // Optional: e.g., "CreatedAt"
 	SortOrder     string                 `protobuf:"bytes,5,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"` // Optional: "ASC", "DESC"
+	UserId        string                 `protobuf:"bytes,6,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1221,6 +1230,13 @@ func (x *GetRepliesRequest) GetSortBy() string {
 func (x *GetRepliesRequest) GetSortOrder() string {
 	if x != nil {
 		return x.SortOrder
+	}
+	return ""
+}
+
+func (x *GetRepliesRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
 	}
 	return ""
 }
@@ -3020,9 +3036,10 @@ const file_api_gateway_proto_threads_proto_rawDesc = "" +
 	"\bmentions\x18\t \x03(\tR\bmentionsB\x0e\n" +
 	"\f_repost_text\"3\n" +
 	"\x14CreateRepostResponse\x12\x1b\n" +
-	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"/\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"H\n" +
 	"\x10GetThreadRequest\x12\x1b\n" +
-	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"<\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"<\n" +
 	"\x11GetThreadResponse\x12'\n" +
 	"\x06thread\x18\x01 \x01(\v2\x0f.threads.ThreadR\x06thread\"\xaa\x02\n" +
 	"\x11GetThreadsRequest\x12\x17\n" +
@@ -3040,14 +3057,15 @@ const file_api_gateway_proto_threads_proto_rawDesc = "" +
 	"\buser_ids\x18\t \x03(\tR\auserIds\"g\n" +
 	"\x12GetThreadsResponse\x12)\n" +
 	"\athreads\x18\x01 \x03(\v2\x0f.threads.ThreadR\athreads\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x99\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xb2\x01\n" +
 	"\x11GetRepliesRequest\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x17\n" +
 	"\asort_by\x18\x04 \x01(\tR\x06sortBy\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\x05 \x01(\tR\tsortOrder\"`\n" +
+	"sort_order\x18\x05 \x01(\tR\tsortOrder\x12\x17\n" +
+	"\auser_id\x18\x06 \x01(\tR\x06userId\"`\n" +
 	"\x12GetRepliesResponse\x12)\n" +
 	"\areplies\x18\x01 \x03(\v2\x0f.threads.ThreadR\areplies\x12\x1f\n" +
 	"\vtotal_count\x18\x02 \x01(\x05R\n" +

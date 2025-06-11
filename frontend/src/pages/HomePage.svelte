@@ -8,6 +8,7 @@
         List,
         MapPin,
         MessageCircle,
+        MoreVertical, // Added for three-dot icon
         Repeat2,
         X,
     } from "lucide-svelte";
@@ -20,6 +21,7 @@
         bookmarkThread,
         castPollVote,
         createThread,
+        deleteThread,
         getCategories,
         getThreads,
         likeThread,
@@ -53,7 +55,8 @@
     let selectedCommunityId = $state<string | null>(null);
     let categories = $state<Category[]>([]);
     let showCategoryModal = $state(false);
-    let selectedCategories = $state<Category[]>([]); // Changed to array of Category
+    let selectedCategories = $state<Category[]>([]);
+    let showMoreMenu = $state<Map<string, boolean>>(new Map()); // Track which thread's more menu is open
 
     onMount(async () => {
         userData = await getUserByToken();
@@ -108,7 +111,6 @@
         replySetting = value;
     }
 
-    // Map replySetting to the API's expected replyPolicy values
     function mapReplySettingToPolicy(setting: string): string {
         switch (setting) {
             case "People you follow":
@@ -123,23 +125,18 @@
         }
     }
 
-    // Toggle poll creation form
     function togglePollForm() {
         if (postPoll) {
-            // Reset poll when closing the form
             postPoll = null;
         } else {
-            // Initialize a new poll draft
             postPoll = {
                 question: "",
-                options: ["", ""], // Start with 2 empty options
+                options: ["", ""],
             };
-            // Clear media files since they are mutually exclusive
             selectedFiles = [];
         }
     }
 
-    // Update poll question
     function updatePollQuestion(event: Event) {
         const input = event.target as HTMLInputElement;
         if (postPoll) {
@@ -147,21 +144,18 @@
         }
     }
 
-    // Update a poll option
     function updatePollOption(index: number, value: string) {
         if (postPoll) {
             postPoll.options[index] = value;
         }
     }
 
-    // Add a new poll option (max 4 options)
     function addPollOption() {
         if (postPoll && postPoll.options.length < 4) {
             postPoll.options = [...postPoll.options, ""];
         }
     }
 
-    // Remove a poll option (minimum 2 options)
     function removePollOption(index: number) {
         if (postPoll && postPoll.options.length > 2) {
             postPoll.options = postPoll.options.filter((_, i) => i !== index);
@@ -172,7 +166,6 @@
         const input = event.target as HTMLInputElement;
         if (input.files) {
             const files = Array.from(input.files);
-            // Validate files (e.g., type, size, count)
             const validFiles = files.filter((file) => {
                 const isValidType = [
                     "image/jpeg",
@@ -181,24 +174,20 @@
                     "video/mp4",
                     "video/webm",
                 ].includes(file.type);
-                const isValidSize = file.size <= 50 * 1024 * 1024; // 50 MB limit
+                const isValidSize = file.size <= 50 * 1024 * 1024;
                 return isValidType && isValidSize;
             });
-            // Limit to 4 files (like X)
             selectedFiles = validFiles.slice(0, 4);
-            // Reset input to allow re-selecting the same file
             input.value = "";
         }
     }
 
-    // Trigger file input click
     function openFilePicker() {
         if (fileInput) {
             fileInput.click();
         }
     }
 
-    // Remove a selected file
     function removeFile(index: number) {
         selectedFiles = selectedFiles.filter((_, i) => i !== index);
     }
@@ -217,13 +206,11 @@
         }
     }
 
-    // Create a new thread
     async function handleCreateThread() {
         if (!userData?.userId) return;
 
         try {
             let categoryIds = "";
-
             selectedCategories.forEach((cat) => {
                 if (categoryIds.length === 0) {
                     categoryIds = cat.id;
@@ -244,7 +231,7 @@
             });
             postInputValue = "";
             selectedFiles = [];
-            selectedCommunityId = null; // Reset community selection
+            selectedCommunityId = null;
             adjustTextareaHeight();
             await fetchThreads();
             await fetchUserDataForThreads();
@@ -253,58 +240,50 @@
         }
     }
 
-    // Fetch threads
     async function fetchThreads() {
         if (!userData?.userId) return;
 
         try {
             const response: GetThreadsResponse = await getThreads({
                 userId: userData.userId.toString(),
-                pageSize: 10, // Fetch 10 threads per page
+                pageSize: 10,
             });
 
             const userCommunityIds = new Set(communities.map((c) => c.id));
-            console.log("Community IDs of this user:", userCommunityIds);
             threads = response.threads.filter(
                 (thread) =>
                     !thread.communityId ||
                     userCommunityIds.has(thread.communityId)
             );
-            console.log(threads);
-
             nextPageToken = response.nextPageToken || "";
         } catch (error) {
             console.error("Failed to fetch threads:", error);
         }
     }
 
-    // Fetch user data for each thread's userId
     async function fetchUserDataForThreads() {
         if (!threads.length) return;
 
         const userIds = [
             ...new Set(threads.map((thread) => thread.userId.toString())),
-        ]; // Ensure userId is a string
-        const newMap = new Map(userMap); // Clone the current map
+        ];
+        const newMap = new Map(userMap);
         for (const userId of userIds) {
             if (!newMap.get(userId)) {
                 try {
                     const user = await getUserById(userId);
                     newMap.set(userId, user);
-                    console.log(`Fetched user ${userId}:`, user);
                 } catch (error) {
                     console.error(`Failed to fetch user ${userId}:`, error);
                 }
             }
         }
-        userMap = newMap; // Reassign to trigger reactivity
-        console.log("Updated userMap:", userMap);
+        userMap = newMap;
     }
 
     async function fetchThreadCategories() {
         try {
             const threadCategories = await getCategories();
-
             categories = threadCategories;
         } catch (error) {
             console.log(error);
@@ -359,13 +338,7 @@
 
         try {
             const pollId = thread.poll.id;
-            const pollOptionId = thread.poll.options[optionIndex].id; // Access id from the object
-            console.log("Voting with:", {
-                userId: userData.userId,
-                pollId,
-                pollOptionId,
-                optionIndex,
-            });
+            const pollOptionId = thread.poll.options[optionIndex].id;
             const updatedThread = await castPollVote(
                 userData.userId.toString(),
                 pollId,
@@ -462,10 +435,33 @@
             selectedCategories = [...selectedCategories, category];
         }
     }
+
+    function toggleMoreMenu(threadId: string) {
+        showMoreMenu = new Map(showMoreMenu);
+        showMoreMenu.set(threadId, !showMoreMenu.get(threadId));
+    }
+
+    async function handleDeleteThread(threadId: string) {
+        if (!userData?.userId) return;
+
+        try {
+            await deleteThread({
+                userId: userData.userId.toString(),
+                threadId,
+            });
+            threads = threads.filter((t) => t.id !== threadId);
+            showMoreMenu = new Map(showMoreMenu);
+            showMoreMenu.delete(threadId);
+        } catch (error) {
+            console.error("Failed to delete thread:", error);
+            alert("Failed to delete thread. Please try again.");
+        }
+    }
 </script>
 
 <main>
     <div class="main-container hide-scrollbar">
+        <!-- Header and post-thread-menu unchanged -->
         <div class="header-tab">
             <button
                 class="header-tab-button themed-background themed-text themed-hover"
@@ -801,7 +797,6 @@
                 </div>
             </div>
         {/if}
-        <!-- Public rendered threads -->
         <div class="threads">
             {#if loading === true}
                 <div class="thread-box">
@@ -858,36 +853,72 @@
                             />
                         </button>
                         <div class="thread-box-menu">
-                            <div class="thread-owner-info themed-text-invert">
-                                <button
-                                    style="all: unset;"
-                                    onclick={(event) => {
-                                        event.stopPropagation();
-                                        openUserProfile(thread.userId);
-                                    }}
-                                    ><span class="name"
-                                        >{userMap.get(thread.userId.toString())
-                                            ?.name || "Unknown"}</span
-                                    ></button
+                            <div class="thread-header">
+                                <div
+                                    class="thread-owner-info themed-text-invert"
                                 >
-                                <button
-                                    style="all: unset;"
-                                    onclick={(event) => {
-                                        event.stopPropagation();
-                                        openUserProfile(thread.userId);
-                                    }}
-                                >
-                                    <span class="username pale-text"
-                                        >@{userMap.get(thread.userId.toString())
-                                            ?.username || "unknown"}</span
-                                    ></button
-                                >
-                                <span class="pale-text">•</span>
-                                <span class="time pale-text"
-                                    >{formatRelativeTime(
-                                        thread.createdAt
-                                    )}</span
-                                >
+                                    <button
+                                        style="all: unset;"
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                            openUserProfile(thread.userId);
+                                        }}
+                                        ><span class="name"
+                                            >{userMap.get(
+                                                thread.userId.toString()
+                                            )?.name || "Unknown"}</span
+                                        ></button
+                                    >
+                                    <button
+                                        style="all: unset;"
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                            openUserProfile(thread.userId);
+                                        }}
+                                    >
+                                        <span class="username pale-text"
+                                            >@{userMap.get(
+                                                thread.userId.toString()
+                                            )?.username || "unknown"}</span
+                                        ></button
+                                    >
+                                    <span class="pale-text">•</span>
+                                    <span class="time pale-text"
+                                        >{formatRelativeTime(
+                                            thread.createdAt
+                                        )}</span
+                                    >
+                                </div>
+                                {#if userData?.userId.toString() === thread.userId}
+                                    <div class="more-menu">
+                                        <button
+                                            class="more-button pale-text"
+                                            onclick={(event) => {
+                                                event.stopPropagation();
+                                                toggleMoreMenu(thread.id);
+                                            }}
+                                        >
+                                            <MoreVertical size={18} />
+                                        </button>
+                                        {#if showMoreMenu.get(thread.id)}
+                                            <div
+                                                class="more-popup themed-background themed-text"
+                                            >
+                                                <button
+                                                    class="delete-button"
+                                                    onclick={(event) => {
+                                                        event.stopPropagation();
+                                                        handleDeleteThread(
+                                                            thread.id
+                                                        );
+                                                    }}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        {/if}
+                                    </div>
+                                {/if}
                             </div>
                             <div class="thread-content themed-text-invert">
                                 {thread.content}
@@ -1009,7 +1040,8 @@
                             <div class="thread-options">
                                 <div class="thread-info">
                                     <button
-                                        class="reply thread-action pale-text"
+                                        class={"reply thread-action pale-text " +
+                                            (thread.isReplied ? "replied" : "")}
                                         onclick={(event) => {
                                             event.stopPropagation();
                                         }}
@@ -1018,7 +1050,10 @@
                                         <span>{thread.replyCount}</span>
                                     </button>
                                     <button
-                                        class="repost thread-action pale-text"
+                                        class={"repost thread-action pale-text " +
+                                            (thread.isReposted
+                                                ? "reposted"
+                                                : "")}
                                         onclick={(event) => {
                                             event.stopPropagation();
                                         }}
@@ -1348,6 +1383,7 @@
             background: none;
             padding: 0.25rem 0.3rem;
             filter: brightness(60%);
+            cursor: default;
         }
 
         .post-thread-options-menu {
@@ -1434,6 +1470,7 @@
             align-items: start;
             padding: 0.5rem 0.5rem;
             gap: 1rem;
+            position: relative;
 
             .thread-box-menu {
                 width: 90%;
@@ -1442,6 +1479,54 @@
                 justify-content: center;
                 align-items: start;
                 gap: 0.3rem;
+            }
+
+            .thread-header {
+                width: 100%;
+                display: flex;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .more-menu {
+                position: relative;
+            }
+
+            .more-button {
+                background: none;
+                border: none;
+                cursor: pointer;
+                padding: 0.25rem;
+            }
+
+            .more-popup {
+                position: absolute;
+                top: 1.5rem;
+                right: 0;
+                border: 1px solid rgb(47, 51, 54);
+                border-radius: 0.5rem;
+                padding: 0.5rem;
+                z-index: 10;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                width: 10rem;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .delete-button {
+                background: none;
+                border: none;
+                cursor: pointer;
+                padding: 0.5rem;
+                text-align: left;
+                color: rgb(255, 90, 90);
+                font-size: 0.9rem;
+                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+
+                &:hover {
+                    background-color: rgba(255, 90, 90, 0.1);
+                }
             }
 
             .thread-info {
@@ -1544,7 +1629,15 @@
                 color: #00a6ff;
             }
 
+            .replied {
+                color: #00a6ff;
+            }
+
             .repost:hover {
+                color: rgb(135, 208, 26);
+            }
+
+            .reposted {
                 color: rgb(135, 208, 26);
             }
 
@@ -1582,17 +1675,17 @@
         width: 98%;
         border-radius: 1rem;
         overflow: hidden;
-        background-color: #000; // Enhance rounded frame
-        border: 1px solid rgb(47, 51, 54); // Define the frame
+        background-color: #000;
+        border: 1px solid rgb(47, 51, 54);
     }
 
     .thread-media {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        grid-auto-rows: minmax(0, 100%); // Match the max-height of media items
-        gap: 0.1rem; // Consistent gap for both horizontal and vertical
+        grid-auto-rows: minmax(0, 100%);
+        gap: 0.1rem;
         width: 100%;
-        padding: 0; // Remove padding to avoid extra space
+        padding: 0;
 
         .remove-post-file-button {
             position: absolute;
@@ -1615,29 +1708,29 @@
 
         .media-item-container {
             width: 100%;
-            height: 100%; // Ensure container fills the grid cell
-            overflow: hidden; // Prevent content from overflowing the grid cell
+            height: 100%;
+            overflow: hidden;
             position: relative;
         }
 
         .media-item-container.span-full {
-            grid-column: span 2; // Span both columns for the last item when odd
+            grid-column: span 2;
         }
 
         .media-item {
             max-width: 100%;
-            width: 100%; // Ensure full width within container
-            max-height: 16rem; // Cap the height at 12rem
-            height: 100%; // Allow height to adjust within max-height
+            width: 100%;
+            max-height: 16rem;
+            height: 100%;
             object-fit: cover;
-            display: block; // Ensure proper rendering
+            display: block;
         }
 
         video.media-item {
-            background-color: #000; // Better contrast for videos
+            background-color: #000;
             max-width: 100%;
             width: 100%;
-            max-height: 12rem; // Match the max-height for consistency
+            max-height: 12rem;
             height: auto;
         }
     }

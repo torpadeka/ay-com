@@ -418,9 +418,9 @@
                         </div>
                     </button>
                     {#if isPopupOpen}
-                        <div class="logout-popup">
+                        <div class="logout-popup themed-background">
                             <button
-                                class="logout-button"
+                                class="logout-button themed-hover themed-text"
                                 onclick={async () => {
                                     isPopupOpen = false;
                                     handleLogout();
@@ -441,7 +441,11 @@
                 <HomePage {openThreadReply} {openUserProfile} />
             {/if}
             {#if $currentPage === "thread-detail" && $threadId !== undefined && $threadId !== ""}
-                <ThreadDetailPage threadId={$threadId} />
+                <ThreadDetailPage
+                    threadId={$threadId}
+                    {openThreadReply}
+                    {openUserProfile}
+                />
             {/if}
             {#if $currentPage === "communities"}
                 <CommunityPage
@@ -724,7 +728,6 @@
         left: 50%;
         transform: translateX(0%);
         width: 6rem;
-        background-color: #fff; /* Default background, adjust via theme if needed */
         border: 1px solid #ccc; /* Default border, adjust via theme if needed */
         border-radius: 0.5rem;
         padding: 0.5rem;
@@ -739,10 +742,6 @@
         background: none;
         cursor: pointer;
         font-size: 0.9rem;
-    }
-
-    .logout-button:hover {
-        background-color: #f0f0f0; /* Default hover, adjust via theme if needed */
     }
 
     @media (min-width: v.$breakpoint-tablet) and (max-width: v.$breakpoint-desktop) {

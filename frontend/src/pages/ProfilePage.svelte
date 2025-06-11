@@ -258,6 +258,7 @@
 
     .user-icon {
         width: 10rem;
+        height: 10rem;
         border-radius: 50%;
         position: absolute;
         z-index: 10;

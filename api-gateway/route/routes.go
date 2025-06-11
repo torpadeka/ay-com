@@ -94,7 +94,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/threads/unlike", threadsClient.UnlikeThreadHandler())
 	protected.POST("/threads/bookmark", threadsClient.BookmarkThreadHandler())
 	protected.POST("/threads/unbookmark", threadsClient.UnbookmarkThreadHandler())
-	protected.DELETE("/threads/:threadId", threadsClient.DeleteThreadHandler())
+	protected.DELETE("/threads/delete", threadsClient.DeleteThreadHandler())
 	protected.POST("/threads/pin", threadsClient.PinThreadHandler())
 	protected.POST("/threads/unpin", threadsClient.UnpinThreadHandler())
 
@@ -103,10 +103,10 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.PUT("/threads/categories/:id", threadsClient.UpdateCategoryHandler())
 	protected.DELETE("/threads/categories/:id", threadsClient.DeleteCategoryHandler())
 
-	protected.GET("/threads/:threadId", threadsClient.GetThreadHandler())
+	protected.GET("/threads/:thread_id", threadsClient.GetThreadHandler())
 	protected.GET("/threads", threadsClient.GetThreadsHandler())
-	protected.GET("/threads/:threadId/replies", threadsClient.GetRepliesHandler())
-	protected.GET("/threads/:threadId/media", threadsClient.GetThreadMediaHandler())
+	protected.GET("/threads/:thread_id/replies", threadsClient.GetRepliesHandler())
+	protected.GET("/threads/:thread_id/media", threadsClient.GetThreadMediaHandler())
 
 	// Protected Community Routes
 	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
