@@ -14,12 +14,10 @@ import (
 func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	r := gin.Default()
 
-	// Apply CORS middleware
 	r.Use(CORSMiddleware(config.CORSAllowedOrigins))
 
-	// Initialize UsersClient to connect to Users microservice
 	usersServiceAddr := os.Getenv("USERS_SERVICE_ADDR")
-	usersClient, err := handler.NewUsersClient(usersServiceAddr, logger, config) // Pass config
+	usersClient, err := handler.NewUsersClient(usersServiceAddr, logger, config)
 	if err != nil {
 		logger.Errorf("Failed to connect to Users service: %v", err)
 		panic(err)
@@ -39,56 +37,42 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 		panic(err)
 	}
 
-	// Setup Google OAuth for users service client
 	usersClient.SetupGoogleOauth(config)
 
-	// Swagger UI
 	r.GET("/swagger", ginSwagger.WrapHandler(swaggerFiles.Handler))
-
-	// API Routes
 	r.GET("/swagger.yaml", handler.ServeSwagger(logger))
 
-	// Public User Routes
 	r.POST("/api/register", usersClient.RegisterHandler(config))
 	r.POST("/api/login", usersClient.LoginHandler(config))
-
 	r.POST("/api/verify", usersClient.VerifyHandler())
 	r.POST("/api/resend", usersClient.ResendVerificationCodeHandler())
-
 	r.POST("/api/check-availability", usersClient.CheckAvailabilityHandler())
-
 	r.POST("/api/forgot-password/security-question", usersClient.GetSecurityQuestionHandler())
 	r.POST("/api/forgot-password/validate-answer", usersClient.ValidateSecurityAnswerHandler())
 	r.POST("/api/forgot-password/reset", usersClient.ResetPasswordHandler())
-
 	r.GET("/api/google/login", usersClient.GoogleLoginHandler())
 	r.GET("/api/google/callback", usersClient.GoogleCallbackHandler(config))
-
 	r.GET("/api/session", usersClient.GetSessionHandler())
 	r.POST("/api/refresh-token", usersClient.RefreshTokenHandler())
 
-	// Protected Routes
 	protected := r.Group("/api")
 	protected.Use(handler.Authenticate(config, logger))
 
-	// Protected User Routes
 	protected.GET("/user/token", usersClient.GetUserHandler())
 	protected.GET("/user/:user_id", usersClient.GetUserByIdHandler())
 	protected.POST("/logout", usersClient.LogoutHandler(config))
 	protected.POST("/predict-spam", handler.PredictSpam(config, logger, http.DefaultClient))
 	protected.POST("/complete-google-user-data", usersClient.CompleteGoogleUserDataHandler(config))
-
-	// New Protected User Routes for Follower/Following
 	protected.GET("/user/:user_id/followers", usersClient.GetFollowersHandler())
 	protected.GET("/user/:user_id/following", usersClient.GetFollowingHandler())
 	protected.POST("/follow", usersClient.FollowUserHandler())
 	protected.POST("/unfollow", usersClient.UnfollowUserHandler())
 	protected.POST("/check-follow", usersClient.CheckFollowStatusHandler())
 
-	// Protected Thread Routes
 	protected.POST("/threads/create", threadsClient.CreateThreadHandler())
 	protected.POST("/threads/reply", threadsClient.CreateReplyHandler())
 	protected.POST("/threads/repost", threadsClient.CreateRepostHandler())
+	protected.POST("/threads/unrepost", threadsClient.UnrepostThreadHandler())
 	protected.POST("/threads/like", threadsClient.LikeThreadHandler())
 	protected.POST("/threads/poll/vote", threadsClient.CastPollVoteHandler())
 	protected.POST("/threads/unlike", threadsClient.UnlikeThreadHandler())
@@ -97,18 +81,15 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.DELETE("/threads/delete", threadsClient.DeleteThreadHandler())
 	protected.POST("/threads/pin", threadsClient.PinThreadHandler())
 	protected.POST("/threads/unpin", threadsClient.UnpinThreadHandler())
-
 	protected.POST("/threads/categories", threadsClient.CreateCategoryHandler())
 	protected.GET("/threads/categories", threadsClient.GetCategoriesHandler())
 	protected.PUT("/threads/categories/:id", threadsClient.UpdateCategoryHandler())
 	protected.DELETE("/threads/categories/:id", threadsClient.DeleteCategoryHandler())
-
 	protected.GET("/threads/:thread_id", threadsClient.GetThreadHandler())
 	protected.GET("/threads", threadsClient.GetThreadsHandler())
 	protected.GET("/threads/:thread_id/replies", threadsClient.GetRepliesHandler())
 	protected.GET("/threads/:thread_id/media", threadsClient.GetThreadMediaHandler())
 
-	// Protected Community Routes
 	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
 	protected.GET("/communities/:community_id", communitiesClient.GetCommunityHandler())
 	protected.GET("/communities", communitiesClient.GetUserCommunitiesHandler())

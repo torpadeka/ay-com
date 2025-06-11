@@ -901,6 +901,102 @@ func (x *CreateRepostResponse) GetThreadId() string {
 	return ""
 }
 
+type UnrepostThreadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ThreadId      string                 `protobuf:"bytes,2,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnrepostThreadRequest) Reset() {
+	*x = UnrepostThreadRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnrepostThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnrepostThreadRequest) ProtoMessage() {}
+
+func (x *UnrepostThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnrepostThreadRequest.ProtoReflect.Descriptor instead.
+func (*UnrepostThreadRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UnrepostThreadRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UnrepostThreadRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+type UnrepostThreadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnrepostThreadResponse) Reset() {
+	*x = UnrepostThreadResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnrepostThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnrepostThreadResponse) ProtoMessage() {}
+
+func (x *UnrepostThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnrepostThreadResponse.ProtoReflect.Descriptor instead.
+func (*UnrepostThreadResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *UnrepostThreadResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
 type GetThreadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
@@ -911,7 +1007,7 @@ type GetThreadRequest struct {
 
 func (x *GetThreadRequest) Reset() {
 	*x = GetThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[9]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -923,7 +1019,7 @@ func (x *GetThreadRequest) String() string {
 func (*GetThreadRequest) ProtoMessage() {}
 
 func (x *GetThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[9]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -936,7 +1032,7 @@ func (x *GetThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadRequest.ProtoReflect.Descriptor instead.
 func (*GetThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{9}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetThreadRequest) GetThreadId() string {
@@ -962,7 +1058,7 @@ type GetThreadResponse struct {
 
 func (x *GetThreadResponse) Reset() {
 	*x = GetThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[10]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -974,7 +1070,7 @@ func (x *GetThreadResponse) String() string {
 func (*GetThreadResponse) ProtoMessage() {}
 
 func (x *GetThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[10]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -987,7 +1083,7 @@ func (x *GetThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadResponse.ProtoReflect.Descriptor instead.
 func (*GetThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{10}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetThreadResponse) GetThread() *Thread {
@@ -1014,7 +1110,7 @@ type GetThreadsRequest struct {
 
 func (x *GetThreadsRequest) Reset() {
 	*x = GetThreadsRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[11]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1026,7 +1122,7 @@ func (x *GetThreadsRequest) String() string {
 func (*GetThreadsRequest) ProtoMessage() {}
 
 func (x *GetThreadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[11]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1039,7 +1135,7 @@ func (x *GetThreadsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadsRequest.ProtoReflect.Descriptor instead.
 func (*GetThreadsRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{11}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetThreadsRequest) GetUserId() string {
@@ -1115,7 +1211,7 @@ type GetThreadsResponse struct {
 
 func (x *GetThreadsResponse) Reset() {
 	*x = GetThreadsResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[12]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1127,7 +1223,7 @@ func (x *GetThreadsResponse) String() string {
 func (*GetThreadsResponse) ProtoMessage() {}
 
 func (x *GetThreadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[12]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1140,7 +1236,7 @@ func (x *GetThreadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadsResponse.ProtoReflect.Descriptor instead.
 func (*GetThreadsResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{12}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetThreadsResponse) GetThreads() []*Thread {
@@ -1171,7 +1267,7 @@ type GetRepliesRequest struct {
 
 func (x *GetRepliesRequest) Reset() {
 	*x = GetRepliesRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[13]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1183,7 +1279,7 @@ func (x *GetRepliesRequest) String() string {
 func (*GetRepliesRequest) ProtoMessage() {}
 
 func (x *GetRepliesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[13]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1196,7 +1292,7 @@ func (x *GetRepliesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRepliesRequest.ProtoReflect.Descriptor instead.
 func (*GetRepliesRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{13}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetRepliesRequest) GetThreadId() string {
@@ -1251,7 +1347,7 @@ type GetRepliesResponse struct {
 
 func (x *GetRepliesResponse) Reset() {
 	*x = GetRepliesResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[14]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1263,7 +1359,7 @@ func (x *GetRepliesResponse) String() string {
 func (*GetRepliesResponse) ProtoMessage() {}
 
 func (x *GetRepliesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[14]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1276,7 +1372,7 @@ func (x *GetRepliesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRepliesResponse.ProtoReflect.Descriptor instead.
 func (*GetRepliesResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{14}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetRepliesResponse) GetReplies() []*Thread {
@@ -1302,7 +1398,7 @@ type GetThreadMediaRequest struct {
 
 func (x *GetThreadMediaRequest) Reset() {
 	*x = GetThreadMediaRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[15]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1314,7 +1410,7 @@ func (x *GetThreadMediaRequest) String() string {
 func (*GetThreadMediaRequest) ProtoMessage() {}
 
 func (x *GetThreadMediaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[15]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1327,7 +1423,7 @@ func (x *GetThreadMediaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadMediaRequest.ProtoReflect.Descriptor instead.
 func (*GetThreadMediaRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{15}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetThreadMediaRequest) GetThreadId() string {
@@ -1346,7 +1442,7 @@ type GetThreadMediaResponse struct {
 
 func (x *GetThreadMediaResponse) Reset() {
 	*x = GetThreadMediaResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[16]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1358,7 +1454,7 @@ func (x *GetThreadMediaResponse) String() string {
 func (*GetThreadMediaResponse) ProtoMessage() {}
 
 func (x *GetThreadMediaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[16]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1371,7 +1467,7 @@ func (x *GetThreadMediaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThreadMediaResponse.ProtoReflect.Descriptor instead.
 func (*GetThreadMediaResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{16}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetThreadMediaResponse) GetFileUrls() []string {
@@ -1391,7 +1487,7 @@ type LikeThreadRequest struct {
 
 func (x *LikeThreadRequest) Reset() {
 	*x = LikeThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[17]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1403,7 +1499,7 @@ func (x *LikeThreadRequest) String() string {
 func (*LikeThreadRequest) ProtoMessage() {}
 
 func (x *LikeThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[17]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1416,7 +1512,7 @@ func (x *LikeThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LikeThreadRequest.ProtoReflect.Descriptor instead.
 func (*LikeThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{17}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LikeThreadRequest) GetUserId() string {
@@ -1443,7 +1539,7 @@ type LikeThreadResponse struct {
 
 func (x *LikeThreadResponse) Reset() {
 	*x = LikeThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[18]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1455,7 +1551,7 @@ func (x *LikeThreadResponse) String() string {
 func (*LikeThreadResponse) ProtoMessage() {}
 
 func (x *LikeThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[18]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1468,7 +1564,7 @@ func (x *LikeThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LikeThreadResponse.ProtoReflect.Descriptor instead.
 func (*LikeThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{18}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *LikeThreadResponse) GetThread() *Thread {
@@ -1495,7 +1591,7 @@ type UnlikeThreadRequest struct {
 
 func (x *UnlikeThreadRequest) Reset() {
 	*x = UnlikeThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[19]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1507,7 +1603,7 @@ func (x *UnlikeThreadRequest) String() string {
 func (*UnlikeThreadRequest) ProtoMessage() {}
 
 func (x *UnlikeThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[19]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1520,7 +1616,7 @@ func (x *UnlikeThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlikeThreadRequest.ProtoReflect.Descriptor instead.
 func (*UnlikeThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{19}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UnlikeThreadRequest) GetUserId() string {
@@ -1547,7 +1643,7 @@ type UnlikeThreadResponse struct {
 
 func (x *UnlikeThreadResponse) Reset() {
 	*x = UnlikeThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[20]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1559,7 +1655,7 @@ func (x *UnlikeThreadResponse) String() string {
 func (*UnlikeThreadResponse) ProtoMessage() {}
 
 func (x *UnlikeThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[20]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1572,7 +1668,7 @@ func (x *UnlikeThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlikeThreadResponse.ProtoReflect.Descriptor instead.
 func (*UnlikeThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{20}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UnlikeThreadResponse) GetThread() *Thread {
@@ -1599,7 +1695,7 @@ type BookmarkThreadRequest struct {
 
 func (x *BookmarkThreadRequest) Reset() {
 	*x = BookmarkThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[21]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1611,7 +1707,7 @@ func (x *BookmarkThreadRequest) String() string {
 func (*BookmarkThreadRequest) ProtoMessage() {}
 
 func (x *BookmarkThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[21]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1624,7 +1720,7 @@ func (x *BookmarkThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookmarkThreadRequest.ProtoReflect.Descriptor instead.
 func (*BookmarkThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{21}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *BookmarkThreadRequest) GetUserId() string {
@@ -1651,7 +1747,7 @@ type BookmarkThreadResponse struct {
 
 func (x *BookmarkThreadResponse) Reset() {
 	*x = BookmarkThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[22]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1663,7 +1759,7 @@ func (x *BookmarkThreadResponse) String() string {
 func (*BookmarkThreadResponse) ProtoMessage() {}
 
 func (x *BookmarkThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[22]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1676,7 +1772,7 @@ func (x *BookmarkThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookmarkThreadResponse.ProtoReflect.Descriptor instead.
 func (*BookmarkThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{22}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *BookmarkThreadResponse) GetThread() *Thread {
@@ -1703,7 +1799,7 @@ type UnbookmarkThreadRequest struct {
 
 func (x *UnbookmarkThreadRequest) Reset() {
 	*x = UnbookmarkThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[23]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1715,7 +1811,7 @@ func (x *UnbookmarkThreadRequest) String() string {
 func (*UnbookmarkThreadRequest) ProtoMessage() {}
 
 func (x *UnbookmarkThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[23]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1728,7 +1824,7 @@ func (x *UnbookmarkThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnbookmarkThreadRequest.ProtoReflect.Descriptor instead.
 func (*UnbookmarkThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{23}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *UnbookmarkThreadRequest) GetUserId() string {
@@ -1755,7 +1851,7 @@ type UnbookmarkThreadResponse struct {
 
 func (x *UnbookmarkThreadResponse) Reset() {
 	*x = UnbookmarkThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[24]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1767,7 +1863,7 @@ func (x *UnbookmarkThreadResponse) String() string {
 func (*UnbookmarkThreadResponse) ProtoMessage() {}
 
 func (x *UnbookmarkThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[24]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1780,7 +1876,7 @@ func (x *UnbookmarkThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnbookmarkThreadResponse.ProtoReflect.Descriptor instead.
 func (*UnbookmarkThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{24}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *UnbookmarkThreadResponse) GetThread() *Thread {
@@ -1807,7 +1903,7 @@ type DeleteThreadRequest struct {
 
 func (x *DeleteThreadRequest) Reset() {
 	*x = DeleteThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[25]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1819,7 +1915,7 @@ func (x *DeleteThreadRequest) String() string {
 func (*DeleteThreadRequest) ProtoMessage() {}
 
 func (x *DeleteThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[25]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1832,7 +1928,7 @@ func (x *DeleteThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteThreadRequest.ProtoReflect.Descriptor instead.
 func (*DeleteThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{25}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DeleteThreadRequest) GetUserId() string {
@@ -1858,7 +1954,7 @@ type DeleteThreadResponse struct {
 
 func (x *DeleteThreadResponse) Reset() {
 	*x = DeleteThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[26]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1870,7 +1966,7 @@ func (x *DeleteThreadResponse) String() string {
 func (*DeleteThreadResponse) ProtoMessage() {}
 
 func (x *DeleteThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[26]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1883,7 +1979,7 @@ func (x *DeleteThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteThreadResponse.ProtoReflect.Descriptor instead.
 func (*DeleteThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{26}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *DeleteThreadResponse) GetSuccess() bool {
@@ -1903,7 +1999,7 @@ type PinThreadRequest struct {
 
 func (x *PinThreadRequest) Reset() {
 	*x = PinThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[27]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1915,7 +2011,7 @@ func (x *PinThreadRequest) String() string {
 func (*PinThreadRequest) ProtoMessage() {}
 
 func (x *PinThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[27]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1928,7 +2024,7 @@ func (x *PinThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinThreadRequest.ProtoReflect.Descriptor instead.
 func (*PinThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{27}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PinThreadRequest) GetUserId() string {
@@ -1954,7 +2050,7 @@ type PinThreadResponse struct {
 
 func (x *PinThreadResponse) Reset() {
 	*x = PinThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[28]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1966,7 +2062,7 @@ func (x *PinThreadResponse) String() string {
 func (*PinThreadResponse) ProtoMessage() {}
 
 func (x *PinThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[28]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1979,7 +2075,7 @@ func (x *PinThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinThreadResponse.ProtoReflect.Descriptor instead.
 func (*PinThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{28}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *PinThreadResponse) GetSuccess() bool {
@@ -1999,7 +2095,7 @@ type UnpinThreadRequest struct {
 
 func (x *UnpinThreadRequest) Reset() {
 	*x = UnpinThreadRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[29]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2011,7 +2107,7 @@ func (x *UnpinThreadRequest) String() string {
 func (*UnpinThreadRequest) ProtoMessage() {}
 
 func (x *UnpinThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[29]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2024,7 +2120,7 @@ func (x *UnpinThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpinThreadRequest.ProtoReflect.Descriptor instead.
 func (*UnpinThreadRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{29}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UnpinThreadRequest) GetUserId() string {
@@ -2050,7 +2146,7 @@ type UnpinThreadResponse struct {
 
 func (x *UnpinThreadResponse) Reset() {
 	*x = UnpinThreadResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[30]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2062,7 +2158,7 @@ func (x *UnpinThreadResponse) String() string {
 func (*UnpinThreadResponse) ProtoMessage() {}
 
 func (x *UnpinThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[30]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2075,7 +2171,7 @@ func (x *UnpinThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnpinThreadResponse.ProtoReflect.Descriptor instead.
 func (*UnpinThreadResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{30}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *UnpinThreadResponse) GetSuccess() bool {
@@ -2098,7 +2194,7 @@ type GetBookmarkedThreadsRequest struct {
 
 func (x *GetBookmarkedThreadsRequest) Reset() {
 	*x = GetBookmarkedThreadsRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[31]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2110,7 +2206,7 @@ func (x *GetBookmarkedThreadsRequest) String() string {
 func (*GetBookmarkedThreadsRequest) ProtoMessage() {}
 
 func (x *GetBookmarkedThreadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[31]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2123,7 +2219,7 @@ func (x *GetBookmarkedThreadsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBookmarkedThreadsRequest.ProtoReflect.Descriptor instead.
 func (*GetBookmarkedThreadsRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{31}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetBookmarkedThreadsRequest) GetUserId() string {
@@ -2171,7 +2267,7 @@ type GetBookmarkedThreadsResponse struct {
 
 func (x *GetBookmarkedThreadsResponse) Reset() {
 	*x = GetBookmarkedThreadsResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[32]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2183,7 +2279,7 @@ func (x *GetBookmarkedThreadsResponse) String() string {
 func (*GetBookmarkedThreadsResponse) ProtoMessage() {}
 
 func (x *GetBookmarkedThreadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[32]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2196,7 +2292,7 @@ func (x *GetBookmarkedThreadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBookmarkedThreadsResponse.ProtoReflect.Descriptor instead.
 func (*GetBookmarkedThreadsResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{32}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetBookmarkedThreadsResponse) GetThreads() []*Thread {
@@ -2224,7 +2320,7 @@ type CastPollVoteRequest struct {
 
 func (x *CastPollVoteRequest) Reset() {
 	*x = CastPollVoteRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[33]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2236,7 +2332,7 @@ func (x *CastPollVoteRequest) String() string {
 func (*CastPollVoteRequest) ProtoMessage() {}
 
 func (x *CastPollVoteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[33]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2249,7 +2345,7 @@ func (x *CastPollVoteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CastPollVoteRequest.ProtoReflect.Descriptor instead.
 func (*CastPollVoteRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{33}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CastPollVoteRequest) GetUserId() string {
@@ -2283,7 +2379,7 @@ type CastPollVoteResponse struct {
 
 func (x *CastPollVoteResponse) Reset() {
 	*x = CastPollVoteResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[34]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2295,7 +2391,7 @@ func (x *CastPollVoteResponse) String() string {
 func (*CastPollVoteResponse) ProtoMessage() {}
 
 func (x *CastPollVoteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[34]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2308,7 +2404,7 @@ func (x *CastPollVoteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CastPollVoteResponse.ProtoReflect.Descriptor instead.
 func (*CastPollVoteResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{34}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *CastPollVoteResponse) GetThread() *Thread {
@@ -2334,7 +2430,7 @@ type GetPollVotesRequest struct {
 
 func (x *GetPollVotesRequest) Reset() {
 	*x = GetPollVotesRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[35]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2346,7 +2442,7 @@ func (x *GetPollVotesRequest) String() string {
 func (*GetPollVotesRequest) ProtoMessage() {}
 
 func (x *GetPollVotesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[35]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2359,7 +2455,7 @@ func (x *GetPollVotesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPollVotesRequest.ProtoReflect.Descriptor instead.
 func (*GetPollVotesRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{35}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetPollVotesRequest) GetPollId() string {
@@ -2378,7 +2474,7 @@ type GetPollVotesResponse struct {
 
 func (x *GetPollVotesResponse) Reset() {
 	*x = GetPollVotesResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[36]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2390,7 +2486,7 @@ func (x *GetPollVotesResponse) String() string {
 func (*GetPollVotesResponse) ProtoMessage() {}
 
 func (x *GetPollVotesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[36]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2403,7 +2499,7 @@ func (x *GetPollVotesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPollVotesResponse.ProtoReflect.Descriptor instead.
 func (*GetPollVotesResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{36}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetPollVotesResponse) GetOptions() []*PollOption {
@@ -2424,7 +2520,7 @@ type Category struct {
 
 func (x *Category) Reset() {
 	*x = Category{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[37]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2436,7 +2532,7 @@ func (x *Category) String() string {
 func (*Category) ProtoMessage() {}
 
 func (x *Category) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[37]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2449,7 +2545,7 @@ func (x *Category) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Category.ProtoReflect.Descriptor instead.
 func (*Category) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{37}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Category) GetId() string {
@@ -2483,7 +2579,7 @@ type CreateCategoryRequest struct {
 
 func (x *CreateCategoryRequest) Reset() {
 	*x = CreateCategoryRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[38]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2495,7 +2591,7 @@ func (x *CreateCategoryRequest) String() string {
 func (*CreateCategoryRequest) ProtoMessage() {}
 
 func (x *CreateCategoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[38]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2508,7 +2604,7 @@ func (x *CreateCategoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCategoryRequest.ProtoReflect.Descriptor instead.
 func (*CreateCategoryRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{38}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *CreateCategoryRequest) GetName() string {
@@ -2534,7 +2630,7 @@ type CreateCategoryResponse struct {
 
 func (x *CreateCategoryResponse) Reset() {
 	*x = CreateCategoryResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[39]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2546,7 +2642,7 @@ func (x *CreateCategoryResponse) String() string {
 func (*CreateCategoryResponse) ProtoMessage() {}
 
 func (x *CreateCategoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[39]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2559,7 +2655,7 @@ func (x *CreateCategoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCategoryResponse.ProtoReflect.Descriptor instead.
 func (*CreateCategoryResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{39}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *CreateCategoryResponse) GetId() string {
@@ -2578,7 +2674,7 @@ type GetCategoryRequest struct {
 
 func (x *GetCategoryRequest) Reset() {
 	*x = GetCategoryRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[40]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2590,7 +2686,7 @@ func (x *GetCategoryRequest) String() string {
 func (*GetCategoryRequest) ProtoMessage() {}
 
 func (x *GetCategoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[40]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2603,7 +2699,7 @@ func (x *GetCategoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCategoryRequest.ProtoReflect.Descriptor instead.
 func (*GetCategoryRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{40}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *GetCategoryRequest) GetId() string {
@@ -2624,7 +2720,7 @@ type GetCategoryResponse struct {
 
 func (x *GetCategoryResponse) Reset() {
 	*x = GetCategoryResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[41]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2636,7 +2732,7 @@ func (x *GetCategoryResponse) String() string {
 func (*GetCategoryResponse) ProtoMessage() {}
 
 func (x *GetCategoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[41]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2649,7 +2745,7 @@ func (x *GetCategoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCategoryResponse.ProtoReflect.Descriptor instead.
 func (*GetCategoryResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{41}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GetCategoryResponse) GetId() string {
@@ -2684,7 +2780,7 @@ type UpdateCategoryRequest struct {
 
 func (x *UpdateCategoryRequest) Reset() {
 	*x = UpdateCategoryRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[42]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2696,7 +2792,7 @@ func (x *UpdateCategoryRequest) String() string {
 func (*UpdateCategoryRequest) ProtoMessage() {}
 
 func (x *UpdateCategoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[42]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2709,7 +2805,7 @@ func (x *UpdateCategoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCategoryRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCategoryRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{42}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *UpdateCategoryRequest) GetId() string {
@@ -2742,7 +2838,7 @@ type UpdateCategoryResponse struct {
 
 func (x *UpdateCategoryResponse) Reset() {
 	*x = UpdateCategoryResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[43]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2754,7 +2850,7 @@ func (x *UpdateCategoryResponse) String() string {
 func (*UpdateCategoryResponse) ProtoMessage() {}
 
 func (x *UpdateCategoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[43]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2767,7 +2863,7 @@ func (x *UpdateCategoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCategoryResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCategoryResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{43}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *UpdateCategoryResponse) GetSuccess() bool {
@@ -2786,7 +2882,7 @@ type DeleteCategoryRequest struct {
 
 func (x *DeleteCategoryRequest) Reset() {
 	*x = DeleteCategoryRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[44]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2798,7 +2894,7 @@ func (x *DeleteCategoryRequest) String() string {
 func (*DeleteCategoryRequest) ProtoMessage() {}
 
 func (x *DeleteCategoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[44]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2811,7 +2907,7 @@ func (x *DeleteCategoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCategoryRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCategoryRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{44}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *DeleteCategoryRequest) GetId() string {
@@ -2830,7 +2926,7 @@ type DeleteCategoryResponse struct {
 
 func (x *DeleteCategoryResponse) Reset() {
 	*x = DeleteCategoryResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[45]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2842,7 +2938,7 @@ func (x *DeleteCategoryResponse) String() string {
 func (*DeleteCategoryResponse) ProtoMessage() {}
 
 func (x *DeleteCategoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[45]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2855,7 +2951,7 @@ func (x *DeleteCategoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCategoryResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCategoryResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{45}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *DeleteCategoryResponse) GetSuccess() bool {
@@ -2873,7 +2969,7 @@ type GetCategoriesRequest struct {
 
 func (x *GetCategoriesRequest) Reset() {
 	*x = GetCategoriesRequest{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[46]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2885,7 +2981,7 @@ func (x *GetCategoriesRequest) String() string {
 func (*GetCategoriesRequest) ProtoMessage() {}
 
 func (x *GetCategoriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[46]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2898,7 +2994,7 @@ func (x *GetCategoriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCategoriesRequest.ProtoReflect.Descriptor instead.
 func (*GetCategoriesRequest) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{46}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{48}
 }
 
 type GetCategoriesResponse struct {
@@ -2910,7 +3006,7 @@ type GetCategoriesResponse struct {
 
 func (x *GetCategoriesResponse) Reset() {
 	*x = GetCategoriesResponse{}
-	mi := &file_threads_service_proto_threads_proto_msgTypes[47]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2922,7 +3018,7 @@ func (x *GetCategoriesResponse) String() string {
 func (*GetCategoriesResponse) ProtoMessage() {}
 
 func (x *GetCategoriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_threads_service_proto_threads_proto_msgTypes[47]
+	mi := &file_threads_service_proto_threads_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2935,7 +3031,7 @@ func (x *GetCategoriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCategoriesResponse.ProtoReflect.Descriptor instead.
 func (*GetCategoriesResponse) Descriptor() ([]byte, []int) {
-	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{47}
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetCategoriesResponse) GetCategories() []*Category {
@@ -3036,7 +3132,12 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\bmentions\x18\t \x03(\tR\bmentionsB\x0e\n" +
 	"\f_repost_text\"3\n" +
 	"\x14CreateRepostResponse\x12\x1b\n" +
-	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"H\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"M\n" +
+	"\x15UnrepostThreadRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1b\n" +
+	"\tthread_id\x18\x02 \x01(\tR\bthreadId\"2\n" +
+	"\x16UnrepostThreadResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"H\n" +
 	"\x10GetThreadRequest\x12\x1b\n" +
 	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\"<\n" +
@@ -3168,11 +3269,12 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\bEVERYONE\x10\x00\x12\x17\n" +
 	"\x13ACCOUNTS_YOU_FOLLOW\x10\x01\x12\x15\n" +
 	"\x11VERIFIED_ACCOUNTS\x10\x02\x12\x12\n" +
-	"\x0eONLY_MENTIONED\x10\x032\xcf\r\n" +
+	"\x0eONLY_MENTIONED\x10\x032\xa2\x0e\n" +
 	"\rThreadService\x12K\n" +
 	"\fCreateThread\x12\x1c.threads.CreateThreadRequest\x1a\x1d.threads.CreateThreadResponse\x12H\n" +
 	"\vCreateReply\x12\x1b.threads.CreateReplyRequest\x1a\x1c.threads.CreateReplyResponse\x12K\n" +
-	"\fCreateRepost\x12\x1c.threads.CreateRepostRequest\x1a\x1d.threads.CreateRepostResponse\x12B\n" +
+	"\fCreateRepost\x12\x1c.threads.CreateRepostRequest\x1a\x1d.threads.CreateRepostResponse\x12Q\n" +
+	"\x0eUnrepostThread\x12\x1e.threads.UnrepostThreadRequest\x1a\x1f.threads.UnrepostThreadResponse\x12B\n" +
 	"\tGetThread\x12\x19.threads.GetThreadRequest\x1a\x1a.threads.GetThreadResponse\x12E\n" +
 	"\n" +
 	"GetThreads\x12\x1a.threads.GetThreadsRequest\x1a\x1b.threads.GetThreadsResponse\x12E\n" +
@@ -3209,7 +3311,7 @@ func file_threads_service_proto_threads_proto_rawDescGZIP() []byte {
 }
 
 var file_threads_service_proto_threads_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_threads_service_proto_threads_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
+var file_threads_service_proto_threads_proto_msgTypes = make([]protoimpl.MessageInfo, 50)
 var file_threads_service_proto_threads_proto_goTypes = []any{
 	(ReplyPolicy)(0),                     // 0: threads.ReplyPolicy
 	(*PollOption)(nil),                   // 1: threads.PollOption
@@ -3221,45 +3323,47 @@ var file_threads_service_proto_threads_proto_goTypes = []any{
 	(*CreateReplyResponse)(nil),          // 7: threads.CreateReplyResponse
 	(*CreateRepostRequest)(nil),          // 8: threads.CreateRepostRequest
 	(*CreateRepostResponse)(nil),         // 9: threads.CreateRepostResponse
-	(*GetThreadRequest)(nil),             // 10: threads.GetThreadRequest
-	(*GetThreadResponse)(nil),            // 11: threads.GetThreadResponse
-	(*GetThreadsRequest)(nil),            // 12: threads.GetThreadsRequest
-	(*GetThreadsResponse)(nil),           // 13: threads.GetThreadsResponse
-	(*GetRepliesRequest)(nil),            // 14: threads.GetRepliesRequest
-	(*GetRepliesResponse)(nil),           // 15: threads.GetRepliesResponse
-	(*GetThreadMediaRequest)(nil),        // 16: threads.GetThreadMediaRequest
-	(*GetThreadMediaResponse)(nil),       // 17: threads.GetThreadMediaResponse
-	(*LikeThreadRequest)(nil),            // 18: threads.LikeThreadRequest
-	(*LikeThreadResponse)(nil),           // 19: threads.LikeThreadResponse
-	(*UnlikeThreadRequest)(nil),          // 20: threads.UnlikeThreadRequest
-	(*UnlikeThreadResponse)(nil),         // 21: threads.UnlikeThreadResponse
-	(*BookmarkThreadRequest)(nil),        // 22: threads.BookmarkThreadRequest
-	(*BookmarkThreadResponse)(nil),       // 23: threads.BookmarkThreadResponse
-	(*UnbookmarkThreadRequest)(nil),      // 24: threads.UnbookmarkThreadRequest
-	(*UnbookmarkThreadResponse)(nil),     // 25: threads.UnbookmarkThreadResponse
-	(*DeleteThreadRequest)(nil),          // 26: threads.DeleteThreadRequest
-	(*DeleteThreadResponse)(nil),         // 27: threads.DeleteThreadResponse
-	(*PinThreadRequest)(nil),             // 28: threads.PinThreadRequest
-	(*PinThreadResponse)(nil),            // 29: threads.PinThreadResponse
-	(*UnpinThreadRequest)(nil),           // 30: threads.UnpinThreadRequest
-	(*UnpinThreadResponse)(nil),          // 31: threads.UnpinThreadResponse
-	(*GetBookmarkedThreadsRequest)(nil),  // 32: threads.GetBookmarkedThreadsRequest
-	(*GetBookmarkedThreadsResponse)(nil), // 33: threads.GetBookmarkedThreadsResponse
-	(*CastPollVoteRequest)(nil),          // 34: threads.CastPollVoteRequest
-	(*CastPollVoteResponse)(nil),         // 35: threads.CastPollVoteResponse
-	(*GetPollVotesRequest)(nil),          // 36: threads.GetPollVotesRequest
-	(*GetPollVotesResponse)(nil),         // 37: threads.GetPollVotesResponse
-	(*Category)(nil),                     // 38: threads.Category
-	(*CreateCategoryRequest)(nil),        // 39: threads.CreateCategoryRequest
-	(*CreateCategoryResponse)(nil),       // 40: threads.CreateCategoryResponse
-	(*GetCategoryRequest)(nil),           // 41: threads.GetCategoryRequest
-	(*GetCategoryResponse)(nil),          // 42: threads.GetCategoryResponse
-	(*UpdateCategoryRequest)(nil),        // 43: threads.UpdateCategoryRequest
-	(*UpdateCategoryResponse)(nil),       // 44: threads.UpdateCategoryResponse
-	(*DeleteCategoryRequest)(nil),        // 45: threads.DeleteCategoryRequest
-	(*DeleteCategoryResponse)(nil),       // 46: threads.DeleteCategoryResponse
-	(*GetCategoriesRequest)(nil),         // 47: threads.GetCategoriesRequest
-	(*GetCategoriesResponse)(nil),        // 48: threads.GetCategoriesResponse
+	(*UnrepostThreadRequest)(nil),        // 10: threads.UnrepostThreadRequest
+	(*UnrepostThreadResponse)(nil),       // 11: threads.UnrepostThreadResponse
+	(*GetThreadRequest)(nil),             // 12: threads.GetThreadRequest
+	(*GetThreadResponse)(nil),            // 13: threads.GetThreadResponse
+	(*GetThreadsRequest)(nil),            // 14: threads.GetThreadsRequest
+	(*GetThreadsResponse)(nil),           // 15: threads.GetThreadsResponse
+	(*GetRepliesRequest)(nil),            // 16: threads.GetRepliesRequest
+	(*GetRepliesResponse)(nil),           // 17: threads.GetRepliesResponse
+	(*GetThreadMediaRequest)(nil),        // 18: threads.GetThreadMediaRequest
+	(*GetThreadMediaResponse)(nil),       // 19: threads.GetThreadMediaResponse
+	(*LikeThreadRequest)(nil),            // 20: threads.LikeThreadRequest
+	(*LikeThreadResponse)(nil),           // 21: threads.LikeThreadResponse
+	(*UnlikeThreadRequest)(nil),          // 22: threads.UnlikeThreadRequest
+	(*UnlikeThreadResponse)(nil),         // 23: threads.UnlikeThreadResponse
+	(*BookmarkThreadRequest)(nil),        // 24: threads.BookmarkThreadRequest
+	(*BookmarkThreadResponse)(nil),       // 25: threads.BookmarkThreadResponse
+	(*UnbookmarkThreadRequest)(nil),      // 26: threads.UnbookmarkThreadRequest
+	(*UnbookmarkThreadResponse)(nil),     // 27: threads.UnbookmarkThreadResponse
+	(*DeleteThreadRequest)(nil),          // 28: threads.DeleteThreadRequest
+	(*DeleteThreadResponse)(nil),         // 29: threads.DeleteThreadResponse
+	(*PinThreadRequest)(nil),             // 30: threads.PinThreadRequest
+	(*PinThreadResponse)(nil),            // 31: threads.PinThreadResponse
+	(*UnpinThreadRequest)(nil),           // 32: threads.UnpinThreadRequest
+	(*UnpinThreadResponse)(nil),          // 33: threads.UnpinThreadResponse
+	(*GetBookmarkedThreadsRequest)(nil),  // 34: threads.GetBookmarkedThreadsRequest
+	(*GetBookmarkedThreadsResponse)(nil), // 35: threads.GetBookmarkedThreadsResponse
+	(*CastPollVoteRequest)(nil),          // 36: threads.CastPollVoteRequest
+	(*CastPollVoteResponse)(nil),         // 37: threads.CastPollVoteResponse
+	(*GetPollVotesRequest)(nil),          // 38: threads.GetPollVotesRequest
+	(*GetPollVotesResponse)(nil),         // 39: threads.GetPollVotesResponse
+	(*Category)(nil),                     // 40: threads.Category
+	(*CreateCategoryRequest)(nil),        // 41: threads.CreateCategoryRequest
+	(*CreateCategoryResponse)(nil),       // 42: threads.CreateCategoryResponse
+	(*GetCategoryRequest)(nil),           // 43: threads.GetCategoryRequest
+	(*GetCategoryResponse)(nil),          // 44: threads.GetCategoryResponse
+	(*UpdateCategoryRequest)(nil),        // 45: threads.UpdateCategoryRequest
+	(*UpdateCategoryResponse)(nil),       // 46: threads.UpdateCategoryResponse
+	(*DeleteCategoryRequest)(nil),        // 47: threads.DeleteCategoryRequest
+	(*DeleteCategoryResponse)(nil),       // 48: threads.DeleteCategoryResponse
+	(*GetCategoriesRequest)(nil),         // 49: threads.GetCategoriesRequest
+	(*GetCategoriesResponse)(nil),        // 50: threads.GetCategoriesResponse
 }
 var file_threads_service_proto_threads_proto_depIdxs = []int32{
 	1,  // 0: threads.Poll.options:type_name -> threads.PollOption
@@ -3279,53 +3383,55 @@ var file_threads_service_proto_threads_proto_depIdxs = []int32{
 	3,  // 14: threads.GetBookmarkedThreadsResponse.threads:type_name -> threads.Thread
 	3,  // 15: threads.CastPollVoteResponse.thread:type_name -> threads.Thread
 	1,  // 16: threads.GetPollVotesResponse.options:type_name -> threads.PollOption
-	38, // 17: threads.GetCategoriesResponse.categories:type_name -> threads.Category
+	40, // 17: threads.GetCategoriesResponse.categories:type_name -> threads.Category
 	4,  // 18: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
 	6,  // 19: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
 	8,  // 20: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
-	10, // 21: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
-	12, // 22: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
-	14, // 23: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
-	16, // 24: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
-	18, // 25: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
-	20, // 26: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
-	22, // 27: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
-	24, // 28: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
-	26, // 29: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
-	28, // 30: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
-	30, // 31: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
-	32, // 32: threads.ThreadService.GetBookmarkedThreads:input_type -> threads.GetBookmarkedThreadsRequest
-	34, // 33: threads.ThreadService.CastPollVote:input_type -> threads.CastPollVoteRequest
-	36, // 34: threads.ThreadService.GetPollVotes:input_type -> threads.GetPollVotesRequest
-	39, // 35: threads.ThreadService.CreateCategory:input_type -> threads.CreateCategoryRequest
-	41, // 36: threads.ThreadService.GetCategory:input_type -> threads.GetCategoryRequest
-	43, // 37: threads.ThreadService.UpdateCategory:input_type -> threads.UpdateCategoryRequest
-	45, // 38: threads.ThreadService.DeleteCategory:input_type -> threads.DeleteCategoryRequest
-	47, // 39: threads.ThreadService.GetCategories:input_type -> threads.GetCategoriesRequest
-	5,  // 40: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
-	7,  // 41: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
-	9,  // 42: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
-	11, // 43: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
-	13, // 44: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
-	15, // 45: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
-	17, // 46: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
-	19, // 47: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
-	21, // 48: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
-	23, // 49: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
-	25, // 50: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
-	27, // 51: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
-	29, // 52: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
-	31, // 53: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
-	33, // 54: threads.ThreadService.GetBookmarkedThreads:output_type -> threads.GetBookmarkedThreadsResponse
-	35, // 55: threads.ThreadService.CastPollVote:output_type -> threads.CastPollVoteResponse
-	37, // 56: threads.ThreadService.GetPollVotes:output_type -> threads.GetPollVotesResponse
-	40, // 57: threads.ThreadService.CreateCategory:output_type -> threads.CreateCategoryResponse
-	42, // 58: threads.ThreadService.GetCategory:output_type -> threads.GetCategoryResponse
-	44, // 59: threads.ThreadService.UpdateCategory:output_type -> threads.UpdateCategoryResponse
-	46, // 60: threads.ThreadService.DeleteCategory:output_type -> threads.DeleteCategoryResponse
-	48, // 61: threads.ThreadService.GetCategories:output_type -> threads.GetCategoriesResponse
-	40, // [40:62] is the sub-list for method output_type
-	18, // [18:40] is the sub-list for method input_type
+	10, // 21: threads.ThreadService.UnrepostThread:input_type -> threads.UnrepostThreadRequest
+	12, // 22: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
+	14, // 23: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
+	16, // 24: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
+	18, // 25: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
+	20, // 26: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
+	22, // 27: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
+	24, // 28: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
+	26, // 29: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
+	28, // 30: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
+	30, // 31: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
+	32, // 32: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
+	34, // 33: threads.ThreadService.GetBookmarkedThreads:input_type -> threads.GetBookmarkedThreadsRequest
+	36, // 34: threads.ThreadService.CastPollVote:input_type -> threads.CastPollVoteRequest
+	38, // 35: threads.ThreadService.GetPollVotes:input_type -> threads.GetPollVotesRequest
+	41, // 36: threads.ThreadService.CreateCategory:input_type -> threads.CreateCategoryRequest
+	43, // 37: threads.ThreadService.GetCategory:input_type -> threads.GetCategoryRequest
+	45, // 38: threads.ThreadService.UpdateCategory:input_type -> threads.UpdateCategoryRequest
+	47, // 39: threads.ThreadService.DeleteCategory:input_type -> threads.DeleteCategoryRequest
+	49, // 40: threads.ThreadService.GetCategories:input_type -> threads.GetCategoriesRequest
+	5,  // 41: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
+	7,  // 42: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
+	9,  // 43: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
+	11, // 44: threads.ThreadService.UnrepostThread:output_type -> threads.UnrepostThreadResponse
+	13, // 45: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
+	15, // 46: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
+	17, // 47: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
+	19, // 48: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
+	21, // 49: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
+	23, // 50: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
+	25, // 51: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
+	27, // 52: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
+	29, // 53: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
+	31, // 54: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
+	33, // 55: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
+	35, // 56: threads.ThreadService.GetBookmarkedThreads:output_type -> threads.GetBookmarkedThreadsResponse
+	37, // 57: threads.ThreadService.CastPollVote:output_type -> threads.CastPollVoteResponse
+	39, // 58: threads.ThreadService.GetPollVotes:output_type -> threads.GetPollVotesResponse
+	42, // 59: threads.ThreadService.CreateCategory:output_type -> threads.CreateCategoryResponse
+	44, // 60: threads.ThreadService.GetCategory:output_type -> threads.GetCategoryResponse
+	46, // 61: threads.ThreadService.UpdateCategory:output_type -> threads.UpdateCategoryResponse
+	48, // 62: threads.ThreadService.DeleteCategory:output_type -> threads.DeleteCategoryResponse
+	50, // 63: threads.ThreadService.GetCategories:output_type -> threads.GetCategoriesResponse
+	41, // [41:64] is the sub-list for method output_type
+	18, // [18:41] is the sub-list for method input_type
 	18, // [18:18] is the sub-list for extension type_name
 	18, // [18:18] is the sub-list for extension extendee
 	0,  // [0:18] is the sub-list for field type_name
@@ -3344,7 +3450,7 @@ func file_threads_service_proto_threads_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_threads_service_proto_threads_proto_rawDesc), len(file_threads_service_proto_threads_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   48,
+			NumMessages:   50,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

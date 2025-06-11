@@ -253,6 +253,34 @@ func (r *ThreadRepository) CreateMention(ctx context.Context, mention *model.Men
 	return nil
 }
 
+// GetThread retrieves a thread by its ID, preloading associated data, and checks user context.
+func (r *ThreadRepository) GetThread(ctx context.Context, threadID, userID string) (*model.Thread, error) {
+	r.logger.Debugf("Fetching thread by ID: %s for user_id: %s...", threadID, userID)
+
+	var thread model.Thread
+	if err := r.db.WithContext(ctx).
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC")
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Where("id = ? AND deleted_at IS NULL", threadID).
+		First(&thread).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			r.logger.Debugf("Thread not found: id=%s", threadID)
+			return nil, err
+		}
+		r.logger.Errorf("Failed to fetch thread: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Thread fetched successfully: id=%d", thread.ID)
+	return &thread, nil
+}
+
 // GetThreadByID retrieves a thread by its ID, preloading associated data.
 func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*model.Thread, error) {
 	r.logger.Debugf("Fetching thread by ID: %d...", threadID)
@@ -750,4 +778,72 @@ func (r *ThreadRepository) CheckRepostExists(ctx context.Context, userID, thread
 		return false, err
 	}
 	return count > 0, nil
+}
+
+func (r *ThreadRepository) UpdateRepostCount(ctx context.Context, threadID string, delta int) error {
+	r.logger.Debugf("Updating repost count for thread_id=%s by delta=%d...", threadID, delta)
+
+	result := r.db.WithContext(ctx).
+		Model(&model.Thread{}).
+		Where("id = ? AND deleted_at IS NULL", threadID).
+		Update("repost_count", gorm.Expr("repost_count + ?", delta))
+	if result.Error != nil {
+		r.logger.Errorf("Failed to update repost count: %v", result.Error)
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		r.logger.Debugf("Thread not found: id=%s", threadID)
+		return result.Error
+	}
+
+	r.logger.Debugf("Repost count updated successfully: thread_id=%s", threadID)
+	return nil
+}
+
+func (r *ThreadRepository) GetRepostThreadByOriginalThreadID(ctx context.Context, originalThreadID, userID string) (*model.Thread, error) {
+	r.logger.Debugf("Fetching repost thread for original_thread_id=%s, user_id=%s...", originalThreadID, userID)
+
+	var thread model.Thread
+	if err := r.db.WithContext(ctx).
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC")
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Where("repost_of_thread_id = ? AND user_id = ? AND deleted_at IS NULL", originalThreadID, userID).
+		First(&thread).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			r.logger.Debugf("Repost thread not found: original_thread_id=%s, user_id=%s", originalThreadID, userID)
+			return nil, err
+		}
+		r.logger.Errorf("Failed to fetch repost thread: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Repost thread fetched successfully: id=%d", thread.ID)
+	return &thread, nil
+}
+
+// UpdateReplyCount updates the reply_count of a thread by a specified delta.
+func (r *ThreadRepository) UpdateReplyCount(ctx context.Context, threadID int, delta int) error {
+	r.logger.Debugf("Updating reply count for thread_id=%d by delta=%d...", threadID, delta)
+
+	result := r.db.WithContext(ctx).
+		Model(&model.Thread{}).
+		Where("id = ?", threadID).
+		Update("reply_count", gorm.Expr("GREATEST(reply_count + ?, 0)", delta))
+	if result.Error != nil {
+		r.logger.Errorf("Failed to update reply count: %v", result.Error)
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		r.logger.Debugf("Thread not found or already deleted: id=%d", threadID)
+		return gorm.ErrRecordNotFound
+	}
+
+	r.logger.Debugf("Reply count updated successfully: thread_id=%d", threadID)
+	return nil
 }

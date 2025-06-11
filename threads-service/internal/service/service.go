@@ -717,6 +717,42 @@ func (s *ThreadsService) CreateRepost(ctx context.Context, req *proto.CreateRepo
 	}, nil
 }
 
+func (s *ThreadsService) UnrepostThread(ctx context.Context, req *proto.UnrepostThreadRequest) (*proto.UnrepostThreadResponse, error) {
+	if req.UserId == "" || req.ThreadId == "" {
+		return nil, status.Error(codes.InvalidArgument, "user_id and thread_id are required")
+	}
+
+	// Find the repost thread by the user for the original thread
+	repostThread, err := s.repo.GetRepostThreadByOriginalThreadID(ctx, req.ThreadId, req.UserId)
+	if err != nil {
+		s.logger.Errorf("failed to get repost thread: %v", err)
+		return nil, status.Error(codes.Internal, "failed to get repost thread")
+	}
+
+	// Optionally, verify the original thread exists
+	_, err = s.repo.GetThread(ctx, req.ThreadId, req.UserId)
+	if err != nil {
+		s.logger.Errorf("failed to get original thread: %v", err)
+		return nil, status.Error(codes.Internal, "failed to get original thread")
+	}
+
+	// Delete the repost thread
+	err = s.repo.DeleteThread(ctx, int(repostThread.ID))
+	if err != nil {
+		s.logger.Errorf("failed to delete repost thread: %v", err)
+		return nil, status.Error(codes.Internal, "failed to delete repost thread")
+	}
+
+	// Update the original thread's repost count
+	err = s.repo.UpdateRepostCount(ctx, req.ThreadId, -1)
+	if err != nil {
+		s.logger.Errorf("failed to update repost count for thread %s: %v", req.ThreadId, err)
+		// Log but don't fail the request since the repost is already deleted
+	}
+
+	return &proto.UnrepostThreadResponse{Success: true}, nil
+}
+
 func (s *ThreadsService) GetThread(ctx context.Context, req *proto.GetThreadRequest) (*proto.GetThreadResponse, error) {
 	s.logger.Debug("Fetching Thread...")
 
@@ -1249,10 +1285,22 @@ func (s *ThreadsService) DeleteThread(ctx context.Context, req *proto.DeleteThre
 	}
 
 	if thread.UserID != userID {
-		s.logger.Errorf("User %d is not authorized to delete thread %d", userID, threadID)
-		return nil, status.Error(codes.PermissionDenied, "Not authorized to delete this thread")
+		s.logger.Errorf("User %d is not accepted to delete thread", userID)
+		return nil, status.Error(codes.NotFound, "User is not authorized to delete this thread")
 	}
 
+	// Check if the thread is a reply and has a parent thread
+	if thread.ReplyToThreadID != nil {
+		parentThreadID := *thread.ReplyToThreadID
+		// Decrease the ReplyCount of the parent thread
+		err = s.repo.UpdateReplyCount(ctx, parentThreadID, -1)
+		if err != nil {
+			s.logger.Errorf("Failed to update parent thread reply count (thread_id=%d): %v", parentThreadID, err)
+			// Log the error but don't fail the request since the thread deletion should proceed
+		}
+	}
+
+	// Perform the soft-deletion
 	if err := s.repo.DeleteThread(ctx, threadID); err != nil {
 		s.logger.Errorf("Failed to delete thread: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to delete thread")

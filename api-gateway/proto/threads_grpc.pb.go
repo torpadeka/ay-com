@@ -22,6 +22,7 @@ const (
 	ThreadService_CreateThread_FullMethodName         = "/threads.ThreadService/CreateThread"
 	ThreadService_CreateReply_FullMethodName          = "/threads.ThreadService/CreateReply"
 	ThreadService_CreateRepost_FullMethodName         = "/threads.ThreadService/CreateRepost"
+	ThreadService_UnrepostThread_FullMethodName       = "/threads.ThreadService/UnrepostThread"
 	ThreadService_GetThread_FullMethodName            = "/threads.ThreadService/GetThread"
 	ThreadService_GetThreads_FullMethodName           = "/threads.ThreadService/GetThreads"
 	ThreadService_GetReplies_FullMethodName           = "/threads.ThreadService/GetReplies"
@@ -50,6 +51,7 @@ type ThreadServiceClient interface {
 	CreateThread(ctx context.Context, in *CreateThreadRequest, opts ...grpc.CallOption) (*CreateThreadResponse, error)
 	CreateReply(ctx context.Context, in *CreateReplyRequest, opts ...grpc.CallOption) (*CreateReplyResponse, error)
 	CreateRepost(ctx context.Context, in *CreateRepostRequest, opts ...grpc.CallOption) (*CreateRepostResponse, error)
+	UnrepostThread(ctx context.Context, in *UnrepostThreadRequest, opts ...grpc.CallOption) (*UnrepostThreadResponse, error)
 	GetThread(ctx context.Context, in *GetThreadRequest, opts ...grpc.CallOption) (*GetThreadResponse, error)
 	GetThreads(ctx context.Context, in *GetThreadsRequest, opts ...grpc.CallOption) (*GetThreadsResponse, error)
 	GetReplies(ctx context.Context, in *GetRepliesRequest, opts ...grpc.CallOption) (*GetRepliesResponse, error)
@@ -103,6 +105,16 @@ func (c *threadServiceClient) CreateRepost(ctx context.Context, in *CreateRepost
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateRepostResponse)
 	err := c.cc.Invoke(ctx, ThreadService_CreateRepost_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) UnrepostThread(ctx context.Context, in *UnrepostThreadRequest, opts ...grpc.CallOption) (*UnrepostThreadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UnrepostThreadResponse)
+	err := c.cc.Invoke(ctx, ThreadService_UnrepostThread_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -306,6 +318,7 @@ type ThreadServiceServer interface {
 	CreateThread(context.Context, *CreateThreadRequest) (*CreateThreadResponse, error)
 	CreateReply(context.Context, *CreateReplyRequest) (*CreateReplyResponse, error)
 	CreateRepost(context.Context, *CreateRepostRequest) (*CreateRepostResponse, error)
+	UnrepostThread(context.Context, *UnrepostThreadRequest) (*UnrepostThreadResponse, error)
 	GetThread(context.Context, *GetThreadRequest) (*GetThreadResponse, error)
 	GetThreads(context.Context, *GetThreadsRequest) (*GetThreadsResponse, error)
 	GetReplies(context.Context, *GetRepliesRequest) (*GetRepliesResponse, error)
@@ -343,6 +356,9 @@ func (UnimplementedThreadServiceServer) CreateReply(context.Context, *CreateRepl
 }
 func (UnimplementedThreadServiceServer) CreateRepost(context.Context, *CreateRepostRequest) (*CreateRepostResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateRepost not implemented")
+}
+func (UnimplementedThreadServiceServer) UnrepostThread(context.Context, *UnrepostThreadRequest) (*UnrepostThreadResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UnrepostThread not implemented")
 }
 func (UnimplementedThreadServiceServer) GetThread(context.Context, *GetThreadRequest) (*GetThreadResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetThread not implemented")
@@ -472,6 +488,24 @@ func _ThreadService_CreateRepost_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ThreadServiceServer).CreateRepost(ctx, req.(*CreateRepostRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_UnrepostThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnrepostThreadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).UnrepostThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_UnrepostThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).UnrepostThread(ctx, req.(*UnrepostThreadRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -836,6 +870,10 @@ var ThreadService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateRepost",
 			Handler:    _ThreadService_CreateRepost_Handler,
+		},
+		{
+			MethodName: "UnrepostThread",
+			Handler:    _ThreadService_UnrepostThread_Handler,
 		},
 		{
 			MethodName: "GetThread",

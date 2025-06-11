@@ -6,6 +6,7 @@ service ThreadService {
   rpc CreateThread(CreateThreadRequest) returns (CreateThreadResponse);
   rpc CreateReply(CreateReplyRequest) returns (CreateReplyResponse);
   rpc CreateRepost(CreateRepostRequest) returns (CreateRepostResponse);
+  rpc UnrepostThread(UnrepostThreadRequest) returns (UnrepostThreadResponse);
   rpc GetThread(GetThreadRequest) returns (GetThreadResponse);
   rpc GetThreads(GetThreadsRequest) returns (GetThreadsResponse);
   rpc GetReplies(GetRepliesRequest) returns (GetRepliesResponse);
@@ -122,6 +123,15 @@ message CreateRepostRequest {
 
 message CreateRepostResponse {
   string thread_id = 1;
+}
+
+message UnrepostThreadRequest {
+  string user_id = 1;
+  string thread_id = 2;
+}
+
+message UnrepostThreadResponse {
+  bool success = 1;
 }
 
 message GetThreadRequest {

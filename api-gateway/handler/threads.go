@@ -530,6 +530,53 @@ func (tc *ThreadsClient) CreateRepostHandler() gin.HandlerFunc {
 	}
 }
 
+// @Summary      Unrepost a thread
+// @Description  Removes a repost of a thread for a user.
+// @Tags         Threads
+// @Accept       json
+// @Produce      json
+// @Param        request  body  proto.UnrepostThreadRequest  true  "Unrepost details (user_id, thread_id)"
+// @Success      200  {object}  proto.UnrepostThreadResponse  "Thread unreposted successfully"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or thread_id"
+// @Failure      404  {object}  model.ErrorResponse  "Thread not found"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/unrepost [post]
+func (tc *ThreadsClient) UnrepostThreadHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req proto.UnrepostThreadRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			tc.logger.Debug("Error binding JSON in unreposting thread handler!")
+			return
+		}
+
+		if req.UserId == "" || req.ThreadId == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and thread_id are required"})
+			tc.logger.Debug("Failed to find user id or thread id")
+			return
+		}
+
+		resp, err := tc.client.UnrepostThread(c.Request.Context(), &req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.NotFound:
+					c.JSON(http.StatusNotFound, gin.H{"error": st.Message()})
+				case codes.InvalidArgument:
+					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, resp)
+	}
+}
+
 // @Summary      Get a thread by ID
 // @Description  Retrieves a thread by its ID.
 // @Tags         Threads
@@ -885,11 +932,13 @@ func (tc *ThreadsClient) UnlikeThreadHandler() gin.HandlerFunc {
 		var req proto.UnlikeThreadRequest
 		if err := c.ShouldBindJSON(&req); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			tc.logger.Debug("Error binding JSON!")
 			return
 		}
 
 		if req.UserId == "" || req.ThreadId == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and thread_id are required"})
+			tc.logger.Debug("Error unreposting: user_id and thread_id are required")
 			return
 		}
 

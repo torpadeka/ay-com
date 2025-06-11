@@ -382,14 +382,26 @@ func (s *CommunitiesService) CreateJoinRequest(ctx context.Context, req *proto.C
 		return nil, status.Errorf(codes.InvalidArgument, "invalid user ID: %v", err)
 	}
 
-	// Create join request
+	if err := s.repo.DeleteRejectedJoinRequest(uint(communityID), userID); err != nil {
+		s.logger.Error("Failed to delete rejected join request: " + err.Error())
+		return nil, status.Errorf(codes.Internal, "failed to delete rejected join request: %v", err)
+	}
+
+	isMember, isPending := s.repo.CheckUserStatus(uint(communityID), userID)
+	if isMember {
+		return nil, status.Error(codes.AlreadyExists, "user is already a member")
+	}
+	if isPending {
+		return nil, status.Error(codes.AlreadyExists, "user has a pending join request")
+	}
+
 	joinRequest := &model.CommunityJoinRequest{
 		CommunityID: uint(communityID),
 		UserID:      userID,
 		Status:      "PENDING",
 	}
-
 	if err := s.repo.CreateJoinRequest(joinRequest); err != nil {
+		s.logger.Error("Failed to create join request: " + err.Error())
 		return nil, status.Errorf(codes.Internal, "failed to create join request: %v", err)
 	}
 

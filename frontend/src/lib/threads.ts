@@ -151,6 +151,16 @@ export interface GetRepliesResponse {
     totalCount: number;
 }
 
+export interface UnrepostThreadData {
+    userId: string;
+    threadId: string;
+}
+
+export interface UnrepostThreadResponse {
+    success: boolean;
+    message?: string;
+}
+
 export async function createThread(
     data: ThreadData
 ): Promise<CreateThreadResponse> {
@@ -281,6 +291,46 @@ export async function createRepost(
                 );
             }
             throw new Error("Failed to create repost");
+        }
+    });
+}
+
+export async function unrepostThread(
+    data: UnrepostThreadData
+): Promise<UnrepostThreadResponse> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post(
+                "/threads/unrepost",
+                {
+                    user_id: data.userId,
+                    thread_id: data.threadId,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "application/json",
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to unrepost thread");
+            }
+
+            const { success } = response.data;
+            return {
+                success,
+                message: success ? "Thread unreposted successfully" : undefined,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to unrepost thread"
+                );
+            }
+            throw new Error("Failed to unrepost thread");
         }
     });
 }

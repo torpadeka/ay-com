@@ -371,6 +371,17 @@ func (r *CommunityRepository) CreateJoinRequest(joinRequest *model.CommunityJoin
 	return nil
 }
 
+// DeleteRejectedJoinRequest deletes a rejected join request for a user and community permanently.
+func (r *CommunityRepository) DeleteRejectedJoinRequest(communityID uint, userID int) error {
+	var joinRequest model.CommunityJoinRequest
+	result := r.db.Unscoped().Where("community_id = ? AND user_id = ? AND status = ? AND deleted_at IS NULL", communityID, userID, "REJECTED").Delete(&joinRequest)
+	if result.Error != nil {
+		r.logger.Errorf("Failed to hard delete rejected join request: %v", result.Error)
+		return result.Error
+	}
+	return nil
+}
+
 // ListJoinRequests fetches join requests for a community.
 func (r *CommunityRepository) ListJoinRequests(communityID uint, page, pageSize int32) ([]model.CommunityJoinRequest, int64, error) {
 	var joinRequests []model.CommunityJoinRequest
