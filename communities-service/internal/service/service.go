@@ -171,6 +171,8 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 		totalPages++
 	}
 
+	s.logger.Debugf("Total pages inside service: %v", totalPages)
+
 	return &proto.ListCommunitiesResponse{
 		Communities: protoCommunities,
 		Pagination: &proto.PaginationResponse{

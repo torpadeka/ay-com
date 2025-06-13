@@ -1,9 +1,6 @@
 import { AxiosError, type AxiosResponse } from "axios";
 import api, { makeAuthenticatedRequest } from "./api";
 
-// Define interfaces for the community-related data, copied from threads.ts
-
-// Interface for a Thread (copied from threads.ts)
 export interface Thread {
     id: string;
     userId: string;
@@ -516,12 +513,7 @@ export async function listCommunities(
 
             const data = response.data;
             const communities = data.communities || []; // Default to empty array if missing
-            const pagination = data.pagination || {
-                page: 1,
-                page_size: 25,
-                total_pages: 1,
-                total_items: 0,
-            }; // Default pagination
+            const pagination = data.pagination;
 
             return {
                 communities: communities.map((comm: Community) => ({
@@ -547,10 +539,10 @@ export async function listCommunities(
                     },
                 })),
                 pagination: {
-                    page: pagination.page || 1,
-                    page_size: pagination.page_size || 25,
-                    total_pages: pagination.total_pages || 1,
-                    total_items: pagination.total_items || 0,
+                    page: pagination.page,
+                    page_size: pagination.pageSize,
+                    total_pages: pagination.totalPages,
+                    total_items: pagination.totalItems,
                 },
             };
         } catch (error: unknown) {
@@ -763,10 +755,10 @@ export async function listCommunityMembers(
                 joinedAt: member.joined_at || "",
             }));
             const pagination: PaginationResponse = {
-                page: data.pagination.page || 1,
-                page_size: data.pagination.page_size || 25,
-                total_pages: data.pagination.total_pages || 1,
-                total_items: data.pagination.total_items || 0,
+                page: data.pagination.page,
+                page_size: data.pagination.page_size,
+                total_pages: data.pagination.total_pages,
+                total_items: data.pagination.total_items,
             };
 
             return {

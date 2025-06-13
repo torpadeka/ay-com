@@ -22,6 +22,8 @@ service UsersService {
     rpc FollowUser (FollowUserRequest) returns (FollowUserResponse) {}
     rpc UnfollowUser (UnfollowUserRequest) returns (UnfollowUserResponse) {}
     rpc CheckFollowStatus (CheckFollowStatusRequest) returns (CheckFollowStatusResponse) {}
+    rpc GetUserByUsername(GetUserByUsernameRequest) returns (GetUserByUsernameResponse);
+    rpc SearchUsers(SearchUsersRequest) returns (SearchUsersResponse);
 }
 
 message GoogleLoginRequest {
@@ -261,4 +263,35 @@ message UserInfo {
     string name = 2;
     string username = 3;
     string profile_picture_url = 4;
+}
+
+// New messages for GetUserByUsername
+message GetUserByUsernameRequest {
+    string username = 1;
+}
+
+message GetUserByUsernameResponse {
+    string user_id = 1;
+    string name = 2;
+    string username = 3;
+    string email = 4;
+    string profile_picture_url = 5;
+    string banner_url = 6;
+    string bio = 7;
+    bool is_banned = 8;
+    bool is_premium = 9;
+    bool is_private = 10;
+    bool is_verified = 11;
+    bool registration_verified = 12;
+    bool deactivated = 13;
+    bool is_admin = 14;
+    string created_at = 15;
+}
+
+message SearchUsersRequest {
+    string query = 1; // Search term (e.g., username or name)
+}
+
+message SearchUsersResponse {
+    repeated UserInfo users = 1; // List of matching users
 }

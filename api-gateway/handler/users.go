@@ -1369,3 +1369,123 @@ func (uc *UsersClient) CheckFollowStatusHandler() gin.HandlerFunc {
 		c.JSON(http.StatusOK, gin.H{"is_following": resp.IsFollowing, "message": resp.Message})
 	}
 }
+
+// @Summary      Get user details by username
+// @Description  Retrieves the details of a user using their username.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        username  path  string  true  "Username of the user"
+// @Success      200  {object}  object{userId=string,name=string,username=string,email=string,profilePictureUrl=string,bannerUrl=string,bio=string,isBanned=bool,isPremium=bool,isPrivate=bool,isVerified=bool,registrationVerified=bool,deactivated=bool,createdAt=string}  "User details"
+// @Success      200  {example}  {"userId": "123", "name": "John Doe", "username": "johndoe", "email": "john@example.com", "profilePictureUrl": "http://example.com/profile.jpg", "bannerUrl": "http://example.com/banner.jpg", "bio": "Hello!", "isBanned": false, "isPremium": false, "isPrivate": false, "isVerified": true, "registrationVerified": true, "deactivated": false, "createdAt": "2023-01-01T00:00:00Z"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid username"
+// @Failure      404  {object}  model.ErrorResponse  "Not found - user does not exist"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/user/username/{username} [get]
+func (uc *UsersClient) GetUserByUsernameHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		username := c.Param("username")
+		if username == "" {
+			uc.logger.Errorf("Missing username in path")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "username is required"})
+			return
+		}
+
+		uc.logger.Infof("GetUserByUsername request: username=%s", username)
+
+		req := &proto.GetUserByUsernameRequest{
+			Username: username,
+		}
+
+		resp, err := uc.client.GetUserByUsername(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.NotFound:
+					c.JSON(http.StatusNotFound, gin.H{"error": st.Message()})
+				case codes.InvalidArgument:
+					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"userId":               resp.UserId,
+			"name":                 resp.Name,
+			"username":             resp.Username,
+			"email":                resp.Email,
+			"profilePictureUrl":    resp.ProfilePictureUrl,
+			"bannerUrl":            resp.BannerUrl,
+			"bio":                  resp.Bio,
+			"isBanned":             resp.IsBanned,
+			"isPremium":            resp.IsPremium,
+			"isPrivate":            resp.IsPrivate,
+			"isVerified":           resp.IsVerified,
+			"registrationVerified": resp.RegistrationVerified,
+			"deactivated":          resp.Deactivated,
+			"isAdmin":              resp.IsAdmin,
+			"createdAt":            resp.CreatedAt,
+		})
+	}
+}
+
+// @Summary      Search for users
+// @Description  Searches for users based on a query string (e.g., username or name) with pagination support.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        query         query  string  true  "Search query (e.g., username or name)"
+// @Param        page_size     query  int     false  "Number of results per page (default: 10, max: 50)"
+// @Param        next_page_token  query  string  false  "Token for the next page of results"
+// @Success      200  {object}  object{users=[]object{user_id=string,name=string,username=string,profile_picture_url=string},next_page_token=string}  "Search results"
+// @Success      200  {example}  {"users": [{"user_id": "123", "name": "John Doe", "username": "johndoe", "profile_picture_url": "http://example.com/profile.jpg"}], "next_page_token": "20"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid query or parameters"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/users/search [get]
+func (uc *UsersClient) SearchUsersHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		query := c.Query("query")
+		if query == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "query is required"})
+			return
+		}
+
+		pageSizeStr := c.DefaultQuery("page_size", "10")
+		pageSize, err := strconv.Atoi(pageSizeStr)
+		if err != nil || pageSize <= 0 || pageSize > 50 {
+			pageSize = 10 // Default and cap at 50
+		}
+
+		nextPageToken := c.Query("next_page_token")
+
+		uc.logger.Infof("SearchUsers request: query=%s, page_size=%d, next_page_token=%s", query, pageSize, nextPageToken)
+
+		req := &proto.SearchUsersRequest{
+			Query: query,
+		}
+
+		resp, err := uc.client.SearchUsers(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.InvalidArgument:
+					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"users": resp.Users,
+		})
+	}
+}

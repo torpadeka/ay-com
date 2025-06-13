@@ -1119,3 +1119,65 @@ func (s *UsersService) CheckFollowStatus(ctx context.Context, req *proto.CheckFo
 
 	return &proto.CheckFollowStatusResponse{IsFollowing: isFollowing, Message: "Follow status checked"}, nil
 }
+
+func (s *UsersService) GetUserByUsername(ctx context.Context, req *proto.GetUserByUsernameRequest) (*proto.GetUserByUsernameResponse, error) {
+	if req.Username == "" {
+		return nil, status.Error(codes.InvalidArgument, "Username is required")
+	}
+
+	user, err := s.repo.GetUserByUsername(ctx, req.Username)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, status.Error(codes.NotFound, "User not found")
+		}
+		s.logger.Errorf("Failed to get user by username: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to get user")
+	}
+
+	createdAtStr := user.CreatedAt.Format(time.RFC3339)
+
+	return &proto.GetUserByUsernameResponse{
+		UserId:               strconv.Itoa(user.ID),
+		Name:                 user.Name,
+		Username:             user.Username,
+		Email:                user.Email,
+		ProfilePictureUrl:    user.ProfilePictureURL,
+		BannerUrl:            user.BannerURL,
+		Bio:                  user.Bio,
+		IsBanned:             user.IsBanned,
+		IsPremium:            user.IsPremium,
+		IsPrivate:            user.IsPrivate,
+		IsVerified:           user.RegistrationVerified,
+		RegistrationVerified: user.RegistrationVerified,
+		Deactivated:          user.Deactivated,
+		IsAdmin:              user.IsAdmin,
+		CreatedAt:            createdAtStr,
+	}, nil
+}
+
+// New method: SearchUsers
+func (s *UsersService) SearchUsers(ctx context.Context, req *proto.SearchUsersRequest) (*proto.SearchUsersResponse, error) {
+	if req.Query == "" {
+		return nil, status.Error(codes.InvalidArgument, "Query is required")
+	}
+
+	users, err := s.repo.SearchUsers(ctx, req.Query)
+	if err != nil {
+		s.logger.Errorf("Failed to search users: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to search users")
+	}
+
+	var userInfos []*proto.UserInfo
+	for _, user := range users {
+		userInfos = append(userInfos, &proto.UserInfo{
+			UserId:            strconv.Itoa(user.ID),
+			Name:              user.Name,
+			Username:          user.Username,
+			ProfilePictureUrl: user.ProfilePictureURL,
+		})
+	}
+
+	return &proto.SearchUsersResponse{
+		Users: userInfos,
+	}, nil
+}

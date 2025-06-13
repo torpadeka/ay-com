@@ -1,0 +1,144 @@
+syntax = "proto3";
+package messages;
+option go_package = "github.com/torpadeka/ay-com/messages-service/proto";
+
+service MessagesService {
+  // Create a new chat room (individual or group)
+  rpc CreateChatRoom(CreateChatRoomRequest) returns (CreateChatRoomResponse);
+  // Send a message to a chat room
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  // Get message history with pagination
+  rpc GetMessages(GetMessagesRequest) returns (GetMessagesResponse);
+  // Add a participant to an existing chat room
+  rpc AddParticipant(AddParticipantRequest) returns (AddParticipantResponse);
+  // Remove a participant from an existing chat room
+  rpc RemoveParticipant(RemoveParticipantRequest) returns (RemoveParticipantResponse);
+  // Delete a conversation from chat history
+  rpc DeleteConversation(DeleteConversationRequest) returns (DeleteConversationResponse);
+  // Unsend a message (within 1 minute)
+  rpc UnsendMessage(UnsendMessageRequest) returns (UnsendMessageResponse);
+  // Search messages within a chat room
+  rpc SearchMessages(SearchMessagesRequest) returns (SearchMessagesResponse);
+  // Join a chat room for WebSocket (streaming)
+  rpc JoinChatRoom(stream JoinChatRoomRequest) returns (stream JoinChatRoomResponse);
+  // Get a user's current chat rooms with pagination
+  rpc GetUserChatRooms(GetUserChatRoomsRequest) returns (GetUserChatRoomsResponse);
+}
+
+message CreateChatRoomRequest {
+  string creator_id = 1; // User ID of the creator
+  string name = 2; // Name of the chat room (optional for direct messages)
+  repeated string participant_ids = 3; // List of participant user IDs
+  bool is_direct_message = 4; // True for 1:1 chat, false for group chat
+}
+
+message CreateChatRoomResponse {
+  string chat_room_id = 1;
+  string message = 2;
+}
+
+message SendMessageRequest {
+  string user_id = 1; // Sender's user ID
+  string chat_room_id = 2; // Target chat room ID
+  string content = 3; // Message content
+  repeated string media_urls = 4; // URLs to images, GIFs, or videos (stored in Supabase)
+}
+
+message SendMessageResponse {
+  string message_id = 1;
+  string created_at = 2; // RFC3339 format
+}
+
+message GetMessagesRequest {
+  string chat_room_id = 1;
+  string user_id = 2;
+}
+
+message GetMessagesResponse {
+  repeated Message messages = 1;
+}
+
+message AddParticipantRequest {
+  string chat_room_id = 1;
+  string user_id = 2; // User ID to add
+}
+
+message AddParticipantResponse {
+  string message = 1;
+}
+
+message RemoveParticipantRequest {
+  string chat_room_id = 1;
+  string user_id = 2; // User ID to remove
+}
+
+message RemoveParticipantResponse {
+  string message = 1;
+}
+
+message DeleteConversationRequest {
+  string chat_room_id = 1;
+  string user_id = 2; // User ID requesting deletion
+}
+
+message DeleteConversationResponse {
+  string message = 1;
+}
+
+message UnsendMessageRequest {
+  string message_id = 1;
+  string user_id = 2; // User ID requesting unsend
+}
+
+message UnsendMessageResponse {
+  string message = 1;
+}
+
+message SearchMessagesRequest {
+  string chat_room_id = 1;
+  string user_id = 2;
+  string search_query = 3; // Search term for message content
+}
+
+message SearchMessagesResponse {
+  repeated Message messages = 1;
+}
+
+message JoinChatRoomRequest {
+  string user_id = 1;
+  string chat_room_id = 2;
+  string content = 3; // Optional message content for sending
+  repeated string media_urls = 4; // Optional media URLs
+}
+
+message JoinChatRoomResponse {
+  Message message = 1; // Broadcasted message
+}
+
+message Message {
+  string id = 1;
+  string user_id = 2;
+  string chat_room_id = 3;
+  string content = 4;
+  repeated string media_urls = 5;
+  string created_at = 6; // RFC3339 format
+  bool is_read = 7; // Whether the recipient has read the message
+  bool is_unsent = 8; // Whether the message was unsent
+}
+
+message GetUserChatRoomsRequest {
+  string user_id = 1; // User ID to retrieve chat rooms for
+}
+
+message GetUserChatRoomsResponse {
+  repeated ChatRoomSummary chat_rooms = 1; // Summary of chat rooms
+}
+
+message ChatRoomSummary {
+  string chat_room_id = 1;
+  string name = 2; // Name of the chat room (optional for DMs)
+  bool is_direct_message = 3; // Indicates if it's a 1:1 chat
+  string last_message = 4; // Last message content or summary
+  string last_message_at = 5; // Timestamp of the last message (RFC3339)
+  int32 unread_count = 6; // Number of unread messages
+}

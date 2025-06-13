@@ -29,6 +29,7 @@
     import CreateNewCommunityPage from "./CreateNewCommunityPage.svelte";
     import ProfilePage from "./ProfilePage.svelte";
     import BookmarksPage from "./BookmarksPage.svelte";
+    import MessagesPage from "./MessagesPage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
@@ -467,34 +468,40 @@
             {#if $currentPage === "profile" && $profileUserId !== undefined && $profileUserId !== ""}
                 <ProfilePage userId={$profileUserId} {openThreadReply} />
             {/if}
+            {#if $currentPage === "messages"}
+                <MessagesPage />
+            {/if}
             {#if $currentPage === "bookmarks"}
                 <BookmarksPage {openThreadReply} {openUserProfile} />
             {/if}
         </div>
-        <div class="right-bar hide-scrollbar">
-            <div class="search">
-                <input class="input-bar search-bar" type="text" />
-                <div id="search-icon">
-                    <Search size={20} />
-                </div>
-            </div>
-            {#if userData && !userData.isPremium}
-                <div class="premium-ad pale-border">
-                    <div class="ad-title">Subscribe to Premium</div>
-                    <div class="ad-desc">
-                        Subscribe to unlock exclusive AY.com features, and
-                        enhance your experience further!
+
+        {#if $currentPage !== "messages"}
+            <div class="right-bar hide-scrollbar">
+                <div class="search">
+                    <input class="input-bar search-bar" type="text" />
+                    <div id="search-icon">
+                        <Search size={20} />
                     </div>
-                    <button
-                        class="ad-button blue-button"
-                        onclick={() =>
-                            navigateToSection("premium", "/main/premium")}
-                    >
-                        Subscribe
-                    </button>
                 </div>
-            {/if}
-        </div>
+                {#if userData && !userData.isPremium}
+                    <div class="premium-ad pale-border">
+                        <div class="ad-title">Subscribe to Premium</div>
+                        <div class="ad-desc">
+                            Subscribe to unlock exclusive AY.com features, and
+                            enhance your experience further!
+                        </div>
+                        <button
+                            class="ad-button blue-button"
+                            onclick={() =>
+                                navigateToSection("premium", "/main/premium")}
+                        >
+                            Subscribe
+                        </button>
+                    </div>
+                {/if}
+            </div>
+        {/if}
     </div>
 </main>
 
@@ -656,7 +663,7 @@
     }
 
     .mid-bar {
-        width: 36rem;
+        min-width: 36rem;
         height: 100%;
         border-left: 1px solid rgb(47, 51, 54);
         border-right: 1px solid rgb(47, 51, 54);

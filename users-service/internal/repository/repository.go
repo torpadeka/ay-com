@@ -28,7 +28,6 @@ func (r *UserRepository) GetUserByEmail(ctx context.Context, email string) (*mod
 	if err := r.db.WithContext(ctx).Where("email = ?", email).First(&user).Error; err != nil {
 		return nil, err
 	}
-
 	return &user, nil
 }
 
@@ -40,7 +39,6 @@ func (r *UserRepository) GetUserByID(ctx context.Context, id int) (*model.User, 
 	return &user, nil
 }
 
-// Add this method to UserRepository
 func (r *UserRepository) GetVerificationCode(ctx context.Context, userID, code string, used bool, expiresAt time.Time) (*model.VerificationCode, error) {
 	var verificationCode model.VerificationCode
 	if err := r.db.WithContext(ctx).
@@ -52,12 +50,10 @@ func (r *UserRepository) GetVerificationCode(ctx context.Context, userID, code s
 	return &verificationCode, nil
 }
 
-// Add this method to update the VerificationCode
 func (r *UserRepository) UpdateVerificationCode(ctx context.Context, verificationCode *model.VerificationCode) error {
 	return r.db.WithContext(ctx).Save(verificationCode).Error
 }
 
-// Add this method to update the User
 func (r *UserRepository) UpdateUser(ctx context.Context, user *model.User) error {
 	return r.db.WithContext(ctx).
 		Model(&model.User{}).
@@ -91,7 +87,7 @@ func (r *UserRepository) GetUserByUsername(ctx context.Context, username string)
 func (r *UserRepository) GetGoogleAuthByGoogleID(ctx context.Context, googleID string) (*model.GoogleAuth, error) {
 	var googleAuth model.GoogleAuth
 	if err := r.db.WithContext(ctx).
-		Preload("User"). // Preload the associated User
+		Preload("User").
 		Where("google_id = ?", googleID).
 		First(&googleAuth).Error; err != nil {
 		return nil, err
@@ -186,4 +182,23 @@ func (r *UserRepository) CheckFollowStatus(ctx context.Context, followerID, foll
 		return false, err
 	}
 	return count > 0, nil
+}
+
+// New method for SearchUsers
+func (r *UserRepository) SearchUsers(ctx context.Context, query string) ([]*model.User, error) {
+	var users []*model.User
+	var offset int
+
+	// Build the query with ILIKE for case-insensitive search
+	query = "%" + query + "%"
+	err := r.db.WithContext(ctx).
+		Where("username ILIKE ? OR name ILIKE ?", query, query).
+		Limit(10).
+		Offset(offset).
+		Find(&users).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return users, nil
 }

@@ -88,6 +88,8 @@ func (r *CommunityRepository) ListCommunities(userID string, communityType strin
 		return nil, 0, fmt.Errorf("failed to count communities: %w", err)
 	}
 
+	r.logger.Debugf("Total communities: %v", total)
+
 	// Fetch communities with pagination
 	if err := dbQuery.Offset(int(offset)).Limit(int(pageSize)).Find(&communities).Error; err != nil {
 		r.logger.Errorf("Failed to fetch communities: %v", err)

@@ -261,6 +261,7 @@
                     };
                 });
                 totalPages = response.pagination.total_pages;
+                console.log("TOTAL PAGES IN MEMBERS LIST:", totalPages);
                 applyFilter(searchQuery);
             }
         } catch (err) {
@@ -276,7 +277,7 @@
         size: number = joinRequestsPageSize,
         query: string = joinRequestsSearchQuery
     ) {
-        if (!communityId || !userData?.userId || !isOwner) return;
+        if (!communityId || !userData?.userId) return;
         loadingJoinRequests = true;
         errorJoinRequests = null;
         try {
@@ -296,6 +297,7 @@
                     profilePictureUrl: userDetail?.profilePictureUrl || "",
                 };
             });
+            console.log("LIST COMMUNITY JOIN REQUESTS RESPONSE:", response);
             joinRequestsTotalPages = response.pagination.total_pages;
             applyJoinRequestsFilter(query);
         } catch (err) {
@@ -423,7 +425,6 @@
         joinRequestId: string,
         status: "APPROVED" | "REJECTED"
     ) {
-        if (!isOwner) return;
         try {
             await updateJoinRequest(communityId, joinRequestId, status);
             fetchJoinRequests(joinRequestsPage, joinRequestsPageSize);
@@ -2453,10 +2454,13 @@
                     <div class="about-section">
                         <h3>Creation Date</h3>
                         <p>
-                            {(new Date(community.createdAt)).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                            })}
+                            {new Date(community.createdAt).toLocaleDateString(
+                                "en-US",
+                                {
+                                    month: "short",
+                                    day: "numeric",
+                                }
+                            )}
                         </p>
                     </div>
                     <div class="about-section">
@@ -2551,7 +2555,7 @@
                                                 >
                                             </div>
                                             <div class="join-request-options">
-                                                {#if isOwner && jr.status === "PENDING"}
+                                                {#if jr.status === "PENDING"}
                                                     <button
                                                         class="blue-button"
                                                         onclick={() =>
@@ -2841,10 +2845,10 @@
     }
 
     .member-list {
-        max-height: 20rem;
         overflow-y: auto;
         margin-bottom: 1rem;
         width: 100%;
+        padding: 0.5rem 0;
     }
 
     .member-item {

@@ -37,6 +37,13 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 		panic(err)
 	}
 
+	messagesServiceAddr := os.Getenv("MESSAGES_SERVICE_ADDR")
+	messagesClient, err := handler.NewMessagesClient(messagesServiceAddr, logger, config)
+	if err != nil {
+		logger.Errorf("Failed to connect to Messages service: %v", err)
+		panic(err)
+	}
+
 	usersClient.SetupGoogleOauth(config)
 
 	r.GET("/swagger", ginSwagger.WrapHandler(swaggerFiles.Handler))
@@ -68,6 +75,8 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/follow", usersClient.FollowUserHandler())
 	protected.POST("/unfollow", usersClient.UnfollowUserHandler())
 	protected.POST("/check-follow", usersClient.CheckFollowStatusHandler())
+	protected.GET("/user/username/:username", usersClient.GetUserByUsernameHandler())
+	protected.GET("/user/search", usersClient.SearchUsersHandler())
 
 	protected.POST("/threads/create", threadsClient.CreateThreadHandler())
 	protected.POST("/threads/reply", threadsClient.CreateReplyHandler())
@@ -108,6 +117,19 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	adminProtected := protected.Group("/communities")
 	adminProtected.Use(handler.AdminMiddleware(config, logger))
 	adminProtected.POST("/:community_id/status", communitiesClient.UpdateCommunityStatusHandler())
+
+	// Messages Microservice Routes
+	protected.POST("/chat/rooms", messagesClient.CreateChatRoomHandler())
+	protected.POST("/chat/send", messagesClient.SendMessageHandler())
+	protected.POST("/chat/rooms/:room_id/participants", messagesClient.AddParticipantHandler())
+	protected.POST("/chat/rooms/:room_id/participants/:user_id", messagesClient.RemoveParticipantHandler())
+	protected.GET("/chat/rooms/:room_id/messages", messagesClient.GetMessagesHandler())
+	protected.GET("/chat/rooms/user", messagesClient.GetUserChatRoomsHandler())
+
+	// WebSocket endpoint for real-time chat
+	protected.GET("/chat/ws", func(c *gin.Context) {
+		messagesClient.HandleWebSocket(c)
+	})
 
 	return r
 }

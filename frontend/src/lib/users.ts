@@ -55,8 +55,8 @@ export interface UserInfo {
     profile_picture_url: string;
 }
 
-export interface GetUserByTokenResponse {
-    userId: number;
+export interface UserDetails {
+    userId: string;
     name: string;
     username: string;
     email: string;
@@ -67,25 +67,13 @@ export interface GetUserByTokenResponse {
     isPremium: boolean;
     isPrivate: boolean;
     isVerified: boolean;
-    isAdmin: boolean;
     registrationVerified: boolean;
+    deactivated: boolean;
+    createdAt: string;
 }
 
-export interface GetUserByIdResponse {
-    userId: number;
-    name: string;
-    username: string;
-    email: string;
-    profilePictureUrl: string;
-    bannerUrl: string;
-    bio: string;
-    isBanned: boolean;
-    isPremium: boolean;
-    isPrivate: boolean;
-    isVerified: boolean;
-    isAdmin: boolean;
-    registrationVerified: boolean;
-    createdAt: string;
+export interface SearchUsersResponse {
+    users: UserInfo[];
 }
 
 export interface FollowResponse {
@@ -97,6 +85,8 @@ export interface CheckFollowStatusResponse {
     is_following: boolean;
     message: string;
 }
+
+// Existing functions remain unchanged...
 
 export async function getSessionData(): Promise<SessionData | null> {
     try {
@@ -132,7 +122,6 @@ export async function startSessionRefresh() {
     let intervalId: NodeJS.Timeout | null = null;
 
     const refreshToken = async () => {
-        // Check if the app has a valid session with a refresh token
         const currentSession = await getSessionData();
         if (!currentSession || !currentSession.refreshToken) {
             return;
@@ -146,12 +135,9 @@ export async function startSessionRefresh() {
             );
             if (response.status === 200) {
                 const sessionData = await getSessionData();
-
                 session.set(sessionData);
             } else {
-                throw new Error(
-                    `Refresh failed with status ${response.status}`
-                );
+                throw new Error(`Refresh failed with status ${response.status}`);
             }
         } catch (error: unknown) {
             if (error instanceof AxiosError && error.response?.status === 401) {
@@ -185,14 +171,13 @@ export async function checkRegistrationAvailability(
     } catch (error: unknown) {
         if (error instanceof AxiosError)
             throw new Error(
-                `Error checkking credentials availability: ${error.response?.data.error}`
+                `Error checking credentials availability: ${error.response?.data.error}`
             );
         return null;
     }
 }
 
 export async function refreshSession(): Promise<SessionData | null> {
-    // Check if the app has a valid session with a refresh token
     const currentSession = await getSessionData();
     if (!currentSession || !currentSession.refreshToken) {
         return null;
@@ -205,7 +190,6 @@ export async function refreshSession(): Promise<SessionData | null> {
             { withCredentials: true }
         );
         if (response.status === 200) {
-            // Fetch updated session data after refresh
             const session = await getSessionData();
             if (!session) {
                 throw new Error("Failed to fetch session data after refresh");
@@ -244,9 +228,7 @@ export async function registerUser(formData: FormData): Promise<void> {
         }
     } catch (error: unknown) {
         if (error instanceof AxiosError)
-            throw new Error(
-                error.response?.data?.error || "Registration failed"
-            );
+            throw new Error(error.response?.data?.error || "Registration failed");
     }
 }
 
@@ -289,16 +271,12 @@ export async function logout(): Promise<void> {
                 throw new Error("Failed to logout");
             }
 
-            // Clear session store
             session.set(null);
-
             await new Promise((resolve) => setTimeout(resolve, 100));
             window.location.href = "/login";
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
-                throw new Error(
-                    error.response?.data?.error || "Failed to logout"
-                );
+                throw new Error(error.response?.data?.error || "Failed to logout");
             }
             throw new Error("Failed to logout");
         }
@@ -323,7 +301,6 @@ export async function verifyUser(
 
         if (response.status === 200) {
             const data = response.data;
-            // Handle different possible response structures
             const success =
                 data.success !== undefined
                     ? data.success
@@ -415,7 +392,7 @@ export async function getUserByToken(): Promise<GetUserByTokenResponse> {
 export async function completeGoogleUserData(
     formData: FormData
 ): Promise<void> {
-try {
+    try {
         await makeAuthenticatedRequest(async (accessToken) => {
             const response = await api.post(
                 "/complete-google-user-data",
@@ -460,7 +437,7 @@ export async function getUserById(
             }
 
             const {
-                userId: userIdFromResponse, // Rename to avoid shadowing
+                userId: userIdFromResponse,
                 name,
                 username,
                 email,
@@ -663,8 +640,7 @@ export async function checkFollowStatus(
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
                 throw new Error(
-                    error.response?.data?.error ||
-                        "Failed to check follow status"
+                    error.response?.data?.error || "Failed to check follow status"
                 );
             }
             throw new Error("Failed to check follow status");
@@ -674,3 +650,93 @@ export async function checkFollowStatus(
     return result;
 }
 
+export async function getUserByUsername(
+    username: string
+): Promise<UserDetails> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get(`/user/username/${username}`, {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch user by username");
+            }
+
+            const {
+                userId,
+                name,
+                username: userUsername,
+                email,
+                profilePictureUrl,
+                bannerUrl,
+                bio,
+                isBanned,
+                isPremium,
+                isPrivate,
+                isVerified,
+                registrationVerified,
+                deactivated,
+                createdAt,
+            } = response.data;
+
+            return {
+                userId,
+                name,
+                username: userUsername,
+                email,
+                profilePictureUrl,
+                bannerUrl,
+                bio: bio || "",
+                isBanned,
+                isPremium,
+                isPrivate,
+                isVerified,
+                registrationVerified,
+                deactivated,
+                createdAt,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to fetch user by username"
+                );
+            }
+            throw new Error("Failed to fetch user by username");
+        }
+    });
+
+    return result;
+}
+
+export async function searchUsers(
+    query: string
+): Promise<SearchUsersResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/user/search", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                params: { query },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to search users");
+            }
+
+            return { users: response.data.users as UserInfo[] };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to search users"
+                );
+            }
+            throw new Error("Failed to search users");
+        }
+    });
+
+    return result;
+}
