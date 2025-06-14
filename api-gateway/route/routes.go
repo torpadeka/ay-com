@@ -124,6 +124,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/chat/rooms/:room_id/participants", messagesClient.AddParticipantHandler())
 	protected.POST("/chat/rooms/:room_id/participants/:user_id", messagesClient.RemoveParticipantHandler())
 	protected.GET("/chat/rooms/:room_id/messages", messagesClient.GetMessagesHandler())
+	protected.GET("/chat/rooms/:room_id/participants", messagesClient.GetChatRoomParticipantsHandler())
 	protected.GET("/chat/rooms/user", messagesClient.GetUserChatRoomsHandler())
 
 	// WebSocket endpoint for real-time chat

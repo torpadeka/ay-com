@@ -421,3 +421,59 @@ func (s *MessagesService) GetUserChatRooms(ctx context.Context, req *proto.GetUs
 		ChatRooms: protoChatRooms,
 	}, nil
 }
+
+func (s *MessagesService) GetChatRoomParticipants(ctx context.Context, req *proto.GetChatRoomParticipantsRequest) (*proto.GetChatRoomParticipantsResponse, error) {
+	s.logger.Debug("Fetching chat room participants...")
+
+	if req.ChatRoomId == "" || req.UserId == "" {
+		s.logger.Error("Missing required fields")
+		return nil, status.Error(codes.InvalidArgument, "Chat room ID and user ID are required")
+	}
+
+	chatRoomID, err := strconv.Atoi(req.ChatRoomId)
+	if err != nil {
+		s.logger.Errorf("Invalid chat room ID: %s", req.ChatRoomId)
+		return nil, status.Error(codes.InvalidArgument, "Invalid chat room ID")
+	}
+
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		s.logger.Errorf("Invalid user ID: %s", req.UserId)
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+
+	// Check if the user is authorized (e.g., a participant of the chat room)
+	participants, err := s.repo.GetChatRoomParticipants(ctx, uint(chatRoomID))
+	if err != nil {
+		s.logger.Errorf("Failed to fetch participants: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to fetch participants")
+	}
+
+	// Convert participant IDs to strings for the response
+	protoParticipantIDs := make([]string, len(participants))
+	for i, pid := range participants {
+		protoParticipantIDs[i] = fmt.Sprint(pid)
+	}
+
+	// Optional: Verify the requesting user is a participant
+	if !contains(participants, userID) {
+		s.logger.Errorf("User %d is not a participant of chat room %d", userID, chatRoomID)
+		return nil, status.Error(codes.PermissionDenied, "User is not a participant")
+	}
+
+	s.logger.Infof("Chat room participants fetched: chat_room_id=%d, count=%d", chatRoomID, len(participants))
+	return &proto.GetChatRoomParticipantsResponse{
+		ParticipantIds: protoParticipantIDs,
+		Message:        "Participants fetched successfully",
+	}, nil
+}
+
+// Helper function to check if a user ID is in the participant list
+func contains(slice []int, item int) bool {
+	for _, s := range slice {
+		if s == item {
+			return true
+		}
+	}
+	return false
+}

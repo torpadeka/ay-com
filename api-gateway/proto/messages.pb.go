@@ -1229,6 +1229,110 @@ func (x *ChatRoomSummary) GetUnreadCount() int32 {
 	return 0
 }
 
+type GetChatRoomParticipantsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChatRoomId    string                 `protobuf:"bytes,1,opt,name=chat_room_id,json=chatRoomId,proto3" json:"chat_room_id,omitempty"` // Target chat room ID
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`               // User ID requesting the participant list (for authorization)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetChatRoomParticipantsRequest) Reset() {
+	*x = GetChatRoomParticipantsRequest{}
+	mi := &file_api_gateway_proto_messages_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetChatRoomParticipantsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetChatRoomParticipantsRequest) ProtoMessage() {}
+
+func (x *GetChatRoomParticipantsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_messages_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetChatRoomParticipantsRequest.ProtoReflect.Descriptor instead.
+func (*GetChatRoomParticipantsRequest) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_messages_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetChatRoomParticipantsRequest) GetChatRoomId() string {
+	if x != nil {
+		return x.ChatRoomId
+	}
+	return ""
+}
+
+func (x *GetChatRoomParticipantsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetChatRoomParticipantsResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ParticipantIds []string               `protobuf:"bytes,1,rep,name=participant_ids,json=participantIds,proto3" json:"participant_ids,omitempty"` // List of participant user IDs
+	Message        string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`                                     // Success or error message
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetChatRoomParticipantsResponse) Reset() {
+	*x = GetChatRoomParticipantsResponse{}
+	mi := &file_api_gateway_proto_messages_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetChatRoomParticipantsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetChatRoomParticipantsResponse) ProtoMessage() {}
+
+func (x *GetChatRoomParticipantsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_messages_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetChatRoomParticipantsResponse.ProtoReflect.Descriptor instead.
+func (*GetChatRoomParticipantsResponse) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_messages_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetChatRoomParticipantsResponse) GetParticipantIds() []string {
+	if x != nil {
+		return x.ParticipantIds
+	}
+	return nil
+}
+
+func (x *GetChatRoomParticipantsResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 var File_api_gateway_proto_messages_proto protoreflect.FileDescriptor
 
 const file_api_gateway_proto_messages_proto_rawDesc = "" +
@@ -1326,7 +1430,14 @@ const file_api_gateway_proto_messages_proto_rawDesc = "" +
 	"\x11is_direct_message\x18\x03 \x01(\bR\x0fisDirectMessage\x12!\n" +
 	"\flast_message\x18\x04 \x01(\tR\vlastMessage\x12&\n" +
 	"\x0flast_message_at\x18\x05 \x01(\tR\rlastMessageAt\x12!\n" +
-	"\funread_count\x18\x06 \x01(\x05R\vunreadCount2\xe7\x06\n" +
+	"\funread_count\x18\x06 \x01(\x05R\vunreadCount\"[\n" +
+	"\x1eGetChatRoomParticipantsRequest\x12 \n" +
+	"\fchat_room_id\x18\x01 \x01(\tR\n" +
+	"chatRoomId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"d\n" +
+	"\x1fGetChatRoomParticipantsResponse\x12'\n" +
+	"\x0fparticipant_ids\x18\x01 \x03(\tR\x0eparticipantIds\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage2\xd7\a\n" +
 	"\x0fMessagesService\x12S\n" +
 	"\x0eCreateChatRoom\x12\x1f.messages.CreateChatRoomRequest\x1a .messages.CreateChatRoomResponse\x12J\n" +
 	"\vSendMessage\x12\x1c.messages.SendMessageRequest\x1a\x1d.messages.SendMessageResponse\x12J\n" +
@@ -1337,7 +1448,8 @@ const file_api_gateway_proto_messages_proto_rawDesc = "" +
 	"\rUnsendMessage\x12\x1e.messages.UnsendMessageRequest\x1a\x1f.messages.UnsendMessageResponse\x12S\n" +
 	"\x0eSearchMessages\x12\x1f.messages.SearchMessagesRequest\x1a .messages.SearchMessagesResponse\x12Q\n" +
 	"\fJoinChatRoom\x12\x1d.messages.JoinChatRoomRequest\x1a\x1e.messages.JoinChatRoomResponse(\x010\x01\x12Y\n" +
-	"\x10GetUserChatRooms\x12!.messages.GetUserChatRoomsRequest\x1a\".messages.GetUserChatRoomsResponseB4Z2github.com/torpadeka/ay-com/messages-service/protob\x06proto3"
+	"\x10GetUserChatRooms\x12!.messages.GetUserChatRoomsRequest\x1a\".messages.GetUserChatRoomsResponse\x12n\n" +
+	"\x17GetChatRoomParticipants\x12(.messages.GetChatRoomParticipantsRequest\x1a).messages.GetChatRoomParticipantsResponseB4Z2github.com/torpadeka/ay-com/messages-service/protob\x06proto3"
 
 var (
 	file_api_gateway_proto_messages_proto_rawDescOnce sync.Once
@@ -1351,30 +1463,32 @@ func file_api_gateway_proto_messages_proto_rawDescGZIP() []byte {
 	return file_api_gateway_proto_messages_proto_rawDescData
 }
 
-var file_api_gateway_proto_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_api_gateway_proto_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_api_gateway_proto_messages_proto_goTypes = []any{
-	(*CreateChatRoomRequest)(nil),      // 0: messages.CreateChatRoomRequest
-	(*CreateChatRoomResponse)(nil),     // 1: messages.CreateChatRoomResponse
-	(*SendMessageRequest)(nil),         // 2: messages.SendMessageRequest
-	(*SendMessageResponse)(nil),        // 3: messages.SendMessageResponse
-	(*GetMessagesRequest)(nil),         // 4: messages.GetMessagesRequest
-	(*GetMessagesResponse)(nil),        // 5: messages.GetMessagesResponse
-	(*AddParticipantRequest)(nil),      // 6: messages.AddParticipantRequest
-	(*AddParticipantResponse)(nil),     // 7: messages.AddParticipantResponse
-	(*RemoveParticipantRequest)(nil),   // 8: messages.RemoveParticipantRequest
-	(*RemoveParticipantResponse)(nil),  // 9: messages.RemoveParticipantResponse
-	(*DeleteConversationRequest)(nil),  // 10: messages.DeleteConversationRequest
-	(*DeleteConversationResponse)(nil), // 11: messages.DeleteConversationResponse
-	(*UnsendMessageRequest)(nil),       // 12: messages.UnsendMessageRequest
-	(*UnsendMessageResponse)(nil),      // 13: messages.UnsendMessageResponse
-	(*SearchMessagesRequest)(nil),      // 14: messages.SearchMessagesRequest
-	(*SearchMessagesResponse)(nil),     // 15: messages.SearchMessagesResponse
-	(*JoinChatRoomRequest)(nil),        // 16: messages.JoinChatRoomRequest
-	(*JoinChatRoomResponse)(nil),       // 17: messages.JoinChatRoomResponse
-	(*Message)(nil),                    // 18: messages.Message
-	(*GetUserChatRoomsRequest)(nil),    // 19: messages.GetUserChatRoomsRequest
-	(*GetUserChatRoomsResponse)(nil),   // 20: messages.GetUserChatRoomsResponse
-	(*ChatRoomSummary)(nil),            // 21: messages.ChatRoomSummary
+	(*CreateChatRoomRequest)(nil),           // 0: messages.CreateChatRoomRequest
+	(*CreateChatRoomResponse)(nil),          // 1: messages.CreateChatRoomResponse
+	(*SendMessageRequest)(nil),              // 2: messages.SendMessageRequest
+	(*SendMessageResponse)(nil),             // 3: messages.SendMessageResponse
+	(*GetMessagesRequest)(nil),              // 4: messages.GetMessagesRequest
+	(*GetMessagesResponse)(nil),             // 5: messages.GetMessagesResponse
+	(*AddParticipantRequest)(nil),           // 6: messages.AddParticipantRequest
+	(*AddParticipantResponse)(nil),          // 7: messages.AddParticipantResponse
+	(*RemoveParticipantRequest)(nil),        // 8: messages.RemoveParticipantRequest
+	(*RemoveParticipantResponse)(nil),       // 9: messages.RemoveParticipantResponse
+	(*DeleteConversationRequest)(nil),       // 10: messages.DeleteConversationRequest
+	(*DeleteConversationResponse)(nil),      // 11: messages.DeleteConversationResponse
+	(*UnsendMessageRequest)(nil),            // 12: messages.UnsendMessageRequest
+	(*UnsendMessageResponse)(nil),           // 13: messages.UnsendMessageResponse
+	(*SearchMessagesRequest)(nil),           // 14: messages.SearchMessagesRequest
+	(*SearchMessagesResponse)(nil),          // 15: messages.SearchMessagesResponse
+	(*JoinChatRoomRequest)(nil),             // 16: messages.JoinChatRoomRequest
+	(*JoinChatRoomResponse)(nil),            // 17: messages.JoinChatRoomResponse
+	(*Message)(nil),                         // 18: messages.Message
+	(*GetUserChatRoomsRequest)(nil),         // 19: messages.GetUserChatRoomsRequest
+	(*GetUserChatRoomsResponse)(nil),        // 20: messages.GetUserChatRoomsResponse
+	(*ChatRoomSummary)(nil),                 // 21: messages.ChatRoomSummary
+	(*GetChatRoomParticipantsRequest)(nil),  // 22: messages.GetChatRoomParticipantsRequest
+	(*GetChatRoomParticipantsResponse)(nil), // 23: messages.GetChatRoomParticipantsResponse
 }
 var file_api_gateway_proto_messages_proto_depIdxs = []int32{
 	18, // 0: messages.GetMessagesResponse.messages:type_name -> messages.Message
@@ -1391,18 +1505,20 @@ var file_api_gateway_proto_messages_proto_depIdxs = []int32{
 	14, // 11: messages.MessagesService.SearchMessages:input_type -> messages.SearchMessagesRequest
 	16, // 12: messages.MessagesService.JoinChatRoom:input_type -> messages.JoinChatRoomRequest
 	19, // 13: messages.MessagesService.GetUserChatRooms:input_type -> messages.GetUserChatRoomsRequest
-	1,  // 14: messages.MessagesService.CreateChatRoom:output_type -> messages.CreateChatRoomResponse
-	3,  // 15: messages.MessagesService.SendMessage:output_type -> messages.SendMessageResponse
-	5,  // 16: messages.MessagesService.GetMessages:output_type -> messages.GetMessagesResponse
-	7,  // 17: messages.MessagesService.AddParticipant:output_type -> messages.AddParticipantResponse
-	9,  // 18: messages.MessagesService.RemoveParticipant:output_type -> messages.RemoveParticipantResponse
-	11, // 19: messages.MessagesService.DeleteConversation:output_type -> messages.DeleteConversationResponse
-	13, // 20: messages.MessagesService.UnsendMessage:output_type -> messages.UnsendMessageResponse
-	15, // 21: messages.MessagesService.SearchMessages:output_type -> messages.SearchMessagesResponse
-	17, // 22: messages.MessagesService.JoinChatRoom:output_type -> messages.JoinChatRoomResponse
-	20, // 23: messages.MessagesService.GetUserChatRooms:output_type -> messages.GetUserChatRoomsResponse
-	14, // [14:24] is the sub-list for method output_type
-	4,  // [4:14] is the sub-list for method input_type
+	22, // 14: messages.MessagesService.GetChatRoomParticipants:input_type -> messages.GetChatRoomParticipantsRequest
+	1,  // 15: messages.MessagesService.CreateChatRoom:output_type -> messages.CreateChatRoomResponse
+	3,  // 16: messages.MessagesService.SendMessage:output_type -> messages.SendMessageResponse
+	5,  // 17: messages.MessagesService.GetMessages:output_type -> messages.GetMessagesResponse
+	7,  // 18: messages.MessagesService.AddParticipant:output_type -> messages.AddParticipantResponse
+	9,  // 19: messages.MessagesService.RemoveParticipant:output_type -> messages.RemoveParticipantResponse
+	11, // 20: messages.MessagesService.DeleteConversation:output_type -> messages.DeleteConversationResponse
+	13, // 21: messages.MessagesService.UnsendMessage:output_type -> messages.UnsendMessageResponse
+	15, // 22: messages.MessagesService.SearchMessages:output_type -> messages.SearchMessagesResponse
+	17, // 23: messages.MessagesService.JoinChatRoom:output_type -> messages.JoinChatRoomResponse
+	20, // 24: messages.MessagesService.GetUserChatRooms:output_type -> messages.GetUserChatRoomsResponse
+	23, // 25: messages.MessagesService.GetChatRoomParticipants:output_type -> messages.GetChatRoomParticipantsResponse
+	15, // [15:26] is the sub-list for method output_type
+	4,  // [4:15] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name
@@ -1419,7 +1535,7 @@ func file_api_gateway_proto_messages_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_gateway_proto_messages_proto_rawDesc), len(file_api_gateway_proto_messages_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

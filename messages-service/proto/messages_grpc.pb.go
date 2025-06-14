@@ -19,16 +19,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MessagesService_CreateChatRoom_FullMethodName     = "/messages.MessagesService/CreateChatRoom"
-	MessagesService_SendMessage_FullMethodName        = "/messages.MessagesService/SendMessage"
-	MessagesService_GetMessages_FullMethodName        = "/messages.MessagesService/GetMessages"
-	MessagesService_AddParticipant_FullMethodName     = "/messages.MessagesService/AddParticipant"
-	MessagesService_RemoveParticipant_FullMethodName  = "/messages.MessagesService/RemoveParticipant"
-	MessagesService_DeleteConversation_FullMethodName = "/messages.MessagesService/DeleteConversation"
-	MessagesService_UnsendMessage_FullMethodName      = "/messages.MessagesService/UnsendMessage"
-	MessagesService_SearchMessages_FullMethodName     = "/messages.MessagesService/SearchMessages"
-	MessagesService_JoinChatRoom_FullMethodName       = "/messages.MessagesService/JoinChatRoom"
-	MessagesService_GetUserChatRooms_FullMethodName   = "/messages.MessagesService/GetUserChatRooms"
+	MessagesService_CreateChatRoom_FullMethodName          = "/messages.MessagesService/CreateChatRoom"
+	MessagesService_SendMessage_FullMethodName             = "/messages.MessagesService/SendMessage"
+	MessagesService_GetMessages_FullMethodName             = "/messages.MessagesService/GetMessages"
+	MessagesService_AddParticipant_FullMethodName          = "/messages.MessagesService/AddParticipant"
+	MessagesService_RemoveParticipant_FullMethodName       = "/messages.MessagesService/RemoveParticipant"
+	MessagesService_DeleteConversation_FullMethodName      = "/messages.MessagesService/DeleteConversation"
+	MessagesService_UnsendMessage_FullMethodName           = "/messages.MessagesService/UnsendMessage"
+	MessagesService_SearchMessages_FullMethodName          = "/messages.MessagesService/SearchMessages"
+	MessagesService_JoinChatRoom_FullMethodName            = "/messages.MessagesService/JoinChatRoom"
+	MessagesService_GetUserChatRooms_FullMethodName        = "/messages.MessagesService/GetUserChatRooms"
+	MessagesService_GetChatRoomParticipants_FullMethodName = "/messages.MessagesService/GetChatRoomParticipants"
 )
 
 // MessagesServiceClient is the client API for MessagesService service.
@@ -55,6 +56,8 @@ type MessagesServiceClient interface {
 	JoinChatRoom(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[JoinChatRoomRequest, JoinChatRoomResponse], error)
 	// Get a user's current chat rooms with pagination
 	GetUserChatRooms(ctx context.Context, in *GetUserChatRoomsRequest, opts ...grpc.CallOption) (*GetUserChatRoomsResponse, error)
+	// Get participants of a chat room
+	GetChatRoomParticipants(ctx context.Context, in *GetChatRoomParticipantsRequest, opts ...grpc.CallOption) (*GetChatRoomParticipantsResponse, error)
 }
 
 type messagesServiceClient struct {
@@ -168,6 +171,16 @@ func (c *messagesServiceClient) GetUserChatRooms(ctx context.Context, in *GetUse
 	return out, nil
 }
 
+func (c *messagesServiceClient) GetChatRoomParticipants(ctx context.Context, in *GetChatRoomParticipantsRequest, opts ...grpc.CallOption) (*GetChatRoomParticipantsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetChatRoomParticipantsResponse)
+	err := c.cc.Invoke(ctx, MessagesService_GetChatRoomParticipants_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MessagesServiceServer is the server API for MessagesService service.
 // All implementations must embed UnimplementedMessagesServiceServer
 // for forward compatibility.
@@ -192,6 +205,8 @@ type MessagesServiceServer interface {
 	JoinChatRoom(grpc.BidiStreamingServer[JoinChatRoomRequest, JoinChatRoomResponse]) error
 	// Get a user's current chat rooms with pagination
 	GetUserChatRooms(context.Context, *GetUserChatRoomsRequest) (*GetUserChatRoomsResponse, error)
+	// Get participants of a chat room
+	GetChatRoomParticipants(context.Context, *GetChatRoomParticipantsRequest) (*GetChatRoomParticipantsResponse, error)
 	mustEmbedUnimplementedMessagesServiceServer()
 }
 
@@ -231,6 +246,9 @@ func (UnimplementedMessagesServiceServer) JoinChatRoom(grpc.BidiStreamingServer[
 }
 func (UnimplementedMessagesServiceServer) GetUserChatRooms(context.Context, *GetUserChatRoomsRequest) (*GetUserChatRoomsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUserChatRooms not implemented")
+}
+func (UnimplementedMessagesServiceServer) GetChatRoomParticipants(context.Context, *GetChatRoomParticipantsRequest) (*GetChatRoomParticipantsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetChatRoomParticipants not implemented")
 }
 func (UnimplementedMessagesServiceServer) mustEmbedUnimplementedMessagesServiceServer() {}
 func (UnimplementedMessagesServiceServer) testEmbeddedByValue()                         {}
@@ -422,6 +440,24 @@ func _MessagesService_GetUserChatRooms_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MessagesService_GetChatRoomParticipants_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetChatRoomParticipantsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MessagesServiceServer).GetChatRoomParticipants(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MessagesService_GetChatRoomParticipants_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MessagesServiceServer).GetChatRoomParticipants(ctx, req.(*GetChatRoomParticipantsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MessagesService_ServiceDesc is the grpc.ServiceDesc for MessagesService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -464,6 +500,10 @@ var MessagesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserChatRooms",
 			Handler:    _MessagesService_GetUserChatRooms_Handler,
+		},
+		{
+			MethodName: "GetChatRoomParticipants",
+			Handler:    _MessagesService_GetChatRoomParticipants_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

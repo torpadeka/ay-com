@@ -1,7 +1,16 @@
 <script lang="ts">
-    import { ArrowLeft, LucideMessageSquarePlus, Send } from "lucide-svelte";
+    import {
+        ArrowLeft,
+        ArrowUpFromLine,
+        Boxes,
+        LucideMessageSquarePlus,
+        Send,
+        X,
+        FileBadge, // Import X icon for remove button
+    } from "lucide-svelte";
     import {
         getUserByToken,
+        getUserById,
         type GetUserByTokenResponse,
         searchUsers,
         type UserInfo,
@@ -11,28 +20,39 @@
         getMessages,
         getUserChatRooms,
         connectToWebSocket,
+        getChatRoomParticipants,
         type Message,
         type ChatRoomSummary,
+        sendMessage,
     } from "../lib/messages";
     import { onMount, onDestroy } from "svelte";
+
+    interface ExtendedChatRoomSummary extends ChatRoomSummary {
+        otherParticipant?: GetUserByTokenResponse;
+    }
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let searchQuery = $state("");
     let isModalOpen = $state(false);
     let searchedUsers = $state<UserInfo[]>([]);
     let selectedUsers = $state<Map<string, boolean>>(new Map());
-    let chatRooms = $state<ChatRoomSummary[]>([]);
+    let chatRooms = $state<ExtendedChatRoomSummary[]>([]);
     let selectedChatRoomId = $state<string | null>(null);
     let messages = $state<Message[]>([]);
     let newMessage = $state("");
+    let selectedFiles = $state<File[]>([]);
     let ws: WebSocket | null = $state(null);
+    let userProfiles = $state<Map<string, GetUserByTokenResponse>>(new Map());
+    let fileInput: HTMLInputElement | null = $state(null);
 
     onMount(async () => {
         userData = await getUserByToken();
         if (userData) {
             const result = await getUserChatRooms(userData.userId.toString());
-            console.log("CHAT ROOMS FETCHED:", result);
-            chatRooms = result.chat_rooms;
+            chatRooms = result.chat_rooms as ExtendedChatRoomSummary[];
+            await fetchChatRoomParticipants();
+        } else {
+            console.error("User data not loaded");
         }
     });
 
@@ -46,7 +66,9 @@
         if (searchQuery.trim()) {
             try {
                 const result = await searchUsers(searchQuery);
-                searchedUsers = result.users;
+                searchedUsers = result.users.filter(
+                    (user) => user.user_id !== userData?.userId.toString()
+                );
             } catch (error) {
                 console.error("Search failed:", error);
                 searchedUsers = [];
@@ -70,10 +92,29 @@
         if (userData && selectedUsers.size > 0) {
             const participantIds = Array.from(selectedUsers.keys());
             participantIds.push(userData.userId.toString());
+            let name: string | undefined = undefined;
+            if (participantIds.length > 2) {
+                const names = await Promise.all(
+                    participantIds
+                        .filter((id) => id !== userData!.userId.toString())
+                        .map(async (id) => {
+                            let profile = userProfiles.get(id);
+                            if (!profile) {
+                                profile = await getUserById(id);
+                                if (profile) userProfiles.set(id, profile);
+                            }
+                            return (
+                                profile?.name || profile?.username || "Unknown"
+                            );
+                        })
+                );
+                name = names.join(", ");
+            }
             try {
                 const request = {
                     creator_id: userData.userId.toString(),
                     participant_ids: participantIds,
+                    name,
                     is_direct_message: participantIds.length === 2,
                 };
                 const response = await createChatRoom(request);
@@ -82,13 +123,21 @@
                     const updatedRooms = await getUserChatRooms(
                         userData.userId.toString()
                     );
-                    chatRooms = updatedRooms.chat_rooms;
+                    chatRooms = updatedRooms.chat_rooms.map((room) => {
+                        const existingRoom = chatRooms.find(
+                            (r) => r.chat_room_id === room.chat_room_id
+                        );
+                        return existingRoom || room;
+                    }) as ExtendedChatRoomSummary[];
+                    await fetchChatRoomParticipants();
                     selectedChatRoomId = response.chat_room_id;
-                    await loadMessages(
-                        response.chat_room_id,
-                        userData.userId.toString()
-                    );
-                    connectWebSocket(response.chat_room_id);
+                    if (userData) {
+                        await loadMessages(
+                            response.chat_room_id,
+                            userData.userId.toString()
+                        );
+                        connectWebSocket(response.chat_room_id);
+                    }
                 } else {
                     console.error("Create chat failed:", response);
                 }
@@ -109,25 +158,33 @@
         }
     }
 
-    function sendNewMessage() {
-        if (
-            userData &&
-            selectedChatRoomId &&
-            newMessage.trim() &&
-            ws &&
-            ws.readyState === WebSocket.OPEN
-        ) {
-            try {
-                const request = {
-                    user_id: userData.userId.toString(),
-                    chat_room_id: selectedChatRoomId,
-                    content: newMessage,
-                };
-                ws.send(JSON.stringify(request));
-                newMessage = "";
-            } catch (error) {
-                console.error("Failed to send message via WebSocket:", error);
+    async function sendNewMessage() {
+        if (!userData || !selectedChatRoomId) {
+            console.error(
+                "Cannot send message: userData or selectedChatRoomId is null",
+                { userData, selectedChatRoomId }
+            );
+            return;
+        }
+        try {
+            const request = {
+                user_id: userData.userId.toString(),
+                chat_room_id: selectedChatRoomId,
+                content: newMessage.trim() || "",
+                files: selectedFiles as File[], // Explicitly cast to File[]
+            };
+            console.log("Sending message with request:", request);
+            await sendMessage(request);
+            newMessage = "";
+            selectedFiles = [];
+            if (userData) {
+                await loadMessages(
+                    selectedChatRoomId,
+                    userData.userId.toString()
+                );
             }
+        } catch (error) {
+            console.error("Failed to send message:", error);
         }
     }
 
@@ -191,6 +248,54 @@
                 });
         }
     }
+
+    async function fetchChatRoomParticipants() {
+        if (userData) {
+            const promises = chatRooms.map(async (chatRoom) => {
+                if (chatRoom.is_direct_message) {
+                    const result = await getChatRoomParticipants(
+                        chatRoom.chat_room_id,
+                        userData!.userId.toString()
+                    );
+                    const otherParticipantId = result.participant_ids.find(
+                        (id) => id !== userData!.userId.toString()
+                    );
+                    if (otherParticipantId) {
+                        let profile = userProfiles.get(otherParticipantId);
+                        if (!profile) {
+                            profile = await getUserById(otherParticipantId);
+                            if (profile)
+                                userProfiles.set(otherParticipantId, profile);
+                        }
+                        return { ...chatRoom, otherParticipant: profile };
+                    }
+                }
+                return chatRoom;
+            });
+            chatRooms = (await Promise.all(
+                promises
+            )) as ExtendedChatRoomSummary[];
+        }
+    }
+
+    function handleFileChange(event: Event) {
+        const target = event.target as HTMLInputElement;
+        if (target.files) {
+            selectedFiles = Array.from(target.files) as File[]; // Explicitly cast to File[]
+        }
+    }
+
+    function triggerFileInput() {
+        if (fileInput) {
+            fileInput.click();
+        } else {
+            console.error("fileInput is not bound");
+        }
+    }
+
+    function removeFile(index: number) {
+        selectedFiles = selectedFiles.filter((_, i) => i !== index);
+    }
 </script>
 
 <main>
@@ -217,11 +322,12 @@
                 </div>
             </div>
             <div class="chat-rooms">
-                {#each chatRooms as chatRoom}
+                {#each chatRooms as chatRoom (chatRoom.chat_room_id)}
                     <div
-                        class="chat-room-item"
-                        class:selected={selectedChatRoomId ===
-                            chatRoom.chat_room_id}
+                        class={"chat-room-item themed-hover " +
+                            (selectedChatRoomId === chatRoom.chat_room_id
+                                ? "themed-selected"
+                                : "")}
                         onclick={() => selectChatRoom(chatRoom.chat_room_id)}
                         role="button"
                         tabindex="0"
@@ -229,7 +335,23 @@
                             e.key === "Enter" &&
                             selectChatRoom(chatRoom.chat_room_id)}
                     >
-                        {chatRoom.name}
+                        {#if chatRoom.is_direct_message && chatRoom.otherParticipant}
+                            <img
+                                src={chatRoom.otherParticipant
+                                    .profilePictureUrl || "/default-avatar.png"}
+                                alt="#"
+                                class="user-icon"
+                            />
+                            <span
+                                >{chatRoom.otherParticipant.name ||
+                                    chatRoom.otherParticipant.username}</span
+                            >
+                        {:else}
+                            <div class="user-icon group">
+                                <Boxes size={20} />
+                            </div>
+                            <span>{chatRoom.name || "Unnamed Group"}</span>
+                        {/if}
                     </div>
                 {/each}
             </div>
@@ -238,34 +360,126 @@
             {#if selectedChatRoomId}
                 <div class="messages-container">
                     <div class="messages">
-                        {#each messages as message}
-                            <div
-                                class="message-bubble"
-                                class:self={message.user_id ===
-                                    userData?.userId.toString()}
-                            >
-                                {message.content}
-                            </div>
+                        {#each messages as message (message.id)}
+                            {#if message.user_id === userData?.userId.toString()}
+                                <div class="message">
+                                    <div
+                                        class="message-bubble"
+                                        class:self={message.user_id ===
+                                            userData?.userId.toString()}
+                                    >
+                                        <span>{message.content}</span>
+                                        {#if message.media_urls && message.media_urls.length > 0}
+                                            {#each message.media_urls as url}
+                                                <img
+                                                    src={url}
+                                                    alt="Attached media"
+                                                    class="media-preview"
+                                                />
+                                            {/each}
+                                        {/if}
+                                    </div>
+                                    <div class="message-icon">
+                                        <img
+                                            src={message.user_id ===
+                                            userData?.userId.toString()
+                                                ? userData.profilePictureUrl
+                                                : userProfiles.get(
+                                                      message.user_id
+                                                  )?.profilePictureUrl}
+                                            alt="#"
+                                            class="user-icon"
+                                        />
+                                    </div>
+                                </div>
+                            {:else}
+                                <div class="message">
+                                    <div class="message-icon">
+                                        <img
+                                            src={message.user_id ===
+                                            userData?.userId.toString()
+                                                ? userData.profilePictureUrl
+                                                : userProfiles.get(
+                                                      message.user_id
+                                                  )?.profilePictureUrl}
+                                            alt="#"
+                                            class="user-icon"
+                                        />
+                                    </div>
+                                    <div
+                                        class="message-bubble"
+                                        class:self={message.user_id ===
+                                            userData?.userId.toString()}
+                                    >
+                                        <span>{message.content}</span>
+                                        {#if message.media_urls && message.media_urls.length > 0}
+                                            {#each message.media_urls as url}
+                                                <img
+                                                    src={url}
+                                                    alt="Attached media"
+                                                    class="media-preview"
+                                                />
+                                            {/each}
+                                        {/if}
+                                    </div>
+                                </div>
+                            {/if}
                         {/each}
+                    </div>
+                    <div class="file-list">
+                        {#if selectedFiles.length > 0}
+                            {#each selectedFiles as file, index (index)}
+                                <div class="file-item">
+                                    <FileBadge size={20} />
+                                    <span class="file-name">{file.name}</span>
+                                    <button
+                                        class="remove-file"
+                                        onclick={() => removeFile(index)}
+                                    >
+                                        <X size={16} />
+                                    </button>
+                                </div>
+                            {/each}
+                        {/if}
                     </div>
                     <div class="message-input">
                         <input
                             type="text"
                             bind:value={newMessage}
                             placeholder="Type a message..."
+                            class="input-bar"
                             onkeydown={(e) =>
                                 e.key === "Enter" && sendNewMessage()}
                         />
                         <button
+                            onclick={triggerFileInput}
+                            class="blue-button"
+                            title="Attach files"
+                            aria-label="Upload Files"
+                        >
+                            <ArrowUpFromLine size={20} />
+                        </button>
+                        <input
+                            type="file"
+                            multiple
+                            bind:this={fileInput}
+                            onchange={handleFileChange}
+                            class="file-input"
+                        />
+                        <button
                             onclick={sendNewMessage}
-                            disabled={!newMessage.trim()}
+                            disabled={!newMessage.trim() &&
+                                selectedFiles.length === 0}
+                            class="blue-button"
                         >
                             <Send size={20} />
                         </button>
                     </div>
                 </div>
             {:else}
-                <p>Select a chat room to start messaging.</p>
+                <div class="message-list-placeholder">
+                    Select a chat room to start messaging.
+                </div>
             {/if}
         </div>
 
@@ -301,18 +515,13 @@
                                     />
                                 {/if}
                             {/each}
-                            <!-- Debug log -->
-                            <p>
-                                Selected users count: {Array.from(selectedUsers)
-                                    .length}
-                            </p>
                         </div>
                     {/if}
                     {#if searchedUsers.length > 0}
                         <div class="user-list">
                             {#each searchedUsers as user}
                                 <div
-                                    class="user-item"
+                                    class="user-item themed-hover"
                                     class:selected={selectedUsers.has(
                                         user.user_id
                                     )}
@@ -335,13 +544,15 @@
                                 </div>
                             {/each}
                         </div>
-                        <button
-                            class="create-chat-button blue-button"
-                            onclick={createNewChat}
-                            disabled={selectedUsers.size === 0}
-                        >
-                            Create Chat
-                        </button>
+                        <div class="create-chat-container">
+                            <button
+                                class="create-chat-button blue-button"
+                                onclick={createNewChat}
+                                disabled={selectedUsers.size === 0}
+                            >
+                                Create Chat
+                            </button>
+                        </div>
                     {:else if searchQuery.trim() && searchedUsers.length === 0}
                         <p>No users found.</p>
                     {/if}
@@ -362,7 +573,7 @@
     }
 
     .left-bar {
-        width: 24rem;
+        width: 20rem;
         height: 100%;
         border-right: 1px solid rgb(47, 51, 54);
         display: flex;
@@ -372,7 +583,7 @@
     }
 
     .right-bar {
-        width: 28rem;
+        width: 32rem;
         height: 100%;
         display: flex;
         flex-direction: column;
@@ -473,33 +684,44 @@
         justify-content: center;
         align-items: start;
         max-height: 20rem;
+        gap: 0.2rem;
     }
 
     .user-item {
+        width: 100%;
         display: flex;
-        justify-content: center;
+        justify-content: start;
         align-items: center;
         padding: 0.5rem 0.5rem;
         gap: 0.4rem;
         cursor: pointer;
-        &:hover {
-            background-color: #e1e1e1;
-        }
     }
 
     .user-item.selected {
         border: 2px solid #1da1f2;
+        border-radius: 1rem;
+    }
+
+    .create-chat-container {
+        width: 100%;
+        display: flex;
+        justify-content: end;
+        align-items: center;
     }
 
     .user-icon {
         width: 30px;
         height: 30px;
         border-radius: 50%;
-        margin-right: 0.5rem;
         display: flex;
         flex-direction: row;
         justify-content: center;
         align-items: center;
+    }
+
+    .user-icon,
+    .group {
+        border: 1px solid rgb(47, 51, 54);
     }
 
     .chat-rooms {
@@ -508,16 +730,18 @@
     }
 
     .chat-room-item {
+        display: flex;
+        flex-direction: row;
+        justify-content: start;
+        align-items: center;
+        gap: 0.5rem;
         padding: 0.5rem 1rem;
         cursor: pointer;
+        border-bottom: 1px solid rgb(47, 51, 54);
+
         &:hover {
             background-color: #f1f1f1;
         }
-    }
-
-    .chat-room-item.selected {
-        background-color: #e0e0e0;
-        font-weight: bold;
     }
 
     .messages-container {
@@ -534,12 +758,26 @@
         padding: 0.5rem 1rem;
     }
 
+    .message {
+        display: flex;
+        justify-content: start;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.5rem;
+    }
+
+    .message-icon {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+    }
+
     .message-bubble {
         max-width: 70%;
         padding: 0.5rem 1rem;
-        margin: 0.5rem 0;
         border-radius: 0.5rem;
-        background-color: #e9ecef;
+        border: 1px solid rgb(47, 51, 54);
     }
 
     .message-bubble.self {
@@ -553,25 +791,64 @@
         gap: 0.5rem;
         padding: 0.5rem;
         border-top: 1px solid rgb(47, 51, 54);
+        justify-content: center;
+        align-items: center;
     }
 
-    .message-input input {
+    .message-input input[type="text"] {
         flex-grow: 1;
         padding: 0.5rem;
-        border: 1px solid #ccc;
         border-radius: 0.25rem;
     }
 
-    .message-input button {
-        padding: 0.5rem;
-        background-color: #1da1f2;
-        color: white;
-        border: none;
+    .message-input .file-input {
+        display: none; // Hide the file input
+    }
+
+    .message-list-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .media-preview {
+        max-width: 100px;
+        max-height: 100px;
+        margin-top: 0.5rem;
         border-radius: 0.25rem;
+    }
+
+    .file-list {
+        padding: 0.5rem 1rem;
+        max-height: 100px;
+        overflow-y: auto;
+        border-bottom: 1px solid rgb(47, 51, 54);
+    }
+
+    .file-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.25rem;
+        padding: 0.25rem;
+        background-color: #f9f9f9;
+        border-radius: 0.25rem;
+    }
+
+    .file-name {
+        flex-grow: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .remove-file {
+        background: none;
+        border: none;
         cursor: pointer;
-        &:disabled {
-            background-color: #cccccc;
-            cursor: not-allowed;
-        }
+        color: #dc3545;
+        padding: 0;
     }
 </style>

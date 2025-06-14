@@ -166,7 +166,7 @@ func (r *MessageRepository) UnsendMessage(ctx context.Context, messageID uint, u
 func (r *MessageRepository) SearchMessages(ctx context.Context, chatRoomID uint, userID int, searchQuery string) ([]model.Message, error) {
 	query := r.db.WithContext(ctx).Model(&model.Message{}).
 		Where("chat_room_id = ?", chatRoomID).
-		Where("user_id = ?", userID). // Add this line
+		Where("user_id = ?", userID).
 		Where("deleted_at IS NULL").
 		Where("is_unsent = false").
 		Where("content ILIKE ?", "%"+searchQuery+"%").
@@ -209,7 +209,6 @@ func (r *MessageRepository) GetUserChatRooms(ctx context.Context, userID int) ([
 		Joins("LEFT JOIN (?) msg ON msg.chat_room_id = chat_rooms.id",
 			subquery).
 		Joins("INNER JOIN chat_room_participants ON chat_room_participants.chat_room_id = chat_rooms.id").
-		// Add LEFT JOIN with messages table to calculate unread_count
 		Joins("LEFT JOIN messages ON messages.chat_room_id = chat_rooms.id AND messages.deleted_at IS NULL").
 		Where("chat_room_participants.user_id = ?", userID).
 		Where("chat_rooms.deleted_at IS NULL").
@@ -234,4 +233,26 @@ func (r *MessageRepository) GetUserChatRooms(ctx context.Context, userID int) ([
 	}
 
 	return chatRooms, nil
+}
+
+func (r *MessageRepository) GetChatRoomParticipants(ctx context.Context, chatRoomID uint) ([]int, error) {
+	var participants []struct {
+		UserID int `gorm:"column:user_id"`
+	}
+	if err := r.db.WithContext(ctx).Model(&model.ChatRoomParticipant{}).
+		Where("chat_room_id = ?", chatRoomID).
+		Select("user_id").
+		Find(&participants).Error; err != nil {
+		r.logger.Errorf("Failed to fetch participants for chat room %d: %v", chatRoomID, err)
+		return nil, err
+	}
+
+	// Convert to slice of ints
+	result := make([]int, len(participants))
+	for i, p := range participants {
+		result[i] = p.UserID
+	}
+
+	r.logger.Infof("Fetched participants for chat room %d: count=%d", chatRoomID, len(result))
+	return result, nil
 }

@@ -9,7 +9,9 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/torpadeka/ay-com/api-gateway/model"
 	"github.com/torpadeka/ay-com/api-gateway/proto"
+	"github.com/torpadeka/ay-com/api-gateway/storage"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
@@ -17,6 +19,7 @@ import (
 type MessagesClient struct {
 	client   proto.MessagesServiceClient
 	logger   model.Logger
+	supabase *storage.SupabaseStorage
 	config   model.Config
 	upgrader websocket.Upgrader
 }
@@ -47,9 +50,15 @@ func NewMessagesClient(messagesServiceAddr string, logger model.Logger, config m
 		},
 	}
 
+	supabase, err := storage.NewSupabaseStorage(config.SupabaseUrl, config.SupabaseKey, "ay-com")
+	if err != nil {
+		return nil, fmt.Errorf("failed to initialize Supabase storage: %v", err)
+	}
+
 	return &MessagesClient{
 		client:   proto.NewMessagesServiceClient(conn),
 		logger:   logger,
+		supabase: supabase,
 		config:   config,
 		upgrader: upgrader,
 	}, nil
@@ -93,21 +102,32 @@ func (mc *MessagesClient) CreateChatRoomHandler() gin.HandlerFunc {
 }
 
 // @Summary      Send a message to a chat room
-// @Description  Sends a message to an existing chat room.
+// @Description  Sends a message to an existing chat room with optional file uploads.
 // @Tags         Chat
-// @Accept       json
+// @Accept       multipart/form-data
 // @Produce      json
-// @Param        request  body  proto.SendMessageRequest  true  "Message details"
+// @Param        user_id        formData  string  true  "User ID"
+// @Param        chat_room_id   formData  string  true  "Chat Room ID"
+// @Param        content        formData  string  true  "Message content"
+// @Param        files          formData  file    false "Optional files to upload"
 // @Success      200  {object}  proto.SendMessageResponse  "Message sent successfully"
 // @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input"
 // @Failure      500  {object}  model.ErrorResponse  "Internal server error"
 // @Router       /api/chat/send [post]
 func (mc *MessagesClient) SendMessageHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var req proto.SendMessageRequest
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		// Parse multipart form data with a 10MB limit
+		if err := c.Request.ParseMultipartForm(10 << 20); err != nil {
+			mc.logger.Errorf("Failed to parse multipart form: %v", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": fmt.Sprintf("Failed to parse form: %v", err)})
 			return
+		}
+
+		// Extract form values
+		req := proto.SendMessageRequest{
+			UserId:     c.Request.FormValue("user_id"),
+			ChatRoomId: c.Request.FormValue("chat_room_id"),
+			Content:    c.Request.FormValue("content"),
 		}
 
 		if req.UserId == "" || req.ChatRoomId == "" || req.Content == "" {
@@ -115,6 +135,27 @@ func (mc *MessagesClient) SendMessageHandler() gin.HandlerFunc {
 			return
 		}
 
+		// Handle file uploads
+		form, err := c.MultipartForm()
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse multipart form: " + err.Error()})
+			return
+		}
+
+		var mediaUrls []string
+		if files := form.File["files"]; len(files) > 0 {
+			for _, file := range files {
+				url, err := mc.supabase.UploadChatFile(c.Request.Context(), file, req.ChatRoomId)
+				if err != nil {
+					c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload file: " + err.Error()})
+					return
+				}
+				mediaUrls = append(mediaUrls, url)
+			}
+			req.MediaUrls = mediaUrls
+		}
+
+		// Forward to microservice
 		resp, err := mc.client.SendMessage(c.Request.Context(), &req)
 		if err != nil {
 			if st, ok := status.FromError(err); ok {
@@ -362,6 +403,53 @@ func (mc *MessagesClient) GetUserChatRoomsHandler() gin.HandlerFunc {
 
 		c.JSON(http.StatusOK, gin.H{
 			"chat_rooms": resp.ChatRooms,
+		})
+	}
+}
+
+// @Summary      Get participants of a chat room
+// @Description  Retrieves the list of participant IDs for a chat room.
+// @Tags         Chat
+// @Produce      json
+// @Param        room_id   path  string  true  "Chat room ID"
+// @Param        user_id   query  string  true  "User ID"
+// @Success      200  {object}  gin.H  "List of participant IDs"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing room_id or user_id"
+// @Failure      403  {object}  model.ErrorResponse  "Permission denied - user not a participant"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/chat/rooms/{room_id}/participants [get]
+func (mc *MessagesClient) GetChatRoomParticipantsHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		roomID := c.Param("room_id")
+		userID := c.Query("user_id")
+		if roomID == "" || userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "room_id and user_id are required"})
+			return
+		}
+
+		req := &proto.GetChatRoomParticipantsRequest{
+			ChatRoomId: roomID,
+			UserId:     userID,
+		}
+
+		resp, err := mc.client.GetChatRoomParticipants(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.PermissionDenied:
+					c.JSON(http.StatusForbidden, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"participant_ids": resp.ParticipantIds,
+			"message":         resp.Message,
 		})
 	}
 }

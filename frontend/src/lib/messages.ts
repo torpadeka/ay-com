@@ -16,8 +16,8 @@ export interface Message {
 export interface CreateChatRoomRequest {
     creator_id: string;
     participant_ids: string[];
-    name?: string; // Optional for group chats
-    is_direct_message: boolean; // True for 1:1 chat, false for group chat
+    name?: string;
+    is_direct_message: boolean;
 }
 
 export interface CreateChatRoomResponse {
@@ -29,12 +29,12 @@ export interface SendMessageRequest {
     user_id: string;
     chat_room_id: string;
     content: string;
-    media_urls?: string[]; // Optional
+    media_urls?: string[]; // Optional array of URLs, populated by the backend
 }
 
 export interface SendMessageResponse {
     message_id: string;
-    created_at: string; // RFC3339 format
+    created_at: string;
 }
 
 export interface AddParticipantRequest {
@@ -68,7 +68,7 @@ export interface ChatRoomSummary {
     name: string;
     is_direct_message: boolean;
     last_message: string;
-    last_message_at: string; // RFC3339 format
+    last_message_at: string;
     unread_count: number;
 }
 
@@ -107,35 +107,46 @@ export async function createChatRoom(
 }
 
 /**
- * Sends a message to an existing chat room.
- * @param request - The details of the message to send.
+ * Sends a message to an existing chat room, including optional file uploads handled by the backend.
+ * @param request - The details of the message to send, including files if any.
  * @returns A promise resolving to the send message response.
  */
 export async function sendMessage(
-    request: SendMessageRequest
+    request: SendMessageRequest & { files?: File[] }
 ): Promise<SendMessageResponse> {
-    const result = await makeAuthenticatedRequest(async (accessToken) => {
-        try {
-            const response = await api.post("/chat/send", request, {
-                headers: {
-                    Authorization: `Bearer ${accessToken}`,
-                },
-            });
+    const { user_id, chat_room_id, content, files = [] } = request;
+    if (!user_id || !chat_room_id || !content) {
+        throw new Error("user_id, chat_room_id, and content are required");
+    }
 
-            if (response.status !== 200) {
-                throw new Error("Failed to send message");
-            }
-
-            return response.data as SendMessageResponse;
-        } catch (error: unknown) {
-            if (error instanceof Error) {
-                throw new Error(`Failed to send message: ${error.message}`);
-            }
-            throw new Error("Failed to send message");
-        }
+    const formData = new FormData();
+    formData.append("user_id", user_id);
+    formData.append("chat_room_id", chat_room_id);
+    formData.append("content", content);
+    files.forEach((file) => {
+        formData.append("files", file);
     });
 
-    return result;
+    for (const [key, value] of formData.entries()) {
+        console.log(
+            `FormData entry: ${key} = ${
+                value instanceof File ? value.name : value
+            }`
+        );
+    }
+
+    return await makeAuthenticatedRequest(async (accessToken) => {
+        const response = await api.post("/chat/send", formData, {
+            headers: {
+                Authorization: `Bearer ${accessToken}`,
+                "Content-Type": "multipart/form-data",
+            },
+        });
+        if (response.status !== 200) {
+            throw new Error("Failed to send message");
+        }
+        return response.data as SendMessageResponse;
+    });
 }
 
 /**
@@ -275,23 +286,27 @@ export async function connectToWebSocket(
     const wsUrl = `${import.meta.env.VITE_API_BASE_URL.replace(
         "http",
         "ws"
-    )}/chat/ws?user_id=${encodeURIComponent(userId)}&chat_room_id=${encodeURIComponent(chatRoomId)}&token=${encodeURIComponent(session.accessToken)}`;
+    )}/chat/ws?user_id=${encodeURIComponent(
+        userId
+    )}&chat_room_id=${encodeURIComponent(
+        chatRoomId
+    )}&token=${encodeURIComponent(session.accessToken)}`;
     const ws = new WebSocket(wsUrl);
 
     return new Promise((resolve, reject) => {
         ws.onopen = () => {
-            console.log("WebSocket connected");
+            // console.log("WebSocket connected");
             resolve(ws);
         };
-        ws.onmessage = (event) => {
-            console.log("WebSocket message received:", event.data);
+        ws.onmessage = () => {
+            // console.log("WebSocket message received:", event.data);
         };
         ws.onerror = (error) => {
-            console.error("WebSocket error:", error);
+            // console.error("WebSocket error:", error);
             reject(new Error(`WebSocket error: ${error}`));
         };
         ws.onclose = () => {
-            console.log("WebSocket closed");
+            // console.log("WebSocket closed");
         };
     });
 }
@@ -330,6 +345,51 @@ export async function getUserChatRooms(
                 );
             }
             throw new Error("Failed to fetch user chat rooms");
+        }
+    });
+
+    return result;
+}
+
+/**
+ * Retrieves the participant IDs of a chat room.
+ * @param roomId - The ID of the chat room.
+ * @param userId - The ID of the user.
+ * @returns A promise resolving to an object with participant IDs and a message.
+ */
+export async function getChatRoomParticipants(
+    roomId: string,
+    userId: string
+): Promise<{ participant_ids: string[]; message: string }> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get(
+                `/chat/rooms/${roomId}/participants`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    params: {
+                        user_id: userId,
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch chat room participants");
+            }
+
+            return response.data as {
+                participant_ids: string[];
+                message: string;
+            };
+        } catch (error: unknown) {
+            if (error instanceof Error) {
+                throw new Error(
+                    `Failed to fetch chat room participants: ${error.message}`
+                );
+            }
+            throw new Error("Failed to fetch chat room participants");
         }
     });
 

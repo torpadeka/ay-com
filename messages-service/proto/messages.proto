@@ -23,6 +23,8 @@ service MessagesService {
   rpc JoinChatRoom(stream JoinChatRoomRequest) returns (stream JoinChatRoomResponse);
   // Get a user's current chat rooms with pagination
   rpc GetUserChatRooms(GetUserChatRoomsRequest) returns (GetUserChatRoomsResponse);
+  // Get participants of a chat room
+  rpc GetChatRoomParticipants(GetChatRoomParticipantsRequest) returns (GetChatRoomParticipantsResponse);
 }
 
 message CreateChatRoomRequest {
@@ -141,4 +143,14 @@ message ChatRoomSummary {
   string last_message = 4; // Last message content or summary
   string last_message_at = 5; // Timestamp of the last message (RFC3339)
   int32 unread_count = 6; // Number of unread messages
+}
+
+message GetChatRoomParticipantsRequest {
+  string chat_room_id = 1; // Target chat room ID
+  string user_id = 2; // User ID requesting the participant list (for authorization)
+}
+
+message GetChatRoomParticipantsResponse {
+  repeated string participant_ids = 1; // List of participant user IDs
+  string message = 2; // Success or error message
 }
