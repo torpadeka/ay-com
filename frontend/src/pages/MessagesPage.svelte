@@ -9,32 +9,36 @@
     import {
         createChatRoom,
         getMessages,
-        sendMessage,
         getUserChatRooms,
-        type ChatRoom,
+        connectToWebSocket,
         type Message,
+        type ChatRoomSummary,
     } from "../lib/messages";
-    import { onMount } from "svelte";
+    import { onMount, onDestroy } from "svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let searchQuery = $state("");
     let isModalOpen = $state(false);
     let searchedUsers = $state<UserInfo[]>([]);
-    let selectedUsers = $state<Set<string>>(new Set());
-    let chatRooms = $state<ChatRoom[]>([]);
+    let selectedUsers = $state<Map<string, boolean>>(new Map());
+    let chatRooms = $state<ChatRoomSummary[]>([]);
     let selectedChatRoomId = $state<string | null>(null);
     let messages = $state<Message[]>([]);
     let newMessage = $state("");
+    let ws: WebSocket | null = $state(null);
 
     onMount(async () => {
         userData = await getUserByToken();
         if (userData) {
             const result = await getUserChatRooms(userData.userId.toString());
-            chatRooms = result.chatRooms;
-            if (chatRooms && chatRooms.length > 0) {
-                selectedChatRoomId = chatRooms[0].chatRoomId;
-                await loadMessages(chatRooms[0].chatRoomId);
-            }
+            console.log("CHAT ROOMS FETCHED:", result);
+            chatRooms = result.chat_rooms;
+        }
+    });
+
+    onDestroy(() => {
+        if (ws) {
+            ws.close();
         }
     });
 
@@ -53,33 +57,40 @@
     }
 
     function toggleUserSelection(userId: string) {
-        console.log("Selecting user:", userId);
-        console.log("Selected user:", selectedUsers);
-        if (selectedUsers.has(userId)) {
-            selectedUsers.delete(userId);
+        const newSelectedUsers = new Map(selectedUsers);
+        if (newSelectedUsers.has(userId)) {
+            newSelectedUsers.delete(userId);
         } else {
-            selectedUsers.add(userId);
+            newSelectedUsers.set(userId, true);
         }
+        selectedUsers = newSelectedUsers;
     }
 
     async function createNewChat() {
         if (userData && selectedUsers.size > 0) {
-            const participantIds = Array.from(selectedUsers);
-            participantIds.push(userData.userId.toString()); // Add the current user
+            const participantIds = Array.from(selectedUsers.keys());
+            participantIds.push(userData.userId.toString());
             try {
                 const request = {
-                    creatorId: userData.userId.toString(),
-                    participantIds,
+                    creator_id: userData.userId.toString(),
+                    participant_ids: participantIds,
+                    is_direct_message: participantIds.length === 2,
                 };
                 const response = await createChatRoom(request);
-                if (response.success) {
+                if (response.chat_room_id) {
                     closeModal();
                     const updatedRooms = await getUserChatRooms(
                         userData.userId.toString()
                     );
-                    chatRooms = updatedRooms.chatRooms;
-                    selectedChatRoomId = response.chatRoomId;
-                    await loadMessages(response.chatRoomId);
+                    chatRooms = updatedRooms.chat_rooms;
+                    selectedChatRoomId = response.chat_room_id;
+                    await loadMessages(
+                        response.chat_room_id,
+                        userData.userId.toString()
+                    );
+                    connectWebSocket(response.chat_room_id);
+                } else {
+                    console.error("Create chat failed:", response);
                 }
             } catch (error) {
                 console.error("Failed to create chat room:", error);
@@ -87,31 +98,35 @@
         }
     }
 
-    async function loadMessages(chatRoomId: string) {
+    async function loadMessages(chatRoomId: string, userId: string) {
         try {
-            const result = await getMessages(chatRoomId);
+            const result = await getMessages(chatRoomId, userId);
             messages = result.messages;
+            console.log("MESSAGES FETCHED:", messages);
         } catch (error) {
             console.error("Failed to load messages:", error);
             messages = [];
         }
     }
 
-    async function sendNewMessage() {
-        if (userData && selectedChatRoomId && newMessage.trim()) {
+    function sendNewMessage() {
+        if (
+            userData &&
+            selectedChatRoomId &&
+            newMessage.trim() &&
+            ws &&
+            ws.readyState === WebSocket.OPEN
+        ) {
             try {
                 const request = {
-                    userId: userData.userId.toString(),
-                    chatRoomId: selectedChatRoomId,
+                    user_id: userData.userId.toString(),
+                    chat_room_id: selectedChatRoomId,
                     content: newMessage,
                 };
-                const response = await sendMessage(request);
-                if (response.success) {
-                    newMessage = "";
-                    await loadMessages(selectedChatRoomId);
-                }
+                ws.send(JSON.stringify(request));
+                newMessage = "";
             } catch (error) {
-                console.error("Failed to send message:", error);
+                console.error("Failed to send message via WebSocket:", error);
             }
         }
     }
@@ -124,12 +139,57 @@
         isModalOpen = false;
         searchQuery = "";
         searchedUsers = [];
-        selectedUsers.clear();
+        selectedUsers = new Map();
     }
 
     function selectChatRoom(chatRoomId: string) {
         selectedChatRoomId = chatRoomId;
-        loadMessages(chatRoomId);
+        if (userData) {
+            loadMessages(chatRoomId, userData.userId.toString());
+            connectWebSocket(chatRoomId);
+        }
+    }
+
+    function connectWebSocket(chatRoomId: string) {
+        if (ws) {
+            ws.close();
+        }
+        if (userData && chatRoomId) {
+            connectToWebSocket(userData.userId.toString(), chatRoomId)
+                .then((webSocket) => {
+                    ws = webSocket;
+                    console.log(
+                        "WebSocket connected for chatRoomId:",
+                        chatRoomId
+                    );
+                    ws.onmessage = (event) => {
+                        const message: Message = JSON.parse(event.data);
+                        messages = [...messages, message];
+                        console.log("New message received:", message);
+                    };
+                    ws.onclose = () => {
+                        ws = null;
+                        console.log(
+                            "WebSocket closed for chatRoomId:",
+                            chatRoomId
+                        );
+                    };
+                    ws.onerror = (error) => {
+                        console.error(
+                            "WebSocket error for chatRoomId:",
+                            chatRoomId,
+                            error
+                        );
+                    };
+                })
+                .catch((error) => {
+                    console.error(
+                        "Failed to connect WebSocket for chatRoomId:",
+                        chatRoomId,
+                        error
+                    );
+                });
+        }
     }
 </script>
 
@@ -161,20 +221,15 @@
                     <div
                         class="chat-room-item"
                         class:selected={selectedChatRoomId ===
-                            chatRoom.chatRoomId}
-                        onclick={() => selectChatRoom(chatRoom.chatRoomId)}
+                            chatRoom.chat_room_id}
+                        onclick={() => selectChatRoom(chatRoom.chat_room_id)}
                         role="button"
                         tabindex="0"
                         onkeypress={(e) =>
                             e.key === "Enter" &&
-                            selectChatRoom(chatRoom.chatRoomId)}
+                            selectChatRoom(chatRoom.chat_room_id)}
                     >
-                        {chatRoom.name ||
-                            chatRoom.participantIds
-                                .filter(
-                                    (id) => id !== userData?.userId.toString()
-                                )
-                                .join(", ")}
+                        {chatRoom.name}
                     </div>
                 {/each}
             </div>
@@ -186,7 +241,7 @@
                         {#each messages as message}
                             <div
                                 class="message-bubble"
-                                class:self={message.userId ===
+                                class:self={message.user_id ===
                                     userData?.userId.toString()}
                             >
                                 {message.content}
@@ -241,11 +296,16 @@
                                     <img
                                         src={user.profile_picture_url ||
                                             "/default-avatar.png"}
-                                        alt={user.name || user.username}
+                                        alt="#"
                                         class="selected-user-icon"
                                     />
                                 {/if}
                             {/each}
+                            <!-- Debug log -->
+                            <p>
+                                Selected users count: {Array.from(selectedUsers)
+                                    .length}
+                            </p>
                         </div>
                     {/if}
                     {#if searchedUsers.length > 0}
@@ -307,6 +367,8 @@
         border-right: 1px solid rgb(47, 51, 54);
         display: flex;
         flex-direction: column;
+        padding-top: 3rem;
+        position: relative;
     }
 
     .right-bar {
@@ -325,6 +387,8 @@
         justify-content: space-between;
         align-items: center;
         padding: 0 1rem;
+        position: absolute;
+        top: 0;
     }
 
     .left-header-tab {
@@ -403,7 +467,7 @@
         overflow-y: auto;
         margin-bottom: 1rem;
         width: 100%;
-        padding: 0.5rem 1rem;
+        padding: 0.5rem 0;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -415,7 +479,7 @@
         display: flex;
         justify-content: center;
         align-items: center;
-        padding: 0.5rem 0;
+        padding: 0.5rem 0.5rem;
         gap: 0.4rem;
         cursor: pointer;
         &:hover {
@@ -424,7 +488,7 @@
     }
 
     .user-item.selected {
-        background-color: #d1e7dd;
+        border: 2px solid #1da1f2;
     }
 
     .user-icon {
@@ -460,13 +524,14 @@
         flex-grow: 1;
         display: flex;
         flex-direction: column;
-        padding: 1rem;
+        height: 100%;
     }
 
     .messages {
         flex-grow: 1;
-        overflow-y: auto;
-        padding: 1rem 0;
+        overflow-y: scroll;
+        max-height: 100%;
+        padding: 0.5rem 1rem;
     }
 
     .message-bubble {

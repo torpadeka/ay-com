@@ -2,64 +2,57 @@ import api, { makeAuthenticatedRequest } from "./api";
 import { getSessionData } from "./users";
 
 // Interfaces for message-related responses
-export interface ChatRoom {
-    chatRoomId: string;
-    name: string;
-    participantIds: string[];
-    createdAt: string;
-}
-
 export interface Message {
-    messageId: string;
-    chatRoomId: string;
-    userId: string;
+    id: string;
+    user_id: string;
+    chat_room_id: string;
     content: string;
-    timestamp: string;
-    isRead: boolean;
+    media_urls: string[];
+    created_at: string;
+    is_read: boolean;
+    is_unsent: boolean;
 }
 
 export interface CreateChatRoomRequest {
-    creatorId: string;
-    participantIds: string[];
+    creator_id: string;
+    participant_ids: string[];
     name?: string; // Optional for group chats
+    is_direct_message: boolean; // True for 1:1 chat, false for group chat
 }
 
 export interface CreateChatRoomResponse {
-    chatRoomId: string;
-    success: boolean;
-    message?: string;
+    chat_room_id: string;
+    message: string;
 }
 
 export interface SendMessageRequest {
-    userId: string;
-    chatRoomId: string;
+    user_id: string;
+    chat_room_id: string;
     content: string;
+    media_urls?: string[]; // Optional
 }
 
 export interface SendMessageResponse {
-    messageId: string;
-    success: boolean;
-    message?: string;
+    message_id: string;
+    created_at: string; // RFC3339 format
 }
 
 export interface AddParticipantRequest {
-    userId: string;
-    chatRoomId: string;
+    chat_room_id: string;
+    user_id: string;
 }
 
 export interface AddParticipantResponse {
-    success: boolean;
-    message?: string;
+    message: string;
 }
 
 export interface RemoveParticipantRequest {
-    userId: string;
-    chatRoomId: string;
+    chat_room_id: string;
+    user_id: string;
 }
 
 export interface RemoveParticipantResponse {
-    success: boolean;
-    message?: string;
+    message: string;
 }
 
 export interface GetMessagesResponse {
@@ -67,7 +60,16 @@ export interface GetMessagesResponse {
 }
 
 export interface GetUserChatRoomsResponse {
-    chatRooms: ChatRoom[];
+    chat_rooms: ChatRoomSummary[];
+}
+
+export interface ChatRoomSummary {
+    chat_room_id: string;
+    name: string;
+    is_direct_message: boolean;
+    last_message: string;
+    last_message_at: string; // RFC3339 format
+    unread_count: number;
 }
 
 // Functions to interact with Messages API endpoints
@@ -219,16 +221,21 @@ export async function removeParticipant(
 /**
  * Retrieves messages from a chat room.
  * @param roomId - The ID of the chat room.
+ * @param userId - The ID of the user.
  * @returns A promise resolving to the get messages response.
  */
 export async function getMessages(
-    roomId: string
+    roomId: string,
+    userId: string
 ): Promise<GetMessagesResponse> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
         try {
             const response = await api.get(`/chat/rooms/${roomId}/messages`, {
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
+                },
+                params: {
+                    user_id: userId, // Include user_id as query param
                 },
             });
 
@@ -268,12 +275,24 @@ export async function connectToWebSocket(
     const wsUrl = `${import.meta.env.VITE_API_BASE_URL.replace(
         "http",
         "ws"
-    )}/chat/ws?user_id=${userId}&chat_room_id=${chatRoomId}`;
-    const ws = new WebSocket(wsUrl, ["Bearer", session.accessToken]);
+    )}/chat/ws?user_id=${encodeURIComponent(userId)}&chat_room_id=${encodeURIComponent(chatRoomId)}&token=${encodeURIComponent(session.accessToken)}`;
+    const ws = new WebSocket(wsUrl);
 
     return new Promise((resolve, reject) => {
-        ws.onopen = () => resolve(ws);
-        ws.onerror = (error) => reject(new Error(`WebSocket error: ${error}`));
+        ws.onopen = () => {
+            console.log("WebSocket connected");
+            resolve(ws);
+        };
+        ws.onmessage = (event) => {
+            console.log("WebSocket message received:", event.data);
+        };
+        ws.onerror = (error) => {
+            console.error("WebSocket error:", error);
+            reject(new Error(`WebSocket error: ${error}`));
+        };
+        ws.onclose = () => {
+            console.log("WebSocket closed");
+        };
     });
 }
 
@@ -302,7 +321,7 @@ export async function getUserChatRooms(
             }
 
             return {
-                chatRooms: response.data.chat_rooms as ChatRoom[],
+                chat_rooms: response.data.chat_rooms as ChatRoomSummary[],
             };
         } catch (error: unknown) {
             if (error instanceof Error) {

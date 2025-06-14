@@ -3,6 +3,7 @@ package handler
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -13,7 +14,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// MessagesClient manages message-related operations and integrates with the Messages Microservice.
 type MessagesClient struct {
 	client   proto.MessagesServiceClient
 	logger   model.Logger
@@ -28,11 +28,13 @@ func NewMessagesClient(messagesServiceAddr string, logger model.Logger, config m
 		return nil, fmt.Errorf("failed to connect to Messages service: %v", err)
 	}
 
-	// WebSocket upgrader configuration
 	upgrader := websocket.Upgrader{
 		ReadBufferSize:  1024,
 		WriteBufferSize: 1024,
 		CheckOrigin: func(r *http.Request) bool {
+			if r.Host == "localhost:8080" || r.Host == "127.0.0.1:8080" {
+				return true
+			}
 			origin := r.Header.Get("Origin")
 			allowed := config.CORSAllowedOrigins
 			for _, o := range allowed {
@@ -152,8 +154,10 @@ func (mc *MessagesClient) AddParticipantHandler() gin.HandlerFunc {
 			return
 		}
 
-		if req.UserId == "" || req.ChatRoomId == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and chat_room_id are required"})
+		req.ChatRoomId = roomID // Set the chat_room_id from path param
+
+		if req.UserId == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
 			return
 		}
 
@@ -215,33 +219,26 @@ func (mc *MessagesClient) RemoveParticipantHandler() gin.HandlerFunc {
 }
 
 // @Summary      Get messages from a chat room
-// @Description  Retrieves messages from a chat room with pagination.
+// @Description  Retrieves messages from a chat room.
 // @Tags         Chat
 // @Produce      json
 // @Param        room_id   path  string  true  "Chat room ID"
-// @Param        page_size query  string  false  "Number of items per page"
-// @Param        next_page_token query  string  false  "Token for next page"
-// @Success      200  {object}  gin.H  "List of messages with next page token"
-// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing room_id"
+// @Success      200  {object}  gin.H  "List of messages"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing room_id or user_id"
 // @Failure      500  {object}  model.ErrorResponse  "Internal server error"
 // @Router       /api/chat/rooms/{room_id}/messages [get]
 func (mc *MessagesClient) GetMessagesHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		roomID := c.Param("room_id")
-		if roomID == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "room_id is required"})
+		userID := c.Query("user_id") // Added user_id as query param
+		if roomID == "" || userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "room_id and user_id are required"})
 			return
-		}
-
-		pageSizeStr := c.Query("page_size")
-
-		pageSize := parseInt32(pageSizeStr)
-		if pageSize <= 0 {
-			pageSize = 10 // Default page size
 		}
 
 		req := &proto.GetMessagesRequest{
 			ChatRoomId: roomID,
+			UserId:     userID,
 		}
 
 		resp, err := mc.client.GetMessages(c.Request.Context(), req)
@@ -260,17 +257,17 @@ func (mc *MessagesClient) GetMessagesHandler() gin.HandlerFunc {
 	}
 }
 
-// HandleWebSocket proxies WebSocket connections for real-time chat.
 func (mc *MessagesClient) HandleWebSocket(c *gin.Context) {
 	userID := c.Query("user_id")
 	chatRoomID := c.Query("chat_room_id")
+	token := c.Query("token")
 
-	if userID == "" || chatRoomID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and chat_room_id are required"})
+	if userID == "" || chatRoomID == "" || token == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user_id, chat_room_id, and token are required"})
 		return
 	}
 
-	// Upgrade to WebSocket connection
+	// Upgrade the incoming connection to WebSocket
 	conn, err := mc.upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		mc.logger.Errorf("Failed to upgrade to WebSocket: %v", err)
@@ -279,69 +276,65 @@ func (mc *MessagesClient) HandleWebSocket(c *gin.Context) {
 	}
 	defer conn.Close()
 
-	// Initiate bidirectional streaming for JoinChatRoom
-	stream, err := mc.client.JoinChatRoom(c.Request.Context())
+	// Forward to messages-service WebSocket endpoint
+	u := url.URL{Scheme: "ws", Host: "localhost:8081", Path: "/ws"}
+	u.RawQuery = fmt.Sprintf("user_id=%s&chat_room_id=%s&token=%s", userID, chatRoomID, token)
+
+	backendConn, _, err := websocket.DefaultDialer.Dial(u.String(), nil)
 	if err != nil {
-		mc.logger.Errorf("Failed to initiate JoinChatRoom stream: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to join chat room"})
+		mc.logger.Errorf("Failed to connect to messages-service WebSocket: %v", err)
+		conn.Close()
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to connect to chat service"})
 		return
 	}
+	defer backendConn.Close()
 
-	// Send initial join request
-	initialReq := &proto.JoinChatRoomRequest{
-		UserId:     userID,
-		ChatRoomId: chatRoomID,
-	}
-	if err := stream.Send(initialReq); err != nil {
-		mc.logger.Errorf("Failed to send initial JoinChatRoom request: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to join chat room"})
-		return
-	}
+	mc.logger.Debugf("WebSocket proxy established for user_id=%s, chat_room_id=%s", userID, chatRoomID)
 
-	// Handle WebSocket communication
+	// Proxy messages between client and backend
+	errChan := make(chan error, 2)
 	go func() {
+		defer conn.Close()
+		defer backendConn.Close()
 		for {
-			msg, err := stream.Recv()
+			_, message, err := backendConn.ReadMessage()
 			if err != nil {
-				mc.logger.Errorf("Failed to receive from stream: %v", err)
+				errChan <- fmt.Errorf("read from backend: %v", err)
 				return
 			}
-			if err := conn.WriteJSON(msg); err != nil {
-				mc.logger.Errorf("Failed to write to WebSocket: %v", err)
+			if err := conn.WriteMessage(websocket.TextMessage, message); err != nil {
+				errChan <- fmt.Errorf("write to client: %v", err)
 				return
 			}
 		}
 	}()
 
-	// Handle incoming WebSocket messages
-	for {
-		var req proto.JoinChatRoomRequest
-		if err := conn.ReadJSON(&req); err != nil {
-			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-				mc.logger.Debugf("WebSocket closed: %v", err)
+	go func() {
+		defer conn.Close()
+		defer backendConn.Close()
+		for {
+			_, message, err := conn.ReadMessage()
+			if err != nil {
+				errChan <- fmt.Errorf("read from client: %v", err)
+				return
 			}
-			break
+			if err := backendConn.WriteMessage(websocket.TextMessage, message); err != nil {
+				errChan <- fmt.Errorf("write to backend: %v", err)
+				return
+			}
 		}
-		if err := stream.Send(&req); err != nil {
-			mc.logger.Errorf("Failed to send to stream: %v", err)
-			break
-		}
-	}
+	}()
 
-	// Clean up
-	if err := stream.CloseSend(); err != nil {
-		mc.logger.Errorf("Failed to close stream: %v", err)
-	}
+	// Wait for an error to close the connection
+	<-errChan
 }
 
 // @Summary      Get a user's current chat rooms
-// @Description  Retrieves a list of chat rooms for a user with pagination.
+// @Description  Retrieves a list of chat rooms for a user.
 // @Tags         Chat
 // @Produce      json
 // @Param        user_id    query  string  true  "User ID"
-// @Param        page_size  query  string  false  "Number of items per page"
-// @Param        next_page_token query  string  false  "Token for next page"
-// @Success      200  {object}  gin.H  "List of chat rooms with next page token"
+// @Success      200  {object}  gin.H  "List of chat rooms"
 // @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id"
 // @Failure      500  {object}  model.ErrorResponse  "Internal server error"
 // @Router       /api/chat/rooms/user [get]
@@ -351,13 +344,6 @@ func (mc *MessagesClient) GetUserChatRoomsHandler() gin.HandlerFunc {
 		if userID == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
 			return
-		}
-
-		pageSizeStr := c.Query("page_size")
-
-		pageSize := parseInt32(pageSizeStr)
-		if pageSize <= 0 {
-			pageSize = 10 // Default page size
 		}
 
 		req := &proto.GetUserChatRoomsRequest{

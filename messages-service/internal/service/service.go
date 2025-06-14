@@ -94,6 +94,17 @@ func (s *MessagesService) SendMessage(ctx context.Context, req *proto.SendMessag
 		return nil, status.Error(codes.Internal, "Failed to send message")
 	}
 
+	// Broadcast the message to all connected WebSocket clients
+	msg := &proto.Message{
+		Id:         fmt.Sprint(messageID),
+		UserId:     fmt.Sprint(userID),
+		ChatRoomId: fmt.Sprint(chatRoomID),
+		Content:    req.Content,
+		MediaUrls:  req.MediaUrls,
+		CreatedAt:  createdAt.Format(time.RFC3339),
+	}
+	s.hub.BroadcastMessage(msg)
+
 	s.logger.Infof("Message sent: id=%d, chat_room_id=%d, user_id=%d", messageID, chatRoomID, userID)
 	return &proto.SendMessageResponse{
 		MessageId: fmt.Sprint(messageID),
@@ -362,7 +373,7 @@ func (s *MessagesService) JoinChatRoom(srv proto.MessagesService_JoinChatRoomSer
 				MediaUrls:  req.MediaUrls,
 				CreatedAt:  createdAt.Format(time.RFC3339),
 			}
-			// Use the exported method
+			// Broadcast via Hub (handled by WebSocket clients)
 			s.hub.BroadcastMessage(msg)
 			if err := srv.Send(&proto.JoinChatRoomResponse{Message: msg}); err != nil {
 				s.logger.Errorf("Failed to send message: %v", err)

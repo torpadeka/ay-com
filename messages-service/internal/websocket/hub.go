@@ -15,7 +15,7 @@ import (
 
 type Hub struct {
 	clients    map[uint]map[*Client]bool
-	broadcast  chan *proto.Message // Already defined as chan *proto.Message
+	broadcast  chan *proto.Message
 	register   chan *Client
 	unregister chan *Client
 	repo       *repository.MessageRepository
@@ -24,8 +24,8 @@ type Hub struct {
 }
 
 // Add a method to send messages to the broadcast channel
-func (h *Hub) BroadcastMessage(message *proto.Message) {
-	h.broadcast <- message
+func (h *Hub) BroadcastMessage(msg *proto.Message) {
+	h.broadcast <- msg
 }
 
 type Client struct {
@@ -61,13 +61,15 @@ func (h *Hub) Run() {
 		case client := <-h.unregister:
 			h.mu.Lock()
 			if clients, ok := h.clients[client.chatRoomID]; ok {
-				delete(clients, client)
-				if len(clients) == 0 {
-					delete(h.clients, client.chatRoomID)
+				if _, ok := clients[client]; ok {
+					delete(clients, client)
+					close(client.send)
+					if len(clients) == 0 {
+						delete(h.clients, client.chatRoomID)
+					}
 				}
 			}
 			h.mu.Unlock()
-			close(client.send)
 			h.logger.Infof("Client unregistered: user_id=%d, chat_room_id=%d", client.userID, client.chatRoomID)
 
 		case message := <-h.broadcast:
@@ -83,8 +85,17 @@ func (h *Hub) Run() {
 					select {
 					case client.send <- message:
 					default:
-						close(client.send)
-						delete(clients, client)
+						h.mu.RUnlock()
+						h.mu.Lock()
+						if clients, ok := h.clients[client.chatRoomID]; ok {
+							delete(clients, client)
+							close(client.send)
+							if len(clients) == 0 {
+								delete(h.clients, client.chatRoomID)
+							}
+						}
+						h.mu.Unlock()
+						h.mu.RLock()
 					}
 				}
 			}
@@ -126,15 +137,21 @@ func (c *Client) readMessages(h *Hub) {
 	defer func() {
 		h.unregister <- c
 		c.conn.Close()
+		h.logger.Debugf("WebSocket closed for user_id=%d, chat_room_id=%d", c.userID, c.chatRoomID)
 	}()
 
 	for {
 		var req proto.JoinChatRoomRequest
 		err := c.conn.ReadJSON(&req)
 		if err != nil {
-			h.logger.Errorf("WebSocket read error: %v", err)
+			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
+				h.logger.Errorf("WebSocket closed unexpectedly: %v", err)
+			} else {
+				h.logger.Errorf("WebSocket read error: %v", err)
+			}
 			return
 		}
+		// h.logger.Debugf("Received message from user_id=%d: %+v", c.userID, req)
 
 		if req.Content != "" {
 			messageID, createdAt, err := h.repo.SaveMessage(context.Background(), c.userID, c.chatRoomID, req.Content, req.MediaUrls)
@@ -151,7 +168,8 @@ func (c *Client) readMessages(h *Hub) {
 				MediaUrls:  req.MediaUrls,
 				CreatedAt:  createdAt.Format(time.RFC3339),
 			}
-			h.broadcast <- msg // Use the unexported broadcast channel directly
+			h.broadcast <- msg
+			h.logger.Debugf("Broadcasted message: %+v", msg)
 		}
 	}
 }

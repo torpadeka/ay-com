@@ -37,18 +37,31 @@ func (r *MessageRepository) CreateChatRoom(ctx context.Context, creatorID int, n
 		return 0, err
 	}
 
-	participants := make([]model.ChatRoomParticipant, len(participantIDs)+1)
-	participants[0] = model.ChatRoomParticipant{
-		ChatRoomID: chatRoom.ID,
-		UserID:     creatorID,
-		JoinedAt:   time.Now(),
+	// Create a map to track unique user IDs
+	uniqueParticipants := make(map[int]struct{})
+	uniqueParticipants[creatorID] = struct{}{} // Add creator
+
+	// Add participant IDs, skipping duplicates
+	for _, userID := range participantIDs {
+		if _, exists := uniqueParticipants[userID]; !exists {
+			uniqueParticipants[userID] = struct{}{}
+		}
 	}
-	for i, userID := range participantIDs {
-		participants[i+1] = model.ChatRoomParticipant{
+
+	// Build participants slice with unique entries
+	participants := make([]model.ChatRoomParticipant, 0, len(uniqueParticipants))
+	for userID := range uniqueParticipants {
+		participants = append(participants, model.ChatRoomParticipant{
 			ChatRoomID: chatRoom.ID,
 			UserID:     userID,
 			JoinedAt:   time.Now(),
-		}
+		})
+	}
+
+	if len(participants) == 0 {
+		tx.Rollback()
+		r.logger.Error("No valid participants to add")
+		return 0, fmt.Errorf("no valid participants to add")
 	}
 
 	if err := tx.Create(&participants).Error; err != nil {
@@ -84,10 +97,9 @@ func (r *MessageRepository) SaveMessage(ctx context.Context, userID int, chatRoo
 func (r *MessageRepository) GetMessages(ctx context.Context, chatRoomID uint, userID int) ([]model.Message, error) {
 	query := r.db.WithContext(ctx).Model(&model.Message{}).
 		Where("chat_room_id = ?", chatRoomID).
-		Where("user_id = ?", userID). // Add this line
 		Where("deleted_at IS NULL").
 		Where("is_unsent = false").
-		Order("created_at DESC")
+		Order("created_at ASC")
 
 	var messages []model.Message
 	if err := query.Find(&messages).Error; err != nil {

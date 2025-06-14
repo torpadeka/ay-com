@@ -6,7 +6,7 @@ import (
 	"os"
 	"strconv"
 
-	gws "github.com/gorilla/websocket" // Alias for gorilla/websocket
+	ws "github.com/gorilla/websocket"
 	"github.com/torpadeka/ay-com/messages-service/internal/db"
 	"github.com/torpadeka/ay-com/messages-service/internal/logger"
 	"github.com/torpadeka/ay-com/messages-service/internal/repository"
@@ -31,7 +31,6 @@ func main() {
 		logger.Error("PORT not set")
 		os.Exit(1)
 	}
-	// Validate that portStr is a valid integer
 	if _, err := strconv.Atoi(portStr); err != nil {
 		logger.Error("Invalid PORT: " + err.Error())
 		os.Exit(1)
@@ -60,41 +59,13 @@ func main() {
 	hub := websocket.NewHub(repo, logger)
 	go hub.Run()
 
-	// Initialize service
-	svc := service.NewMessagesService(repo, hub, logger) // hub is of type *ws.Hub
-
-	// Start gRPC server
-	grpcLis, err := net.Listen("tcp", ":"+portStr)
-	if err != nil {
-		logger.Error("Failed to listen for gRPC: " + err.Error())
-		os.Exit(1)
-	}
-	grpcServer := grpc.NewServer()
-	proto.RegisterMessagesServiceServer(grpcServer, svc)
-	logger.Info("Starting gRPC server on port " + portStr)
-	go func() {
-		if err := grpcServer.Serve(grpcLis); err != nil {
-			logger.Error("Failed to serve gRPC: " + err.Error())
-			os.Exit(1)
-		}
-	}()
-
-	// Configure WebSocket upgrader with origin checking
-	var upgrader = gws.Upgrader{
+	// Setup WebSocket server
+	var upgrader = ws.Upgrader{
 		ReadBufferSize:  1024,
 		WriteBufferSize: 1024,
-		CheckOrigin: func(r *http.Request) bool {
-			// Implement same-origin policy (example: allow only localhost)
-			origin := r.Header.Get("Origin")
-			if origin == "http://localhost:8081" || origin == "https://localhost:8081" {
-				return true
-			}
-			logger.Errorf("Origin not allowed: %s", origin)
-			return false
-		},
+		CheckOrigin:     func(r *http.Request) bool { return true },
 	}
 
-	// Start WebSocket server
 	http.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
 		userID := r.URL.Query().Get("user_id")
 		chatRoomID := r.URL.Query().Get("chat_room_id")
@@ -116,8 +87,7 @@ func main() {
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			logger.Errorf("Failed to upgrade to WebSocket: %v", err)
-			http.Error(w, "Failed to upgrade to WebSocket", http.StatusInternalServerError)
-			return
+			return // Do not call http.Error after failed upgrade
 		}
 		defer conn.Close()
 
@@ -125,9 +95,28 @@ func main() {
 		hub.HandleWebSocket(conn, userIDInt, uint(chatRoomIDInt))
 	})
 
-	logger.Info("Starting WebSocket server on port " + wsPortStr)
-	if err := http.ListenAndServe(":"+wsPortStr, nil); err != nil {
-		logger.Error("Failed to serve WebSocket: " + err.Error())
+	go func() {
+		logger.Info("Starting WebSocket server on port " + wsPortStr)
+		if err := http.ListenAndServe(":"+wsPortStr, nil); err != nil {
+			logger.Error("Failed to serve WebSocket: " + err.Error())
+			os.Exit(1)
+		}
+	}()
+
+	// Initialize service
+	svc := service.NewMessagesService(repo, hub, logger)
+
+	// Start gRPC server
+	grpcLis, err := net.Listen("tcp", ":"+portStr)
+	if err != nil {
+		logger.Error("Failed to listen for gRPC: " + err.Error())
+		os.Exit(1)
+	}
+	grpcServer := grpc.NewServer()
+	proto.RegisterMessagesServiceServer(grpcServer, svc)
+	logger.Info("Starting gRPC server on port " + portStr)
+	if err := grpcServer.Serve(grpcLis); err != nil {
+		logger.Error("Failed to serve gRPC: " + err.Error())
 		os.Exit(1)
 	}
 }

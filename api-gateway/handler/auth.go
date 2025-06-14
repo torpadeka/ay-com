@@ -20,20 +20,26 @@ type CustomClaims struct {
 func Authenticate(config model.Config, logger model.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
+		tokenStr := ""
+
 		if authHeader == "" {
-			logger.Errorf("Missing Authorization header")
-			respondWithError(c, http.StatusUnauthorized, "Missing Authorization header")
-			return
+			// Check for token in query parameters
+			tokenStr = c.Query("token")
+			if tokenStr == "" {
+				logger.Errorf("Missing Authorization header and token query parameter")
+				respondWithError(c, http.StatusUnauthorized, "Missing Authorization header or token")
+				return
+			}
+		} else {
+			parts := strings.Split(authHeader, " ")
+			if len(parts) != 2 || parts[0] != "Bearer" {
+				logger.Errorf("Invalid Authorization header format")
+				respondWithError(c, http.StatusUnauthorized, "Invalid Authorization header")
+				return
+			}
+			tokenStr = parts[1]
 		}
 
-		parts := strings.Split(authHeader, " ")
-		if len(parts) != 2 || parts[0] != "Bearer" {
-			logger.Errorf("Invalid Authorization header format")
-			respondWithError(c, http.StatusUnauthorized, "Invalid Authorization header")
-			return
-		}
-
-		tokenStr := parts[1]
 		token, err := jwt.ParseWithClaims(tokenStr, &CustomClaims{}, func(token *jwt.Token) (interface{}, error) {
 			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -48,7 +54,6 @@ func Authenticate(config model.Config, logger model.Logger) gin.HandlerFunc {
 		}
 
 		if claims, ok := token.Claims.(*CustomClaims); ok && token.Valid {
-			// Store the claims in the context for later use
 			c.Set("userClaims", claims)
 			logger.Infof("JWT validated successfully")
 			c.Next()
