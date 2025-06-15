@@ -72,6 +72,15 @@ export interface ChatRoomSummary {
     unread_count: number;
 }
 
+export interface UnsendMessageRequest {
+    message_id: string;
+    user_id: string;
+}
+
+export interface UnsendMessageResponse {
+    message: string;
+}
+
 // Functions to interact with Messages API endpoints
 
 /**
@@ -115,7 +124,7 @@ export async function sendMessage(
     request: SendMessageRequest & { files?: File[] }
 ): Promise<SendMessageResponse> {
     const { user_id, chat_room_id, content, files = [] } = request;
-    if (!user_id || !chat_room_id || !content) {
+    if (!user_id || !chat_room_id || (!content && !files)) {
         throw new Error("user_id, chat_room_id, and content are required");
     }
 
@@ -127,13 +136,13 @@ export async function sendMessage(
         formData.append("files", file);
     });
 
-    for (const [key, value] of formData.entries()) {
-        console.log(
-            `FormData entry: ${key} = ${
-                value instanceof File ? value.name : value
-            }`
-        );
-    }
+    // for (const [key, value] of formData.entries()) {
+    //     console.log(
+    //         `FormData entry: ${key} = ${
+    //             value instanceof File ? value.name : value
+    //         }`
+    //     );
+    // }
 
     return await makeAuthenticatedRequest(async (accessToken) => {
         const response = await api.post("/chat/send", formData, {
@@ -390,6 +399,51 @@ export async function getChatRoomParticipants(
                 );
             }
             throw new Error("Failed to fetch chat room participants");
+        }
+    });
+
+    return result;
+}
+
+/**
+ * Unsends a message if within 1 minute of sending (only by the sender).
+ * @param messageId - The ID of the message to unsend.
+ * @param userId - The ID of the user requesting the unsend.
+ * @returns A promise resolving to the unsend message response.
+ */
+export async function unsendMessage(
+    messageId: string,
+    userId: string
+): Promise<UnsendMessageResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            console.log("Sending unsend request with token:", accessToken); // Debug log
+            const response = await api.post(
+                `/chat/unsend/${messageId}`, // Match the route
+                null, // No body needed
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                    },
+                    params: {
+                        user_id: userId, // Send user_id as query parameter
+                    },
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error(
+                    `Failed to unsend message: ${response.statusText}`
+                );
+            }
+
+            return response.data as UnsendMessageResponse;
+        } catch (error: unknown) {
+            console.error("Unsend error:", error); // Debug log
+            if (error instanceof Error) {
+                throw new Error(`Failed to unsend message: ${error.message}`);
+            }
+            throw new Error("Failed to unsend message");
         }
     });
 

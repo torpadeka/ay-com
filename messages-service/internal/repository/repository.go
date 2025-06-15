@@ -143,7 +143,7 @@ func (r *MessageRepository) DeleteConversation(ctx context.Context, chatRoomID u
 }
 
 func (r *MessageRepository) UnsendMessage(ctx context.Context, messageID uint, userID int) error {
-	// Check if within 1 minute
+	// The existing UnsendMessage already fetches the message and checks the 1-minute limit
 	var message model.Message
 	if err := r.db.WithContext(ctx).Where("id = ? AND user_id = ?", messageID, userID).First(&message).Error; err != nil {
 		r.logger.Errorf("Message not found or unauthorized: %v", err)
@@ -255,4 +255,17 @@ func (r *MessageRepository) GetChatRoomParticipants(ctx context.Context, chatRoo
 
 	r.logger.Infof("Fetched participants for chat room %d: count=%d", chatRoomID, len(result))
 	return result, nil
+}
+
+// GetMessageByID retrieves a message by its ID
+func (r *MessageRepository) GetMessageByID(ctx context.Context, id uint) (*model.Message, error) {
+	var message model.Message
+	if err := r.db.WithContext(ctx).Where("id = ?", id).Where("deleted_at IS NULL").First(&message).Error; err != nil {
+		r.logger.Errorf("Failed to fetch message with ID %d: %v", id, err)
+		if err == gorm.ErrRecordNotFound {
+			return nil, fmt.Errorf("message not found")
+		}
+		return nil, err
+	}
+	return &message, nil
 }

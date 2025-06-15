@@ -130,8 +130,8 @@ func (mc *MessagesClient) SendMessageHandler() gin.HandlerFunc {
 			Content:    c.Request.FormValue("content"),
 		}
 
-		if req.UserId == "" || req.ChatRoomId == "" || req.Content == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id, chat_room_id, and content are required"})
+		if req.UserId == "" || req.ChatRoomId == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id and chat_room_id are required"})
 			return
 		}
 
@@ -153,6 +153,11 @@ func (mc *MessagesClient) SendMessageHandler() gin.HandlerFunc {
 				mediaUrls = append(mediaUrls, url)
 			}
 			req.MediaUrls = mediaUrls
+		}
+
+		if req.Content == "" && len(mediaUrls) == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "content or files is required!"})
+			return
 		}
 
 		// Forward to microservice
@@ -451,5 +456,52 @@ func (mc *MessagesClient) GetChatRoomParticipantsHandler() gin.HandlerFunc {
 			"participant_ids": resp.ParticipantIds,
 			"message":         resp.Message,
 		})
+	}
+}
+
+// @Summary      Unsend a message from a chat room
+// @Description  Unsends a message if within 1 minute of sending (only by the sender).
+// @Tags         Chat
+// @Accept       json
+// @Produce      json
+// @Param        message_id   path  string  true  "Message ID"
+// @Param        user_id      query  string  true  "User ID"
+// @Success      200  {object}  proto.UnsendMessageResponse  "Message unsent successfully"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid input"
+// @Failure      403  {object}  model.ErrorResponse  "Permission denied - not the sender or time limit exceeded"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/chat/messages/{message_id}/unsend [post]
+func (mc *MessagesClient) UnsendMessageHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		messageID := c.Param("message_id")
+		userID := c.Query("user_id")
+		if messageID == "" || userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "message_id and user_id are required"})
+			return
+		}
+
+		req := &proto.UnsendMessageRequest{
+			MessageId: messageID,
+			UserId:    userID,
+		}
+
+		resp, err := mc.client.UnsendMessage(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.PermissionDenied:
+					c.JSON(http.StatusForbidden, gin.H{"error": st.Message()})
+				case codes.FailedPrecondition:
+					c.JSON(http.StatusForbidden, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, resp)
 	}
 }

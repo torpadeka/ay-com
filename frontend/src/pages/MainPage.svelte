@@ -818,6 +818,7 @@
             padding-left: 0;
             padding-right: 0;
             width: 2.5rem;
+            justify-content: center;
         }
 
         .right-profile-bar {

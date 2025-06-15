@@ -121,6 +121,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	// Messages Microservice Routes
 	protected.POST("/chat/rooms", messagesClient.CreateChatRoomHandler())
 	protected.POST("/chat/send", messagesClient.SendMessageHandler())
+	protected.POST("/chat/unsend/:message_id", messagesClient.UnsendMessageHandler())
 	protected.POST("/chat/rooms/:room_id/participants", messagesClient.AddParticipantHandler())
 	protected.POST("/chat/rooms/:room_id/participants/:user_id", messagesClient.RemoveParticipantHandler())
 	protected.GET("/chat/rooms/:room_id/messages", messagesClient.GetMessagesHandler())

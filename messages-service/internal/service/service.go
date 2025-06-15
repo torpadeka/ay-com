@@ -71,7 +71,7 @@ func (s *MessagesService) CreateChatRoom(ctx context.Context, req *proto.CreateC
 func (s *MessagesService) SendMessage(ctx context.Context, req *proto.SendMessageRequest) (*proto.SendMessageResponse, error) {
 	s.logger.Debug("Sending message...")
 
-	if req.UserId == "" || req.ChatRoomId == "" || req.Content == "" {
+	if req.UserId == "" || req.ChatRoomId == "" {
 		s.logger.Error("Missing required fields")
 		return nil, status.Error(codes.InvalidArgument, "User ID, chat room ID, and content are required")
 	}
@@ -92,6 +92,11 @@ func (s *MessagesService) SendMessage(ctx context.Context, req *proto.SendMessag
 	if err != nil {
 		s.logger.Errorf("Failed to send message: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to send message")
+	}
+
+	if len(req.MediaUrls) == 0 && req.Content == "" {
+		s.logger.Error("Message contains nothing")
+		return nil, status.Error(codes.InvalidArgument, "Content or files are required")
 	}
 
 	// Broadcast the message to all connected WebSocket clients
@@ -271,10 +276,44 @@ func (s *MessagesService) UnsendMessage(ctx context.Context, req *proto.UnsendMe
 		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
 
+	// Fetch the message to check the creation time
+	message, err := s.repo.GetMessageByID(ctx, uint(messageID))
+	if err != nil {
+		s.logger.Errorf("Failed to fetch message: %v", err)
+		return nil, status.Error(codes.NotFound, "Message not found")
+	}
+
+	// Check if the message belongs to the requesting user
+	if fmt.Sprint(message.UserID) != req.UserId {
+		s.logger.Errorf("User %d is not the owner of message %d", userID, messageID)
+		return nil, status.Error(codes.PermissionDenied, "Only the message sender can unsend it")
+	}
+
+	// Enforce 1-minute unsend limit
+	currentTime := time.Now()
+	timeDiff := currentTime.Sub(message.CreatedAt)
+	if timeDiff > time.Minute {
+		s.logger.Errorf("Message %d cannot be unsent: exceeds 1-minute limit", messageID)
+		return nil, status.Error(codes.FailedPrecondition, "Message can only be unsent within 1 minute of sending")
+	}
+
+	// Update the message to mark as unsent
 	if err := s.repo.UnsendMessage(ctx, uint(messageID), userID); err != nil {
 		s.logger.Errorf("Failed to unsend message: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to unsend message")
 	}
+
+	// Broadcast the unsend action to all connected WebSocket clients
+	unsentMsg := &proto.Message{
+		Id:         req.MessageId,
+		UserId:     req.UserId,
+		ChatRoomId: fmt.Sprint(message.ChatRoomID),
+		Content:    "", // Clear content for unsent messages
+		MediaUrls:  nil,
+		CreatedAt:  message.CreatedAt.Format(time.RFC3339),
+		IsUnsent:   true,
+	}
+	s.hub.BroadcastMessage(unsentMsg)
 
 	s.logger.Infof("Message unsent: message_id=%d, user_id=%d", messageID, userID)
 	return &proto.UnsendMessageResponse{

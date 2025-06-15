@@ -6,7 +6,9 @@
         LucideMessageSquarePlus,
         Send,
         X,
-        FileBadge, // Import X icon for remove button
+        FileBadge,
+        FileAxis3D,
+        FileSpreadsheet,
     } from "lucide-svelte";
     import {
         getUserByToken,
@@ -24,6 +26,7 @@
         type Message,
         type ChatRoomSummary,
         sendMessage,
+        unsendMessage, // Updated to use the new function
     } from "../lib/messages";
     import { onMount, onDestroy } from "svelte";
 
@@ -221,8 +224,16 @@
                     );
                     ws.onmessage = (event) => {
                         const message: Message = JSON.parse(event.data);
-                        messages = [...messages, message];
                         console.log("New message received:", message);
+                        if (message.is_unsent) {
+                            // Handle unsent message by filtering it out
+                            messages = messages.filter(
+                                (m) => m.id !== message.id
+                            );
+                        } else {
+                            // Add new message
+                            messages = [...messages, message];
+                        }
                     };
                     ws.onclose = () => {
                         ws = null;
@@ -296,6 +307,41 @@
     function removeFile(index: number) {
         selectedFiles = selectedFiles.filter((_, i) => i !== index);
     }
+
+    function getMediaType(url: string): "image" | "gif" | "video" | "unknown" {
+        const extension = url.split(".").pop()?.toLowerCase();
+        if (!extension) return "unknown";
+        const imageExtensions = ["jpg", "jpeg", "png"];
+        const videoExtensions = ["mp4", "webm", "ogg"];
+        if (extension === "gif") return "gif";
+        if (imageExtensions.includes(extension)) return "image";
+        if (videoExtensions.includes(extension)) return "video";
+        return "unknown";
+    }
+
+    async function handleUnsendMessage(messageId: string) {
+        try {
+            await unsendMessage(messageId, userData!.userId.toString()); // Use the new unsendMessage function
+            // Optimistically remove the message from the UI (will be confirmed by WebSocket)
+            messages = messages.filter((m) => m.id !== messageId);
+        } catch (error) {
+            console.error("Failed to unsend message:", error);
+            // Optionally reload messages to sync with server state
+            if (userData && selectedChatRoomId) {
+                await loadMessages(
+                    selectedChatRoomId,
+                    userData.userId.toString()
+                );
+            }
+        }
+    }
+
+    function isWithinLastMinute(createdAt: string): boolean {
+        const messageTime = new Date(createdAt);
+        const now = new Date();
+        const diffMs = now.getTime() - messageTime.getTime();
+        return diffMs < 60000; // 1 minute = 60,000 ms
+    }
 </script>
 
 <main>
@@ -362,67 +408,222 @@
                     <div class="messages">
                         {#each messages as message (message.id)}
                             {#if message.user_id === userData?.userId.toString()}
-                                <div class="message">
-                                    <div
-                                        class="message-bubble"
-                                        class:self={message.user_id ===
-                                            userData?.userId.toString()}
-                                    >
-                                        <span>{message.content}</span>
-                                        {#if message.media_urls && message.media_urls.length > 0}
-                                            {#each message.media_urls as url}
-                                                <img
-                                                    src={url}
-                                                    alt="Attached media"
-                                                    class="media-preview"
-                                                />
-                                            {/each}
-                                        {/if}
+                                {#if message.media_urls && message.media_urls.length > 0}
+                                    <div class="message-media-container-self">
+                                        <div class="message-media-wrapper">
+                                            <div class="message-media">
+                                                {#each message.media_urls as url, index}
+                                                    <div
+                                                        class="media-item-container"
+                                                        class:span-full={message
+                                                            .media_urls.length %
+                                                            2 !==
+                                                            0 &&
+                                                            index ===
+                                                                message
+                                                                    .media_urls
+                                                                    .length -
+                                                                    1}
+                                                    >
+                                                        {#if getMediaType(url) === "image" || getMediaType(url) === "gif"}
+                                                            <img
+                                                                src={url}
+                                                                alt="Media"
+                                                                class="media-item"
+                                                            />
+                                                        {:else if getMediaType(url) === "video"}
+                                                            <video
+                                                                controls
+                                                                class="media-item"
+                                                            >
+                                                                <track
+                                                                    kind="captions"
+                                                                />
+                                                                <source
+                                                                    src={url}
+                                                                    type="video/mp4"
+                                                                />
+                                                                Your browser does
+                                                                not support the video
+                                                                tag.
+                                                            </video>
+                                                        {:else}
+                                                            <div
+                                                                class="media-item media-file themed-background"
+                                                                onclick={() =>
+                                                                    window.open(
+                                                                        url
+                                                                    )}
+                                                                role="button"
+                                                                tabindex="0"
+                                                                onkeydown={(
+                                                                    event
+                                                                ) => {
+                                                                    if (
+                                                                        event.key ===
+                                                                            "Enter" ||
+                                                                        event.key ===
+                                                                            " "
+                                                                    ) {
+                                                                        window.open(
+                                                                            url
+                                                                        );
+                                                                    }
+                                                                }}
+                                                            >
+                                                                <FileSpreadsheet
+                                                                    size={100}
+                                                                />
+                                                            </div>
+                                                        {/if}
+                                                    </div>
+                                                {/each}
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="message-icon">
-                                        <img
-                                            src={message.user_id ===
-                                            userData?.userId.toString()
-                                                ? userData.profilePictureUrl
-                                                : userProfiles.get(
-                                                      message.user_id
-                                                  )?.profilePictureUrl}
-                                            alt="#"
-                                            class="user-icon"
-                                        />
+                                {/if}
+                                {#if message.content}
+                                    <div class="message">
+                                        <div
+                                            class="message-bubble"
+                                            class:self={message.user_id ===
+                                                userData?.userId.toString()}
+                                        >
+                                            <span>{message.content}</span>
+                                            <small class="timestamp">
+                                                {new Date(
+                                                    message.created_at
+                                                ).toLocaleTimeString()}
+                                            </small>
+                                            {#if isWithinLastMinute(message.created_at)}
+                                                <button
+                                                    class="unsend-button"
+                                                    onclick={() =>
+                                                        handleUnsendMessage(
+                                                            message.id
+                                                        )}
+                                                >
+                                                    Unsend
+                                                </button>
+                                            {/if}
+                                        </div>
+                                        <div class="message-icon">
+                                            <img
+                                                src={message.user_id ===
+                                                userData?.userId.toString()
+                                                    ? userData.profilePictureUrl
+                                                    : userProfiles.get(
+                                                          message.user_id
+                                                      )?.profilePictureUrl}
+                                                alt="#"
+                                                class="user-icon"
+                                            />
+                                        </div>
                                     </div>
-                                </div>
+                                {/if}
                             {:else}
-                                <div class="message">
-                                    <div class="message-icon">
-                                        <img
-                                            src={message.user_id ===
-                                            userData?.userId.toString()
-                                                ? userData.profilePictureUrl
-                                                : userProfiles.get(
-                                                      message.user_id
-                                                  )?.profilePictureUrl}
-                                            alt="#"
-                                            class="user-icon"
-                                        />
+                                {#if message.media_urls && message.media_urls.length > 0}
+                                    <div class="message-media-container">
+                                        <div class="message-media-wrapper">
+                                            <div class="message-media">
+                                                {#each message.media_urls as url, index}
+                                                    <div
+                                                        class="media-item-container"
+                                                        class:span-full={message
+                                                            .media_urls.length %
+                                                            2 !==
+                                                            0 &&
+                                                            index ===
+                                                                message
+                                                                    .media_urls
+                                                                    .length -
+                                                                    1}
+                                                    >
+                                                        {#if getMediaType(url) === "image" || getMediaType(url) === "gif"}
+                                                            <img
+                                                                src={url}
+                                                                alt="Media"
+                                                                class="media-item"
+                                                            />
+                                                        {:else if getMediaType(url) === "video"}
+                                                            <video
+                                                                controls
+                                                                class="media-item"
+                                                            >
+                                                                <track
+                                                                    kind="captions"
+                                                                />
+                                                                <source
+                                                                    src={url}
+                                                                    type="video/mp4"
+                                                                />
+                                                                Your browser does
+                                                                not support the video
+                                                                tag.
+                                                            </video>
+                                                        {:else}
+                                                            <div
+                                                                class="media-item media-file themed-background"
+                                                                onclick={() =>
+                                                                    window.open(
+                                                                        url
+                                                                    )}
+                                                                role="button"
+                                                                tabindex="0"
+                                                                onkeydown={(
+                                                                    event
+                                                                ) => {
+                                                                    if (
+                                                                        event.key ===
+                                                                            "Enter" ||
+                                                                        event.key ===
+                                                                            " "
+                                                                    ) {
+                                                                        window.open(
+                                                                            url
+                                                                        );
+                                                                    }
+                                                                }}
+                                                            >
+                                                                <FileSpreadsheet
+                                                                    size={100}
+                                                                />
+                                                            </div>
+                                                        {/if}
+                                                    </div>
+                                                {/each}
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div
-                                        class="message-bubble"
-                                        class:self={message.user_id ===
-                                            userData?.userId.toString()}
-                                    >
-                                        <span>{message.content}</span>
-                                        {#if message.media_urls && message.media_urls.length > 0}
-                                            {#each message.media_urls as url}
-                                                <img
-                                                    src={url}
-                                                    alt="Attached media"
-                                                    class="media-preview"
-                                                />
-                                            {/each}
-                                        {/if}
+                                {/if}
+                                {#if message.content}
+                                    <div class="message">
+                                        <div class="message-icon">
+                                            <img
+                                                src={message.user_id ===
+                                                userData?.userId.toString()
+                                                    ? userData.profilePictureUrl
+                                                    : userProfiles.get(
+                                                          message.user_id
+                                                      )?.profilePictureUrl}
+                                                alt="#"
+                                                class="user-icon"
+                                            />
+                                        </div>
+                                        <div
+                                            class="message-bubble"
+                                            class:self={message.user_id ===
+                                                userData?.userId.toString()}
+                                        >
+                                            <span>{message.content}</span>
+                                            <small class="timestamp">
+                                                {new Date(
+                                                    message.created_at
+                                                ).toLocaleTimeString()}
+                                            </small>
+                                        </div>
                                     </div>
-                                </div>
+                                {/if}
                             {/if}
                         {/each}
                     </div>
@@ -758,6 +959,76 @@
         padding: 0.5rem 1rem;
     }
 
+    .message-media-container-self {
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        justify-content: end;
+        align-items: center;
+        padding-right: 2.7rem;
+    }
+
+    .message-media-container {
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        justify-content: start;
+        align-items: center;
+        padding-left: 2.7rem;
+    }
+
+    .message-media-wrapper {
+        width: 70%;
+        border-radius: 1rem;
+        overflow: hidden;
+        background-color: #000;
+        border: 1px solid rgb(47, 51, 54);
+    }
+
+    .message-media {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-auto-rows: minmax(0, 100%);
+        gap: 0.1rem;
+        width: 100%;
+        padding: 0;
+    }
+
+    .media-item-container {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .media-item-container.span-full {
+        grid-column: span 2;
+    }
+
+    .media-item {
+        max-width: 100%;
+        width: 100%;
+        max-height: 16rem;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .media-file {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+    }
+
+    video.media-item {
+        background-color: #000;
+        max-width: 100%;
+        width: 100%;
+        max-height: 12rem;
+        height: auto;
+    }
+
     .message {
         display: flex;
         justify-content: start;
@@ -778,6 +1049,7 @@
         padding: 0.5rem 1rem;
         border-radius: 0.5rem;
         border: 1px solid rgb(47, 51, 54);
+        position: relative;
     }
 
     .message-bubble.self {
@@ -786,11 +1058,30 @@
         color: white;
     }
 
+    .timestamp {
+        display: block;
+        font-size: 0.75rem;
+        color: #666;
+        margin-top: 0.25rem;
+    }
+
+    .unsend-button {
+        position: absolute;
+        top: 0.25rem;
+        right: 0.25rem;
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        cursor: pointer;
+        font-size: 0.75rem;
+    }
+
     .message-input {
         display: flex;
         gap: 0.5rem;
         padding: 0.5rem;
-        border-top: 1px solid rgb(47, 51, 54);
         justify-content: center;
         align-items: center;
     }
@@ -821,9 +1112,6 @@
     }
 
     .file-list {
-        padding: 0.5rem 1rem;
-        max-height: 100px;
-        overflow-y: auto;
         border-bottom: 1px solid rgb(47, 51, 54);
     }
 
@@ -835,6 +1123,7 @@
         padding: 0.25rem;
         background-color: #f9f9f9;
         border-radius: 0.25rem;
+        height: 2rem;
     }
 
     .file-name {
