@@ -127,6 +127,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.GET("/chat/rooms/:room_id/messages", messagesClient.GetMessagesHandler())
 	protected.GET("/chat/rooms/:room_id/participants", messagesClient.GetChatRoomParticipantsHandler())
 	protected.GET("/chat/rooms/user", messagesClient.GetUserChatRoomsHandler())
+	protected.GET("/chat/search/:room_id", messagesClient.SearchMessagesHandler())
 
 	// WebSocket endpoint for real-time chat
 	protected.GET("/chat/ws", func(c *gin.Context) {

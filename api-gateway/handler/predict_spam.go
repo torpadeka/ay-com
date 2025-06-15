@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/torpadeka/ay-com/api-gateway/model"
@@ -27,12 +26,6 @@ func PredictSpam(config model.Config, logger model.Logger, httpClient model.HTTP
 		if err := c.ShouldBindJSON(&req); err != nil {
 			logger.Errorf("Invalid request body: %v", err)
 			respondWithError(c, http.StatusBadRequest, "Invalid request body")
-			return
-		}
-
-		if req.Text == "" || len(strings.Fields(req.Text)) < 2 {
-			logger.Errorf("Text must contain at least 2 words")
-			respondWithError(c, http.StatusBadRequest, "Text must contain at least 2 words")
 			return
 		}
 

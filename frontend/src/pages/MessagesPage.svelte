@@ -9,6 +9,8 @@
         FileBadge,
         FileAxis3D,
         FileSpreadsheet,
+        MoreVertical,
+        Search,
     } from "lucide-svelte";
     import {
         getUserByToken,
@@ -26,7 +28,10 @@
         type Message,
         type ChatRoomSummary,
         sendMessage,
-        unsendMessage, // Updated to use the new function
+        unsendMessage,
+        addParticipant,
+        removeParticipant,
+        searchMessages,
     } from "../lib/messages";
     import { onMount, onDestroy } from "svelte";
 
@@ -47,13 +52,29 @@
     let ws: WebSocket | null = $state(null);
     let userProfiles = $state<Map<string, GetUserByTokenResponse>>(new Map());
     let fileInput: HTMLInputElement | null = $state(null);
+    let showParticipantModal = $state<{
+        open: boolean;
+        chatRoomId: string | null;
+    }>({
+        open: false,
+        chatRoomId: null,
+    });
+    let participants = $state<string[]>([]);
+    let showSearchModal = $state<{ open: boolean; results: Message[] }>({
+        open: false,
+        results: [],
+    });
+
+    let showSpamModal = $state(false);
 
     onMount(async () => {
         userData = await getUserByToken();
         if (userData) {
             const result = await getUserChatRooms(userData.userId.toString());
             chatRooms = result.chat_rooms as ExtendedChatRoomSummary[];
-            await fetchChatRoomParticipants();
+            chatRooms.forEach(async (room) => {
+                await fetchChatRoomParticipants(room.chat_room_id);
+            });
         } else {
             console.error("User data not loaded");
         }
@@ -174,7 +195,7 @@
                 user_id: userData.userId.toString(),
                 chat_room_id: selectedChatRoomId,
                 content: newMessage.trim() || "",
-                files: selectedFiles as File[], // Explicitly cast to File[]
+                files: selectedFiles as File[],
             };
             console.log("Sending message with request:", request);
             await sendMessage(request);
@@ -188,6 +209,13 @@
             }
         } catch (error) {
             console.error("Failed to send message:", error);
+            if (
+                error instanceof Error &&
+                error.message === "Message blocked due to spam detection"
+            ) {
+                console.log("SPAM DETECTED");
+                showSpamModal = true;
+            }
         }
     }
 
@@ -226,12 +254,10 @@
                         const message: Message = JSON.parse(event.data);
                         console.log("New message received:", message);
                         if (message.is_unsent) {
-                            // Handle unsent message by filtering it out
                             messages = messages.filter(
                                 (m) => m.id !== message.id
                             );
                         } else {
-                            // Add new message
                             messages = [...messages, message];
                         }
                     };
@@ -260,39 +286,63 @@
         }
     }
 
-    async function fetchChatRoomParticipants() {
-        if (userData) {
-            const promises = chatRooms.map(async (chatRoom) => {
-                if (chatRoom.is_direct_message) {
-                    const result = await getChatRoomParticipants(
-                        chatRoom.chat_room_id,
-                        userData!.userId.toString()
-                    );
-                    const otherParticipantId = result.participant_ids.find(
-                        (id) => id !== userData!.userId.toString()
-                    );
-                    if (otherParticipantId) {
-                        let profile = userProfiles.get(otherParticipantId);
-                        if (!profile) {
-                            profile = await getUserById(otherParticipantId);
-                            if (profile)
-                                userProfiles.set(otherParticipantId, profile);
+    async function fetchChatRoomParticipants(chatRoomId?: string) {
+        const idToFetch = chatRoomId || selectedChatRoomId;
+        if (userData && idToFetch) {
+            try {
+                const result = await getChatRoomParticipants(
+                    idToFetch,
+                    userData.userId.toString()
+                );
+                console.log("FETCHED PARTICIPANTS:", result);
+                participants = result.participant_ids;
+
+                // Fetch profiles for all participants and store in userProfiles
+                const profilePromises = result.participant_ids.map(
+                    async (participantId) => {
+                        if (!userProfiles.has(participantId)) {
+                            const profile = await getUserById(participantId);
+                            if (profile) {
+                                userProfiles.set(participantId, profile);
+                            }
                         }
-                        return { ...chatRoom, otherParticipant: profile };
                     }
-                }
-                return chatRoom;
-            });
-            chatRooms = (await Promise.all(
-                promises
-            )) as ExtendedChatRoomSummary[];
+                );
+                await Promise.all(profilePromises);
+
+                const promises = chatRooms.map(async (chatRoom) => {
+                    if (chatRoom.is_direct_message) {
+                        const otherParticipantId = result.participant_ids.find(
+                            (id) => id !== userData!.userId.toString()
+                        );
+                        if (otherParticipantId) {
+                            let profile = userProfiles.get(otherParticipantId);
+                            if (!profile) {
+                                profile = await getUserById(otherParticipantId);
+                                if (profile)
+                                    userProfiles.set(
+                                        otherParticipantId,
+                                        profile
+                                    );
+                            }
+                            return { ...chatRoom, otherParticipant: profile };
+                        }
+                    }
+                    return chatRoom;
+                });
+                chatRooms = (await Promise.all(
+                    promises
+                )) as ExtendedChatRoomSummary[];
+            } catch (error) {
+                console.error("Failed to fetch chat room participants:", error);
+            }
         }
     }
 
     function handleFileChange(event: Event) {
         const target = event.target as HTMLInputElement;
         if (target.files) {
-            selectedFiles = Array.from(target.files) as File[]; // Explicitly cast to File[]
+            selectedFiles = Array.from(target.files) as File[];
         }
     }
 
@@ -321,12 +371,10 @@
 
     async function handleUnsendMessage(messageId: string) {
         try {
-            await unsendMessage(messageId, userData!.userId.toString()); // Use the new unsendMessage function
-            // Optimistically remove the message from the UI (will be confirmed by WebSocket)
+            await unsendMessage(messageId, userData!.userId.toString());
             messages = messages.filter((m) => m.id !== messageId);
         } catch (error) {
             console.error("Failed to unsend message:", error);
-            // Optionally reload messages to sync with server state
             if (userData && selectedChatRoomId) {
                 await loadMessages(
                     selectedChatRoomId,
@@ -341,6 +389,97 @@
         const now = new Date();
         const diffMs = now.getTime() - messageTime.getTime();
         return diffMs < 60000; // 1 minute = 60,000 ms
+    }
+
+    function truncateName(name: string | undefined): string {
+        if (!name) return "Unnamed";
+        return name.length > 24 ? name.slice(0, 24) + "..." : name;
+    }
+
+    async function addNewParticipant(userId: string) {
+        if (showParticipantModal.chatRoomId && userData) {
+            try {
+                await addParticipant(showParticipantModal.chatRoomId, {
+                    chat_room_id: showParticipantModal.chatRoomId,
+                    user_id: userId,
+                });
+                await fetchChatRoomParticipants(
+                    showParticipantModal.chatRoomId
+                );
+            } catch (error) {
+                console.error("Failed to add participant:", error);
+            }
+        }
+    }
+
+    async function removeParticipantFromChat(userId: string) {
+        if (showParticipantModal.chatRoomId && userData) {
+            try {
+                await removeParticipant(
+                    showParticipantModal.chatRoomId,
+                    userId,
+                    {
+                        chat_room_id: showParticipantModal.chatRoomId,
+                        user_id: userId,
+                    }
+                );
+                await fetchChatRoomParticipants(
+                    showParticipantModal.chatRoomId
+                );
+                if (userId === userData.userId.toString()) {
+                    selectedChatRoomId = null; // Leave the chat if user removes themselves
+                }
+            } catch (error) {
+                console.error("Failed to remove participant:", error);
+            }
+        }
+    }
+
+    async function openParticipantModal(chatRoomId: string) {
+        await fetchChatRoomParticipants(chatRoomId);
+        showParticipantModal = { open: true, chatRoomId };
+    }
+
+    function closeParticipantModal() {
+        showParticipantModal = { open: false, chatRoomId: null };
+    }
+
+    async function openSearchModal() {
+        if (selectedChatRoomId && userData) {
+            showSearchModal = { open: true, results: [] }; // Open modal without results initially
+        }
+    }
+
+    function closeSearchModal() {
+        showSearchModal = { open: false, results: [] };
+        searchQuery = "";
+    }
+
+    async function handleSearchMessages() {
+        if (selectedChatRoomId && userData && searchQuery.trim()) {
+            try {
+                const results = await searchMessages(
+                    selectedChatRoomId,
+                    userData.userId.toString(),
+                    searchQuery
+                );
+                showSearchModal.results = results.messages;
+            } catch (error) {
+                console.error("Search messages failed:", error);
+                showSearchModal.results = [];
+            }
+        } else if (!searchQuery.trim()) {
+            showSearchModal.results = []; // Clear results if input is empty
+        }
+    }
+
+    function goToMessage(message: Message) {
+        selectedChatRoomId = message.chat_room_id;
+        if (userData) {
+            loadMessages(message.chat_room_id, userData.userId.toString());
+            connectWebSocket(message.chat_room_id);
+            closeSearchModal();
+        }
     }
 </script>
 
@@ -370,10 +509,10 @@
             <div class="chat-rooms">
                 {#each chatRooms as chatRoom (chatRoom.chat_room_id)}
                     <div
-                        class={"chat-room-item themed-hover " +
-                            (selectedChatRoomId === chatRoom.chat_room_id
-                                ? "themed-selected"
-                                : "")}
+                        class="chat-room-item themed-hover {selectedChatRoomId ===
+                        chatRoom.chat_room_id
+                            ? 'themed-selected'
+                            : ''}"
                         onclick={() => selectChatRoom(chatRoom.chat_room_id)}
                         role="button"
                         tabindex="0"
@@ -381,23 +520,41 @@
                             e.key === "Enter" &&
                             selectChatRoom(chatRoom.chat_room_id)}
                     >
-                        {#if chatRoom.is_direct_message && chatRoom.otherParticipant}
-                            <img
-                                src={chatRoom.otherParticipant
-                                    .profilePictureUrl || "/default-avatar.png"}
-                                alt="#"
-                                class="user-icon"
-                            />
-                            <span
-                                >{chatRoom.otherParticipant.name ||
-                                    chatRoom.otherParticipant.username}</span
+                        <div class="chat-room-info">
+                            {#if chatRoom.is_direct_message && chatRoom.otherParticipant}
+                                <img
+                                    src={chatRoom.otherParticipant
+                                        .profilePictureUrl ||
+                                        "/default-avatar.png"}
+                                    alt="#"
+                                    class="user-icon"
+                                />
+                                <span
+                                    >{truncateName(
+                                        chatRoom.otherParticipant.name ||
+                                            chatRoom.otherParticipant.username
+                                    )}</span
+                                >
+                            {:else}
+                                <div class="user-icon group">
+                                    <Boxes size={20} />
+                                </div>
+                                <span>{truncateName(chatRoom.name)}</span>
+                            {/if}
+                        </div>
+
+                        <div class="more-menu">
+                            <button
+                                style="all: unset; display: flex; justify-content: center; align-items: center;"
+                                class="more-button pale-text"
+                                onclick={(event) => {
+                                    event.stopPropagation();
+                                    openParticipantModal(chatRoom.chat_room_id);
+                                }}
                             >
-                        {:else}
-                            <div class="user-icon group">
-                                <Boxes size={20} />
-                            </div>
-                            <span>{chatRoom.name || "Unnamed Group"}</span>
-                        {/if}
+                                <MoreVertical size={18} />
+                            </button>
+                        </div>
                     </div>
                 {/each}
             </div>
@@ -405,11 +562,26 @@
         <div class="right-bar">
             {#if selectedChatRoomId}
                 <div class="messages-container">
+                    <button
+                        class="search-button blue-button"
+                        onclick={openSearchModal}
+                    >
+                        <Search size={20} />
+                    </button>
                     <div class="messages">
                         {#each messages as message (message.id)}
                             {#if message.user_id === userData?.userId.toString()}
                                 {#if message.media_urls && message.media_urls.length > 0}
                                     <div class="message-media-container-self">
+                                        {#if isWithinLastMinute(message.created_at) && !message.content}
+                                            <button
+                                                class="unsend-button"
+                                                onclick={() =>
+                                                    handleUnsendMessage(
+                                                        message.id
+                                                    )}>Unsend</button
+                                            >
+                                        {/if}
                                         <div class="message-media-wrapper">
                                             <div class="message-media">
                                                 {#each message.media_urls as url, index}
@@ -464,11 +636,10 @@
                                                                             "Enter" ||
                                                                         event.key ===
                                                                             " "
-                                                                    ) {
+                                                                    )
                                                                         window.open(
                                                                             url
                                                                         );
-                                                                    }
                                                                 }}
                                                             >
                                                                 <FileSpreadsheet
@@ -483,30 +654,28 @@
                                     </div>
                                 {/if}
                                 {#if message.content}
-                                    <div class="message">
+                                    <div class="message" class:self={true}>
+                                        <small class="timestamp"
+                                            >{new Date(
+                                                message.created_at
+                                            ).toLocaleTimeString()}</small
+                                        >
                                         <div
                                             class="message-bubble"
                                             class:self={message.user_id ===
                                                 userData?.userId.toString()}
                                         >
                                             <span>{message.content}</span>
-                                            <small class="timestamp">
-                                                {new Date(
-                                                    message.created_at
-                                                ).toLocaleTimeString()}
-                                            </small>
-                                            {#if isWithinLastMinute(message.created_at)}
-                                                <button
-                                                    class="unsend-button"
-                                                    onclick={() =>
-                                                        handleUnsendMessage(
-                                                            message.id
-                                                        )}
-                                                >
-                                                    Unsend
-                                                </button>
-                                            {/if}
                                         </div>
+                                        {#if isWithinLastMinute(message.created_at)}
+                                            <button
+                                                class="unsend-button"
+                                                onclick={() =>
+                                                    handleUnsendMessage(
+                                                        message.id
+                                                    )}>Unsend</button
+                                            >
+                                        {/if}
                                         <div class="message-icon">
                                             <img
                                                 src={message.user_id ===
@@ -578,11 +747,10 @@
                                                                             "Enter" ||
                                                                         event.key ===
                                                                             " "
-                                                                    ) {
+                                                                    )
                                                                         window.open(
                                                                             url
                                                                         );
-                                                                    }
                                                                 }}
                                                             >
                                                                 <FileSpreadsheet
@@ -616,12 +784,12 @@
                                                 userData?.userId.toString()}
                                         >
                                             <span>{message.content}</span>
-                                            <small class="timestamp">
-                                                {new Date(
-                                                    message.created_at
-                                                ).toLocaleTimeString()}
-                                            </small>
                                         </div>
+                                        <small class="timestamp"
+                                            >{new Date(
+                                                message.created_at
+                                            ).toLocaleTimeString()}</small
+                                        >
                                     </div>
                                 {/if}
                             {/if}
@@ -750,13 +918,189 @@
                                 class="create-chat-button blue-button"
                                 onclick={createNewChat}
                                 disabled={selectedUsers.size === 0}
+                                >Create Chat</button
                             >
-                                Create Chat
-                            </button>
                         </div>
                     {:else if searchQuery.trim() && searchedUsers.length === 0}
                         <p>No users found.</p>
                     {/if}
+                </div>
+            </div>
+        {/if}
+
+        {#if showParticipantModal.open}
+            <div
+                class="modal-overlay"
+                onclick={closeParticipantModal}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) => e.key === "Enter" && closeParticipantModal()}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="modal-content">
+                    <h3>Manage Participants</h3>
+                    <div class="user-list">
+                        {#each participants as participantId}
+                            {#if userProfiles.get(participantId)}
+                                <div class="user-item themed-hover">
+                                    <img
+                                        src={userProfiles.get(participantId)
+                                            ?.profilePictureUrl ||
+                                            "/default-avatar.png"}
+                                        alt="#"
+                                        class="user-icon"
+                                    />
+                                    <span
+                                        >{truncateName(
+                                            userProfiles.get(participantId)
+                                                ?.name ||
+                                                userProfiles.get(participantId)
+                                                    ?.username
+                                        )}</span
+                                    >
+                                    {#if participantId !== userData?.userId.toString()}
+                                        <button
+                                            class="delete-button button"
+                                            onclick={() =>
+                                                removeParticipantFromChat(
+                                                    participantId
+                                                )}>Remove</button
+                                        >
+                                    {/if}
+                                </div>
+                            {/if}
+                        {/each}
+                    </div>
+                    <div>
+                        <input
+                            class="input-bar search-bar"
+                            type="text"
+                            placeholder="Add participant..."
+                            bind:value={searchQuery}
+                            oninput={handleSearch}
+                        />
+                        {#if searchedUsers.length > 0}
+                            <div class="user-list">
+                                {#each searchedUsers as user}
+                                    {#if !participants.includes(user.user_id)}
+                                        <div
+                                            class="user-item themed-hover"
+                                            onclick={() =>
+                                                addNewParticipant(user.user_id)}
+                                            role="button"
+                                            tabindex="0"
+                                            onkeypress={(e) =>
+                                                e.key === "Enter" &&
+                                                addNewParticipant(user.user_id)}
+                                        >
+                                            {#if user.profile_picture_url}
+                                                <img
+                                                    src={user.profile_picture_url}
+                                                    alt="#"
+                                                    class="user-icon"
+                                                />
+                                            {/if}
+                                            <span
+                                                >{user.name ||
+                                                    user.username}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                {/each}
+                            </div>
+                        {:else if searchQuery.trim() && searchedUsers.length === 0}
+                            <p>No users found.</p>
+                        {/if}
+                    </div>
+                    <div class="modal-actions">
+                        <button class="button" onclick={closeParticipantModal}
+                            >Done</button
+                        >
+                    </div>
+                </div>
+            </div>
+        {/if}
+
+        {#if showSearchModal.open}
+            <div
+                class="modal-overlay"
+                onclick={closeSearchModal}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) => e.key === "Enter" && closeSearchModal()}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="modal-content">
+                    <h3>Search Messages</h3>
+                    <div>
+                        <input
+                            class="input-bar search-bar"
+                            type="text"
+                            placeholder="Search messages..."
+                            bind:value={searchQuery}
+                            oninput={handleSearchMessages}
+                        />
+                    </div>
+                    {#if showSearchModal.results.length > 0}
+                        <div class="user-list">
+                            {#each showSearchModal.results as message}
+                                <div
+                                    class="user-item themed-hover"
+                                    onclick={() => goToMessage(message)}
+                                    role="button"
+                                    tabindex="0"
+                                    onkeypress={(e) =>
+                                        e.key === "Enter" &&
+                                        goToMessage(message)}
+                                >
+                                    <span
+                                        >{message.content ||
+                                            "Media message"}</span
+                                    >
+                                    <small
+                                        >{new Date(
+                                            message.created_at
+                                        ).toLocaleTimeString()}</small
+                                    >
+                                </div>
+                            {/each}
+                        </div>
+                    {:else if searchQuery.trim() && showSearchModal.results.length === 0}
+                        <p>No messages found.</p>
+                    {/if}
+                    <div class="modal-actions">
+                        <button class="button" onclick={closeSearchModal}
+                            >Done</button
+                        >
+                    </div>
+                </div>
+            </div>
+        {/if}
+
+        {#if showSpamModal}
+            <div
+                class="modal-overlay"
+                onclick={() => (showSpamModal = false)}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) => e.key === "Enter" && (showSpamModal = false)}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="modal-content">
+                    <h3>Spam Detected</h3>
+
+                    <p style="padding: 1rem 0;">
+                        Your message was flagged as spam by spAYm detection, and
+                        not sent.
+                    </p>
+
+                    <div class="modal-actions">
+                        <button
+                            class="button"
+                            onclick={() => (showSpamModal = false)}
+                            >I Understand</button
+                        >
+                    </div>
                 </div>
             </div>
         {/if}
@@ -891,10 +1235,10 @@
     .user-item {
         width: 100%;
         display: flex;
-        justify-content: start;
+        justify-content: space-between;
         align-items: center;
         padding: 0.5rem 0.5rem;
-        gap: 0.4rem;
+        gap: 1rem;
         cursor: pointer;
     }
 
@@ -930,10 +1274,17 @@
         overflow-y: auto;
     }
 
+    .chat-room-info {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+    }
+
     .chat-room-item {
         display: flex;
         flex-direction: row;
-        justify-content: start;
+        justify-content: space-between;
         align-items: center;
         gap: 0.5rem;
         padding: 0.5rem 1rem;
@@ -950,6 +1301,14 @@
         display: flex;
         flex-direction: column;
         height: 100%;
+        position: relative;
+    }
+
+    .search-button {
+        position: absolute;
+        top: 0.5rem;
+        right: 1rem;
+        z-index: 100;
     }
 
     .messages {
@@ -966,6 +1325,8 @@
         justify-content: end;
         align-items: center;
         padding-right: 2.7rem;
+        margin: 0.5rem 0;
+        position: relative;
     }
 
     .message-media-container {
@@ -975,6 +1336,7 @@
         justify-content: start;
         align-items: center;
         padding-left: 2.7rem;
+        margin: 0.5rem 0;
     }
 
     .message-media-wrapper {
@@ -1034,7 +1396,16 @@
         justify-content: start;
         align-items: center;
         gap: 0.5rem;
-        margin: 0.5rem;
+        margin: 1rem;
+        position: relative;
+    }
+
+    .message.self {
+        display: flex;
+        justify-content: end;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 1rem;
     }
 
     .message-icon {
@@ -1053,7 +1424,6 @@
     }
 
     .message-bubble.self {
-        margin-left: auto;
         background-color: #1da1f2;
         color: white;
     }
@@ -1066,16 +1436,16 @@
     }
 
     .unsend-button {
+        all: unset;
         position: absolute;
-        top: 0.25rem;
-        right: 0.25rem;
-        background-color: #dc3545;
-        color: white;
-        border: none;
-        padding: 0.25rem 0.5rem;
-        border-radius: 0.25rem;
+        bottom: -1rem;
+        right: 2.5rem;
         cursor: pointer;
-        font-size: 0.75rem;
+        font-size: 0.65rem;
+    }
+
+    .unsend-button:hover {
+        text-decoration: underline;
     }
 
     .message-input {
@@ -1102,13 +1472,6 @@
         display: flex;
         justify-content: center;
         align-items: center;
-    }
-
-    .media-preview {
-        max-width: 100px;
-        max-height: 100px;
-        margin-top: 0.5rem;
-        border-radius: 0.25rem;
     }
 
     .file-list {

@@ -81,9 +81,6 @@ def predict_spam():
             return jsonify({'error': 'Missing "text" field in request body'}), 400
         
         text = data['text']
-        if not text or len(text.split()) < 2:
-            logger.warning("Invalid input: Text too short or empty")
-            return jsonify({'error': 'Text must contain at least 2 words'}), 400
 
         # Preprocess and classify
         features = preprocess(text)

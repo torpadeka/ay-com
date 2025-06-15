@@ -505,3 +505,46 @@ func (mc *MessagesClient) UnsendMessageHandler() gin.HandlerFunc {
 		c.JSON(http.StatusOK, resp)
 	}
 }
+
+// @Summary      Search messages in a chat room
+// @Description  Searches for messages containing the given query in a chat room.
+// @Tags         Chat
+// @Produce      json
+// @Param        room_id    path  string  true  "Chat room ID"
+// @Param        user_id    query  string  true  "User ID"
+// @Param        search_query  query  string  true  "Search query"
+// @Success      200  {object}  gin.H  "List of matching messages"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing parameters"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/chat/rooms/{room_id}/search [get]
+func (mc *MessagesClient) SearchMessagesHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		roomID := c.Param("room_id")
+		userID := c.Query("user_id")
+		searchQuery := c.Query("search_query")
+		if roomID == "" || userID == "" || searchQuery == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "room_id, user_id, and search_query are required"})
+			return
+		}
+
+		req := &proto.SearchMessagesRequest{
+			ChatRoomId:  roomID,
+			UserId:      userID,
+			SearchQuery: searchQuery,
+		}
+
+		resp, err := mc.client.SearchMessages(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"messages": resp.Messages,
+		})
+	}
+}

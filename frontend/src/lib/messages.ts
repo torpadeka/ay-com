@@ -81,6 +81,21 @@ export interface UnsendMessageResponse {
     message: string;
 }
 
+export interface SearchMessagesResponse {
+    messages: Message[];
+}
+
+// New interface for spam prediction request and response
+export interface PredictionRequest {
+    text: string;
+}
+
+export interface PredictionResponse {
+    text: string;
+    prediction: string;
+    error?: string;
+}
+
 // Functions to interact with Messages API endpoints
 
 /**
@@ -128,6 +143,46 @@ export async function sendMessage(
         throw new Error("user_id, chat_room_id, and content are required");
     }
 
+    // Check for spam before sending
+    if (content) {
+        const predictionRequest: PredictionRequest = { text: content };
+        const prediction = await makeAuthenticatedRequest(
+            async (accessToken) => {
+                try {
+                    const response = await api.post(
+                        "/predict-spam",
+                        predictionRequest,
+                        {
+                            headers: {
+                                Authorization: `Bearer ${accessToken}`,
+                                "Content-Type": "application/json",
+                            },
+                        }
+                    );
+
+                    if (response.status !== 200) {
+                        throw new Error(
+                            `Failed to predict spam: ${response.statusText}`
+                        );
+                    }
+
+                    return response.data as PredictionResponse;
+                } catch (error: unknown) {
+                    if (error instanceof Error) {
+                        throw new Error(
+                            `Failed to predict spam: ${error.message}`
+                        );
+                    }
+                    throw new Error("Failed to predict spam");
+                }
+            }
+        );
+
+        if (prediction.prediction.toLowerCase() === "spam") {
+            throw new Error("Message blocked due to spam detection");
+        }
+    }
+
     const formData = new FormData();
     formData.append("user_id", user_id);
     formData.append("chat_room_id", chat_room_id);
@@ -135,14 +190,6 @@ export async function sendMessage(
     files.forEach((file) => {
         formData.append("files", file);
     });
-
-    // for (const [key, value] of formData.entries()) {
-    //     console.log(
-    //         `FormData entry: ${key} = ${
-    //             value instanceof File ? value.name : value
-    //         }`
-    //     );
-    // }
 
     return await makeAuthenticatedRequest(async (accessToken) => {
         const response = await api.post("/chat/send", formData, {
@@ -417,7 +464,6 @@ export async function unsendMessage(
 ): Promise<UnsendMessageResponse> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
         try {
-            console.log("Sending unsend request with token:", accessToken); // Debug log
             const response = await api.post(
                 `/chat/unsend/${messageId}`, // Match the route
                 null, // No body needed
@@ -439,11 +485,52 @@ export async function unsendMessage(
 
             return response.data as UnsendMessageResponse;
         } catch (error: unknown) {
-            console.error("Unsend error:", error); // Debug log
             if (error instanceof Error) {
                 throw new Error(`Failed to unsend message: ${error.message}`);
             }
             throw new Error("Failed to unsend message");
+        }
+    });
+
+    return result;
+}
+
+/**
+ * Searches for messages in a chat room based on a query.
+ * @param roomId - The ID of the chat room.
+ * @param userId - The ID of the user.
+ * @param searchQuery - The search term to look for in messages.
+ * @returns A promise resolving to the search messages response.
+ */
+export async function searchMessages(
+    roomId: string,
+    userId: string,
+    searchQuery: string
+): Promise<SearchMessagesResponse> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get(`/chat/search/${roomId}`, {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                params: {
+                    user_id: userId,
+                    search_query: searchQuery,
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to search messages");
+            }
+
+            return {
+                messages: response.data.messages as Message[],
+            };
+        } catch (error: unknown) {
+            if (error instanceof Error) {
+                throw new Error(`Failed to search messages: ${error.message}`);
+            }
+            throw new Error("Failed to search messages");
         }
     });
 

@@ -170,7 +170,7 @@ func (r *MessageRepository) SearchMessages(ctx context.Context, chatRoomID uint,
 		Where("deleted_at IS NULL").
 		Where("is_unsent = false").
 		Where("content ILIKE ?", "%"+searchQuery+"%").
-		Order("created_at DESC")
+		Order("created_at DESC").Limit(10)
 
 	var messages []model.Message
 	if err := query.Find(&messages).Error; err != nil {
