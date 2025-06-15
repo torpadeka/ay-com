@@ -1,5 +1,6 @@
 import { AxiosError } from "axios";
 import api, { makeAuthenticatedRequest } from "./api";
+import { getUserByUsername } from "./users";
 
 // Define interfaces for request and response data
 export interface ThreadData {
@@ -161,16 +162,83 @@ export interface UnrepostThreadResponse {
     message?: string;
 }
 
+// Define interface for trending hashtags response
+export interface TrendingHashtag {
+    hashtag: string;
+    threadCount: number;
+}
+
+export interface GetTrendingHashtagsResponse {
+    hashtags: TrendingHashtag[];
+}
+
 export async function createThread(
     data: ThreadData
 ): Promise<CreateThreadResponse> {
     const formData = new FormData();
     formData.append("user_id", data.userId);
-    formData.append("content", data.content);
+    let updatedContent = data.content || "";
+
+    // Extract hashtags
+    const hashtagRegex = /#\w+/g;
+    const hashtags: string[] = [];
+    let match;
+    while ((match = hashtagRegex.exec(data.content)) !== null) {
+        const hashtag = match[0].substring(1); // Remove the # prefix
+        if (hashtag && !hashtags.includes(hashtag)) {
+            hashtags.push(hashtag);
+        }
+    }
+    if (hashtags.length > 0) {
+        formData.append("hashtags", hashtags.join(","));
+    }
+
+    // Extract and validate mentions
+    const mentionRegex = /@(\w+)/g;
+    const mentionPromises: Promise<void>[] = [];
+    let mentionCount = 0;
+
+    while ((match = mentionRegex.exec(data.content)) !== null) {
+        const username = match[1];
+        mentionCount++;
+        if (username) {
+            mentionPromises.push(
+                getUserByUsername(username)
+                    .then((user) => {
+                        // Replace @username with @userId in content
+                        const userId = user.userId;
+                        updatedContent = updatedContent.replace(
+                            `@${username}`,
+                            `@${userId}`
+                        );
+                        // Collect user IDs for mentions field
+                        formData.append(
+                            "mentions",
+                            formData.get("mentions")
+                                ? `${formData.get("mentions")},${userId}`
+                                : userId
+                        );
+                    })
+                    .catch(() => {
+                        // console.warn(
+                        //     `Invalid mention @${username}: ${error.message}`
+                        // );
+                    })
+            );
+        }
+    }
+
+    // Wait for all mention validations to complete
+    await Promise.all(mentionPromises);
+
+    // Update content with validated mentions
+    if (mentionCount > 0 && updatedContent !== data.content) {
+        formData.append("content", updatedContent);
+    } else {
+        formData.append("content", data.content);
+    }
 
     if (data.replyPolicy) formData.append("reply_policy", data.replyPolicy);
-    if (data.hashtags) formData.append("hashtags", data.hashtags);
-    if (data.mentions) formData.append("mentions", data.mentions);
     if (data.communityId) formData.append("community_id", data.communityId);
     if (data.scheduledAt) formData.append("scheduled_at", data.scheduledAt);
     if (data.categoryIds) formData.append("category_ids", data.categoryIds);
@@ -1156,6 +1224,47 @@ export async function getBookmarkedThreads(
                 );
             }
             throw new Error("Failed to fetch bookmarked threads");
+        }
+    });
+}
+
+export async function getTrendingHashtags(params: {
+    limit?: number;
+    timeRange?: string;
+}): Promise<GetTrendingHashtagsResponse> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/threads/trending-hashtags", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+                params: {
+                    limit: params.limit || 5, // Default to 5, capped at 5 by backend
+                    time_range: params.timeRange,
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch trending hashtags");
+            }
+
+            return {
+                hashtags: response.data.hashtags.map(
+                    (hashtag: TrendingHashtag) => ({
+                        hashtag: hashtag.hashtag || "",
+                        threadCount: hashtag.threadCount || 0,
+                    })
+                ),
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch trending hashtags"
+                );
+            }
+            throw new Error("Failed to fetch trending hashtags");
         }
     });
 }

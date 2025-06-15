@@ -252,13 +252,15 @@
         gap: 1rem;
         padding: 1rem 0;
     }
+
     .create-community-form {
+        width: 100%;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        align-items: start;
+        align-items: center;
         gap: 0rem;
-        overflow: scroll;
+        overflow: hide;
     }
 
     .form-group {

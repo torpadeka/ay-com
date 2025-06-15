@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"path/filepath"
 	"strconv"
@@ -169,6 +170,26 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		}
 	}
 
+	// Fetch hashtags
+	hashtags, err := s.repo.GetHashtagsByThreadID(ctx, int(thread.ID))
+	if err != nil {
+		s.logger.Errorf("Failed to fetch hashtags for thread %d: %v", thread.ID, err)
+	}
+	hashtagStrings := make([]string, len(hashtags))
+	for i, hashtag := range hashtags {
+		hashtagStrings[i] = hashtag.Tag
+	}
+
+	// Fetch mentions
+	mentions, err := s.repo.GetMentionsByThreadID(ctx, int(thread.ID))
+	if err != nil {
+		s.logger.Errorf("Failed to fetch mentions for thread %d: %v", thread.ID, err)
+	}
+	mentionUserIDs := make([]string, len(mentions))
+	for i, mention := range mentions {
+		mentionUserIDs[i] = strconv.Itoa(mention.UserID)
+	}
+
 	return &proto.Thread{
 		Id:               strconv.Itoa(int(thread.ID)),
 		UserId:           userIDStr,
@@ -193,6 +214,8 @@ func (s *ThreadsService) mapThreadToProto(ctx context.Context, thread *model.Thr
 		IsReplied:        isReplied,
 		IsReposted:       isReposted,
 		BookmarkCount:    int32(thread.BookmarkCount),
+		Hashtags:         hashtagStrings,
+		Mentions:         mentionUserIDs,
 	}
 }
 
@@ -1624,4 +1647,49 @@ func (s *ThreadsService) GetCategories(ctx context.Context, req *proto.GetCatego
 		})
 	}
 	return &proto.GetCategoriesResponse{Categories: categoryResponses}, nil
+}
+
+func (s *ThreadsService) GetTrendingHashtags(ctx context.Context, req *proto.GetTrendingHashtagsRequest) (*proto.GetTrendingHashtagsResponse, error) {
+	s.logger.Debug("Fetching trending hashtags...")
+
+	limit := int(req.Limit)
+	if limit <= 0 || limit > 5 { // Cap at 5 as per requirement
+		limit = 5
+	}
+
+	hashtagTrends, err := s.repo.GetTrendingHashtags(ctx, limit)
+	if err != nil {
+		s.logger.Errorf("Failed to fetch trending hashtags: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to fetch trending hashtags")
+	}
+
+	protoHashtagTrends := make([]*proto.HashtagTrend, len(hashtagTrends))
+	for i, trend := range hashtagTrends {
+		protoHashtagTrends[i] = &proto.HashtagTrend{
+			Hashtag:     trend.Hashtag,
+			ThreadCount: int32(trend.ThreadCount),
+		}
+	}
+
+	s.logger.Infof("Trending hashtags fetched successfully: count=%d", len(protoHashtagTrends))
+	return &proto.GetTrendingHashtagsResponse{HashtagTrends: protoHashtagTrends}, nil
+}
+
+// parseTimeRange converts a time range string (e.g., "24h", "7d") to a duration.
+func parseTimeRange(rangeStr string) (time.Duration, error) {
+	var duration time.Duration
+	unit := rangeStr[len(rangeStr)-1:]
+	value, err := strconv.Atoi(rangeStr[:len(rangeStr)-1])
+	if err != nil {
+		return 0, err
+	}
+	switch unit {
+	case "h":
+		duration = time.Duration(value) * time.Hour
+	case "d":
+		duration = time.Duration(value) * 24 * time.Hour
+	default:
+		return 0, fmt.Errorf("unsupported time unit: %s", unit)
+	}
+	return duration, nil
 }

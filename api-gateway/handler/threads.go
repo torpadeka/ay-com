@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/torpadeka/ay-com/api-gateway/model"
@@ -1355,6 +1356,74 @@ func (tc *ThreadsClient) GetCategoriesHandler() gin.HandlerFunc {
 
 		c.JSON(http.StatusOK, resp)
 	}
+}
+
+// @Summary      Get trending hashtags
+// @Description  Retrieves the top 5 trending hashtags based on thread usage, with an optional time range filter.
+// @Tags         Threads
+// @Produce      json
+// @Param        limit         query  string  false  "Number of hashtags (max 5, default 5)"
+// @Param        time_range    query  string  false  "Time range filter (e.g., 24h, 7d)"
+// @Success      200  {object}  gin.H  "List of trending hashtags"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid limit or time range"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/trending-hashtags [get]
+func (tc *ThreadsClient) GetTrendingHashtagsHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if tc.client == nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Service unavailable"})
+			return
+		}
+
+		limitStr := c.Query("limit")
+
+		limit := parseInt32(limitStr)
+		if limit <= 0 || limit > 5 {
+			limit = 5
+		}
+
+		req := &proto.GetTrendingHashtagsRequest{
+			Limit: int32(limit),
+		}
+
+		resp, err := tc.client.GetTrendingHashtags(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		hashtags := make([]gin.H, len(resp.HashtagTrends))
+		for i, trend := range resp.HashtagTrends {
+			hashtags[i] = gin.H{
+				"hashtag":      trend.Hashtag,
+				"thread_count": trend.ThreadCount,
+			}
+		}
+
+		c.JSON(http.StatusOK, gin.H{"hashtags": hashtags})
+	}
+}
+
+func parseTimeRange(rangeStr string) (time.Duration, error) {
+	var duration time.Duration
+	unit := rangeStr[len(rangeStr)-1:]
+	value, err := strconv.Atoi(rangeStr[:len(rangeStr)-1])
+	if err != nil {
+		return 0, err
+	}
+	switch unit {
+	case "h":
+		duration = time.Duration(value) * time.Hour
+	case "d":
+		duration = time.Duration(value) * 24 * time.Hour
+	default:
+		return 0, fmt.Errorf("unsupported time unit: %s", unit)
+	}
+	return duration, nil
 }
 
 // parseInt32 converts a string to int32, returning 0 if empty or invalid.

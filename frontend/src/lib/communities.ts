@@ -748,23 +748,40 @@ export async function listCommunityMembers(
             }
 
             const data = response.data;
-            const members: Member[] = data.members.map((member: RawMember) => ({
-                id: member.id || "",
-                userId: member.user_id || "",
-                role: member.role,
-                joinedAt: member.joined_at || "",
-            }));
-            const pagination: PaginationResponse = {
-                page: data.pagination.page,
-                page_size: data.pagination.page_size,
-                total_pages: data.pagination.total_pages,
-                total_items: data.pagination.total_items,
-            };
+            if (data.members) {
+                const members: Member[] = data.members.map(
+                    (member: RawMember) => ({
+                        id: member.id || "",
+                        userId: member.user_id || "",
+                        role: member.role,
+                        joinedAt: member.joined_at || "",
+                    })
+                );
+                const pagination: PaginationResponse = {
+                    page: data.pagination.page,
+                    page_size: data.pagination.page_size,
+                    total_pages: data.pagination.total_pages,
+                    total_items: data.pagination.total_items,
+                };
 
-            return {
-                members,
-                pagination,
-            };
+                return {
+                    members,
+                    pagination,
+                };
+            } else {
+                const members: Member[] = [];
+                const pagination: PaginationResponse = {
+                    page: data.pagination.page,
+                    page_size: data.pagination.page_size,
+                    total_pages: data.pagination.total_pages,
+                    total_items: data.pagination.total_items,
+                };
+
+                return {
+                    members,
+                    pagination,
+                };
+            }
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
                 throw new Error(

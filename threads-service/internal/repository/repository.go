@@ -849,3 +849,70 @@ func (r *ThreadRepository) UpdateReplyCount(ctx context.Context, threadID int, d
 	r.logger.Debugf("Reply count updated successfully: thread_id=%d", threadID)
 	return nil
 }
+
+// GetHashtagsByThreadID retrieves all hashtags associated with a thread.
+func (r *ThreadRepository) GetHashtagsByThreadID(ctx context.Context, threadID int) ([]model.Hashtag, error) {
+	r.logger.Debugf("Fetching hashtags for thread_id=%d...", threadID)
+
+	var hashtags []model.Hashtag
+	if err := r.db.WithContext(ctx).
+		Table("thread_hashtags").
+		Joins("JOIN hashtags ON hashtags.id = thread_hashtags.hashtag_id").
+		Where("thread_hashtags.thread_id = ?", threadID).
+		Select("hashtags.*").
+		Find(&hashtags).Error; err != nil {
+		r.logger.Errorf("Failed to fetch hashtags for thread %d: %v", threadID, err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Hashtags fetched successfully: thread_id=%d, count=%d", threadID, len(hashtags))
+	return hashtags, nil
+}
+
+// GetMentionsByThreadID retrieves all mentions associated with a thread.
+func (r *ThreadRepository) GetMentionsByThreadID(ctx context.Context, threadID int) ([]model.Mention, error) {
+	r.logger.Debugf("Fetching mentions for thread_id=%d...", threadID)
+
+	var mentions []model.Mention
+	if err := r.db.WithContext(ctx).
+		Where("thread_id = ?", threadID).
+		Find(&mentions).Error; err != nil {
+		r.logger.Errorf("Failed to fetch mentions for thread %d: %v", threadID, err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Mentions fetched successfully: thread_id=%d, count=%d", threadID, len(mentions))
+	return mentions, nil
+}
+
+// GetTrendingHashtags retrieves the top N trending hashtags based on thread usage, with an optional time filter.
+func (r *ThreadRepository) GetTrendingHashtags(ctx context.Context, limit int) ([]struct {
+	Hashtag     string
+	ThreadCount int
+}, error) {
+	r.logger.Debugf("Fetching trending hashtags with limit=%d...", limit)
+
+	query := r.db.WithContext(ctx).
+		Table("thread_hashtags").
+		Joins("JOIN hashtags ON hashtags.id = thread_hashtags.hashtag_id").
+		Joins("JOIN threads ON threads.id = thread_hashtags.thread_id").
+		Where("threads.deleted_at IS NULL")
+
+	// Group by hashtag and count threads
+	var hashtagTrends []struct {
+		Hashtag     string
+		ThreadCount int
+	}
+	if err := query.
+		Select("hashtags.tag AS hashtag, COUNT(DISTINCT thread_hashtags.thread_id) AS thread_count").
+		Group("hashtags.tag").
+		Order("thread_count DESC").
+		Limit(limit).
+		Scan(&hashtagTrends).Error; err != nil {
+		r.logger.Errorf("Failed to fetch trending hashtags: %v", err)
+		return nil, err
+	}
+
+	r.logger.Debugf("Trending hashtags fetched successfully: count=%d", len(hashtagTrends))
+	return hashtagTrends, nil
+}

@@ -455,6 +455,8 @@
                 userIds: userIds || undefined, // Pass undefined for "For You"
             });
 
+            console.log("FETCHING THREADS RESPONSE:", response);
+
             const userCommunityIds = new Set(communities.map((c) => c.id));
             const newThreads = response.threads.filter(
                 (thread) =>
@@ -719,6 +721,53 @@
         } catch (error) {
             console.error("Failed to delete thread:", error);
             alert("Failed to delete thread. Please try again.");
+        }
+    }
+
+    function formatThreadContent(
+        content: string,
+        hashtags: string[],
+        mentions: string[],
+        userMap: Map<string, GetUserByTokenResponse>
+    ): string {
+        let formattedContent = content;
+
+        // Handle hashtags
+        if (hashtags && hashtags.length > 0) {
+            hashtags.forEach((hashtag) => {
+                const regex = new RegExp(`#${hashtag}\\b`, "gi");
+                formattedContent = formattedContent.replace(
+                    regex,
+                    `<span style="color: #00a6ff;">#${hashtag}</span>`
+                );
+            });
+        }
+
+        // Handle mentions
+        if (mentions && mentions.length > 0) {
+            mentions.forEach((mentionId) => {
+                const user = userMap.get(mentionId);
+                if (user && user.username) {
+                    const regex = new RegExp(`@${mentionId}\\b`, "gi");
+                    formattedContent = formattedContent.replace(
+                        regex,
+                        `<span style="color: #00a6ff;" class="mention-link" data-user-id="${mentionId}">@${user.username}</span>`
+                    );
+                }
+            });
+        }
+
+        return formattedContent;
+    }
+
+    function handleMentionClick(event: MouseEvent) {
+        const target = event.target as HTMLElement;
+        if (target.classList.contains("mention-link")) {
+            const userId = target.getAttribute("data-user-id");
+            if (userId) {
+                openUserProfile(userId);
+                event.stopPropagation(); // Prevent the click from bubbling to the div
+            }
         }
     }
 </script>
@@ -1304,8 +1353,25 @@
                                         </div>
                                         <div
                                             class="thread-content themed-text-invert"
+                                            onclick={handleMentionClick}
+                                            role="button"
+                                            tabindex="0"
+                                            onkeydown={(event) => {
+                                                if (
+                                                    event.key === "Enter" ||
+                                                    event.key === " "
+                                                ) {
+                                                    event.preventDefault();
+                                                    event.stopPropagation();
+                                                }
+                                            }}
                                         >
-                                            {originalThread.content}
+                                            {@html formatThreadContent(
+                                                originalThread.content,
+                                                originalThread.hashtags,
+                                                originalThread.mentions,
+                                                userMap
+                                            )}
                                         </div>
                                         {#if originalThread.poll}
                                             <div class="thread-poll">
@@ -1446,8 +1512,27 @@
                                     </div>
                                 {/if}
                             {:else}
-                                <div class="thread-content themed-text-invert">
-                                    {thread.content}
+                                <div
+                                    class="thread-content themed-text-invert"
+                                    onclick={handleMentionClick}
+                                    role="button"
+                                    tabindex="0"
+                                    onkeydown={(event) => {
+                                        if (
+                                            event.key === "Enter" ||
+                                            event.key === " "
+                                        ) {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                        }
+                                    }}
+                                >
+                                    {@html formatThreadContent(
+                                        thread.content,
+                                        thread.hashtags,
+                                        thread.mentions,
+                                        userMap
+                                    )}
                                 </div>
                                 {#if thread.poll}
                                     <div class="thread-poll">
@@ -1678,6 +1763,7 @@
         min-height: 100vh;
         max-height: 100vh;
         overflow: scroll;
+        position: relative;
     }
 
     .header-tab {
@@ -2369,5 +2455,27 @@
         justify-content: center;
         align-items: center;
         padding: 1rem 0;
+    }
+
+    .modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 1.5rem;
+        border-radius: 0.25rem;
+        z-index: 1001;
+        width: 32rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
     }
 </style>

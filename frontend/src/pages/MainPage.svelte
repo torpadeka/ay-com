@@ -30,6 +30,30 @@
     import ProfilePage from "./ProfilePage.svelte";
     import BookmarksPage from "./BookmarksPage.svelte";
     import MessagesPage from "./MessagesPage.svelte";
+    import {
+        CalendarCheck,
+        Image,
+        LayoutList,
+        List,
+        MapPin,
+        X,
+    } from "lucide-svelte";
+    import { getFollowing, type UserInfo } from "../lib/users";
+    import {
+        createRepost,
+        createThread,
+        getCategories,
+        getTrendingHashtags,
+        unrepostThread,
+        type Category,
+        type GetTrendingHashtagsResponse,
+        type Thread,
+    } from "../lib/threads";
+    import {
+        listUserCommunities,
+        type Community,
+        type ListCommunitiesResponse,
+    } from "../lib/communities";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
@@ -37,6 +61,7 @@
     let userIsAdmin = $state<boolean>(false);
     let currentPage = writable("home");
     let isPopupOpen = $state(false);
+    let showPostModal = $state(false);
 
     let threadId = writable<string | undefined>(undefined);
     let communityId = writable<string | undefined>(undefined);
@@ -48,6 +73,57 @@
         communityId?: string;
         userId?: string;
     }>();
+
+    let communities = $state<Community[]>([]);
+    let showCommunityModal = $state(false);
+    let selectedCommunityId = $state<string | null>(null);
+    let categories = $state<Category[]>([]);
+    let showCategoryModal = $state(false);
+    let selectedCategories = $state<Category[]>([]);
+
+    let loading = $state(true);
+    let loadingMore = $state(false);
+    let isFetching = $state(false);
+    let scrollMessage = $state("");
+
+    let sentinel = $state<HTMLElement | null>(null);
+    let observer = $state<IntersectionObserver | null>(null);
+
+    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map());
+    let showMoreMenu = $state<Map<string, boolean>>(new Map());
+    let showRepostModal = $state(false);
+    let selectedRepostThread = $state("");
+    let originalThreadsMap = $state<Map<string, Thread>>(new Map());
+
+    let followingUsers = $state<UserInfo[]>([]);
+
+    interface PollDraft {
+        question: string;
+        options: string[];
+    }
+
+    let postInputValue = $state("");
+    let textareaElement = $state<HTMLTextAreaElement | null>(null);
+    let fileInput = $state<HTMLInputElement | null>(null);
+    let selectedFiles = $state<File[]>([]);
+    let postPoll = $state<PollDraft | null>(null);
+
+    let repostTextareaElement = $state<HTMLTextAreaElement | null>(null);
+    let repostInputValue = $state("");
+
+    let showReplySetting = $state(false);
+    let replySetting = $state("Everyone");
+
+    let trendingHashtags: GetTrendingHashtagsResponse | null = $state(null);
+
+    onMount(async () => {
+        try {
+            const response = await getTrendingHashtags({ limit: 5 });
+            trendingHashtags = response;
+        } catch (error) {
+            console.error("Failed to fetch trending hashtags:", error);
+        }
+    });
 
     onMount(async () => {
         userData = await getUserByToken();
@@ -66,7 +142,11 @@
         }
 
         userIsAdmin = userData?.isAdmin || false;
-        syncPageWithUrl(); // Sync page on mount
+        syncPageWithUrl();
+
+        await fetchUserCommunities();
+        await fetchFollowingUsers();
+        await fetchThreadCategories();
     });
 
     onMount(() => {
@@ -90,7 +170,7 @@
             pathParts,
             "params:",
             params
-        ); // Debug log
+        );
 
         if (pathParts[0] === "main" && pathParts.length > 1) {
             switch (pathParts[1]) {
@@ -237,7 +317,7 @@
     }
 
     function togglePopup() {
-        isPopupOpen = !isPopupOpen;
+        showPostModal = !showPostModal;
     }
 
     async function handleLogout() {
@@ -245,6 +325,265 @@
             await logout();
         } catch (error) {
             console.error("Error Logging Out:", error);
+        }
+    }
+
+    function adjustTextareaHeight() {
+        if (textareaElement) {
+            textareaElement.style.height = "1rem";
+            const maxHeight = 800;
+            const newHeight = Math.min(textareaElement.scrollHeight, maxHeight);
+            textareaElement.style.height = `${newHeight}px`;
+        }
+    }
+
+    function adjustRepostTextareaHeight() {
+        if (repostTextareaElement) {
+            repostTextareaElement.style.height = "1rem";
+            const maxHeight = 800;
+            const newHeight = Math.min(
+                repostTextareaElement.scrollHeight,
+                maxHeight
+            );
+            repostTextareaElement.style.height = `${newHeight}px`;
+        }
+    }
+
+    $effect(() => {
+        if (textareaElement) {
+            adjustTextareaHeight();
+            const handleInput = () => adjustTextareaHeight();
+            textareaElement.addEventListener("input", handleInput);
+
+            return () =>
+                textareaElement!.removeEventListener("input", handleInput);
+        }
+    });
+
+    $effect(() => {
+        if (repostTextareaElement) {
+            adjustRepostTextareaHeight();
+            const handleInput = () => adjustRepostTextareaHeight();
+            repostTextareaElement.addEventListener("input", handleInput);
+
+            return () =>
+                repostTextareaElement!.removeEventListener(
+                    "input",
+                    handleInput
+                );
+        }
+    });
+
+    function toggleReplySetting() {
+        showReplySetting = !showReplySetting;
+    }
+
+    function setReplySetting(value: string) {
+        replySetting = value;
+    }
+
+    function mapReplySettingToPolicy(setting: string): string {
+        switch (setting) {
+            case "People you follow":
+                return "ACCOUNTS_YOU_FOLLOW";
+            case "Verified accounts":
+                return "VERIFIED_ACCOUNTS";
+            case "Only mentioned":
+                return "ONLY_MENTIONED";
+            case "Everyone":
+            default:
+                return "EVERYONE";
+        }
+    }
+
+    function togglePollForm() {
+        if (postPoll) {
+            postPoll = null;
+        } else {
+            postPoll = {
+                question: "",
+                options: ["", ""],
+            };
+            selectedFiles = [];
+        }
+    }
+
+    function updatePollQuestion(event: Event) {
+        const input = event.target as HTMLInputElement;
+        if (postPoll) {
+            postPoll.question = input.value;
+        }
+    }
+
+    function updatePollOption(index: number, value: string) {
+        if (postPoll) {
+            postPoll.options[index] = value;
+        }
+    }
+
+    function addPollOption() {
+        if (postPoll && postPoll.options.length < 4) {
+            postPoll.options = [...postPoll.options, ""];
+        }
+    }
+
+    function removePollOption(index: number) {
+        if (postPoll && postPoll.options.length > 2) {
+            postPoll.options = postPoll.options.filter((_, i) => i !== index);
+        }
+    }
+
+    function handleFileSelect(event: Event) {
+        const input = event.target as HTMLInputElement;
+        if (input.files) {
+            const files = Array.from(input.files);
+            const validFiles = files.filter((file) => {
+                const isValidType = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/gif",
+                    "video/mp4",
+                    "video/webm",
+                ].includes(file.type);
+                const isValidSize = file.size <= 50 * 1024 * 1024;
+                return isValidType && isValidSize;
+            });
+            selectedFiles = validFiles.slice(0, 4);
+            input.value = "";
+        }
+    }
+
+    function openFilePicker() {
+        if (fileInput) {
+            fileInput.click();
+        }
+    }
+
+    function removeFile(index: number) {
+        selectedFiles = selectedFiles.filter((_, i) => i !== index);
+    }
+
+    async function fetchFollowingUsers() {
+        if (!userData?.userId) return;
+        try {
+            const following = await getFollowing(userData.userId.toString());
+            followingUsers = following || [];
+            console.log("User is following these users:", followingUsers);
+        } catch (error) {
+            console.error("Failed to fetch following users:", error);
+        }
+    }
+
+    async function fetchUserCommunities() {
+        if (!userData?.userId) return;
+        try {
+            const response: ListCommunitiesResponse = await listUserCommunities(
+                userData.userId.toString(),
+                1,
+                25
+            );
+            communities = response.communities;
+        } catch (error) {
+            console.error("Failed to fetch communities:", error);
+        }
+    }
+
+    async function handleCreateThread() {
+        if (!userData?.userId) return;
+
+        try {
+            let categoryIds = "";
+            selectedCategories.forEach((cat) => {
+                if (categoryIds.length === 0) {
+                    categoryIds = cat.id;
+                } else {
+                    categoryIds = categoryIds + ", " + cat.id;
+                }
+            });
+
+            await createThread({
+                userId: userData.userId.toString(),
+                content: postInputValue,
+                replyPolicy: mapReplySettingToPolicy(replySetting),
+                media: selectedFiles,
+                pollQuestion: postPoll?.question,
+                pollOptions: postPoll?.options.join(","),
+                communityId: selectedCommunityId || "",
+                categoryIds: categoryIds,
+            });
+            postInputValue = "";
+            selectedFiles = [];
+            selectedCommunityId = null;
+            adjustTextareaHeight();
+            showPostModal = false;
+        } catch (error) {
+            console.error("Failed to create thread:", error);
+        }
+    }
+
+    async function repostThread(threadId: string) {
+        if (!userData?.userId || !threadId) return;
+
+        try {
+            let categoryIds = "";
+            selectedCategories.forEach((cat) => {
+                if (categoryIds.length === 0) {
+                    categoryIds = cat.id;
+                } else {
+                    categoryIds = categoryIds + ", " + cat.id;
+                }
+            });
+
+            await createRepost({
+                userId: userData.userId.toString(),
+                originalThreadId: threadId,
+                repostText: repostInputValue || undefined,
+                replyPolicy: "EVERYONE",
+                communityId: undefined,
+                categoryIds: undefined,
+            });
+
+            repostInputValue = "";
+            showRepostModal = false;
+            selectedRepostThread = "";
+            selectedCommunityId = null;
+            selectedCategories = [];
+        } catch (error) {
+            console.error("Failed to repost thread:", error);
+            alert("Failed to repost thread. Please try again.");
+        }
+    }
+
+    async function handleUnrepostThread(threadId: string) {
+        if (!userData?.userId) return;
+
+        try {
+            await unrepostThread({
+                threadId,
+                userId: userData.userId.toString(),
+            });
+        } catch (error) {
+            console.error("Failed to unrepost thread:", error);
+            alert("Failed to unrepost thread. Please try again.");
+        }
+    }
+
+    async function fetchThreadCategories() {
+        try {
+            const threadCategories = await getCategories();
+            categories = threadCategories;
+        } catch (error) {
+            console.log(error);
+        }
+    }
+
+    function toggleCategory(category: Category) {
+        if (selectedCategories.some((c) => c.id === category.id)) {
+            selectedCategories = selectedCategories.filter(
+                (c) => c.id !== category.id
+            );
+        } else {
+            selectedCategories = [...selectedCategories, category];
         }
     }
 </script>
@@ -393,7 +732,7 @@
                 </div>
             </div>
             <div class="left-bottom-bar">
-                <button class="button post-button">
+                <button class="button post-button" onclick={togglePopup}>
                     <span class="post-icon"><PencilLine size={20} /></span>
                     <span class="post-text">Post</span>
                 </button>
@@ -419,7 +758,7 @@
                             <Ellipsis size={20} />
                         </div>
                     </button>
-                    {#if isPopupOpen}
+                    {#if isPopupOpen && !showPostModal}
                         <div class="logout-popup themed-background">
                             <button
                                 class="logout-button themed-hover themed-text"
@@ -500,9 +839,373 @@
                         </button>
                     </div>
                 {/if}
+                <div>
+                    <div>Trending</div>
+                    {#if trendingHashtags}
+                        {#each trendingHashtags.hashtags as hashtag}
+                            <div class="trending-hashtag">
+                                #{hashtag.hashtag} ({hashtag.threadCount})
+                            </div>
+                        {/each}
+                    {:else}
+                        <div class="trending-loading">Loading trends...</div>
+                    {/if}
+                </div>
             </div>
         {/if}
     </div>
+
+    {#if showPostModal}
+        <div
+            class="modal-overlay"
+            onclick={() => (showPostModal = false)}
+            role="button"
+            tabindex="0"
+            onkeypress={(e) => e.key === "Enter" && (showPostModal = false)}
+        ></div>
+        <div class="modal themed-text themed-background">
+            <div class="modal-content">
+                <div class="post-thread-menu">
+                    <img
+                        src={userData && userData.profilePictureUrl}
+                        alt="#"
+                        class="profile-picture"
+                    />
+                    <div class="post-thread-input-menu">
+                        <textarea
+                            class="post-thread-input themed-background themed-text-invert"
+                            bind:this={textareaElement}
+                            bind:value={postInputValue}
+                            placeholder="What's happening?"
+                        >
+                        </textarea>
+                        {#if postPoll}
+                            <div
+                                class="poll-form themed-background themed-text-invert"
+                            >
+                                <div class="poll-question">
+                                    <input
+                                        type="text"
+                                        placeholder="Ask a question"
+                                        value={postPoll.question}
+                                        oninput={updatePollQuestion}
+                                        class="poll-input themed-background themed-text-invert"
+                                    />
+                                </div>
+                                <div class="poll-options">
+                                    {#each postPoll.options as option, index}
+                                        <div class="poll-option">
+                                            <input
+                                                type="text"
+                                                placeholder={`Option ${index + 1}`}
+                                                value={option}
+                                                oninput={(e) =>
+                                                    updatePollOption(
+                                                        index,
+                                                        (
+                                                            e.target as HTMLInputElement
+                                                        ).value
+                                                    )}
+                                                class="poll-input themed-background themed-text-invert"
+                                            />
+                                            {#if postPoll.options.length > 2}
+                                                <button
+                                                    class="remove-option-button"
+                                                    onclick={() =>
+                                                        removePollOption(index)}
+                                                >
+                                                    <X size={15} />
+                                                </button>
+                                            {/if}
+                                        </div>
+                                    {/each}
+                                    {#if postPoll.options.length < 4}
+                                        <div>
+                                            <button
+                                                class="add-option-button button"
+                                                onclick={addPollOption}
+                                            >
+                                                Add option
+                                            </button>
+                                            <button
+                                                class="remove-poll-button"
+                                                onclick={togglePollForm}
+                                            >
+                                                Remove Poll
+                                            </button>
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                        {/if}
+                        {#if selectedFiles && selectedFiles.length > 0}
+                            <div class="thread-media-wrapper">
+                                <div class="thread-media">
+                                    {#each selectedFiles as file, index}
+                                        <div
+                                            class="media-item-container"
+                                            class:span-full={selectedFiles.length %
+                                                2 !==
+                                                0 &&
+                                                index ===
+                                                    selectedFiles.length - 1}
+                                        >
+                                            <button
+                                                class="remove-post-file-button"
+                                                aria-label="Remove File"
+                                                onclick={() =>
+                                                    removeFile(index)}
+                                            >
+                                                <X size={15}></X>
+                                            </button>
+                                            {#if file.type.startsWith("image/")}
+                                                <img
+                                                    src={URL.createObjectURL(
+                                                        file
+                                                    )}
+                                                    alt="Media"
+                                                    class="media-item"
+                                                />
+                                            {:else if file.type.startsWith("video/")}
+                                                <video
+                                                    controls
+                                                    class="media-item"
+                                                >
+                                                    <track kind="captions" />
+                                                    <source
+                                                        src={URL.createObjectURL(
+                                                            file
+                                                        )}
+                                                        type="video/mp4"
+                                                    />
+                                                    Your browser does not support
+                                                    the video tag.
+                                                </video>
+                                            {/if}
+                                        </div>
+                                    {/each}
+                                </div>
+                            </div>
+                        {/if}
+                        <div class="reply-setting-menu">
+                            <button
+                                class="reply-setting blue-text"
+                                onclick={toggleReplySetting}
+                            >
+                                {replySetting} can reply
+                            </button>
+                            {#if showReplySetting}
+                                <div
+                                    class="reply-setting-popup themed-background themed-text"
+                                >
+                                    <label>
+                                        <input
+                                            type="radio"
+                                            name="replySetting"
+                                            value="Everyone"
+                                            checked={replySetting ===
+                                                "Everyone"}
+                                            onchange={() =>
+                                                setReplySetting("Everyone")}
+                                        /> Everyone
+                                    </label>
+                                    <label>
+                                        <input
+                                            type="radio"
+                                            name="replySetting"
+                                            value="People you follow"
+                                            checked={replySetting ===
+                                                "People you follow"}
+                                            onchange={() =>
+                                                setReplySetting(
+                                                    "People you follow"
+                                                )}
+                                        /> People you follow
+                                    </label>
+                                    <label>
+                                        <input
+                                            type="radio"
+                                            name="replySetting"
+                                            value="Verified accounts"
+                                            checked={replySetting ===
+                                                "Verified accounts"}
+                                            onchange={() =>
+                                                setReplySetting(
+                                                    "Verified accounts"
+                                                )}
+                                        /> Verified accounts
+                                    </label>
+                                    <label>
+                                        <input
+                                            type="radio"
+                                            name="replySetting"
+                                            value="Only mentioned"
+                                            checked={replySetting ===
+                                                "Only mentioned"}
+                                            onchange={() =>
+                                                setReplySetting(
+                                                    "Only mentioned"
+                                                )}
+                                        /> Only mentioned
+                                    </label>
+                                    <div class="done-button-container">
+                                        <button
+                                            class="done-button blue-button"
+                                            onclick={toggleReplySetting}
+                                            >Done</button
+                                        >
+                                    </div>
+                                </div>
+                            {/if}
+                        </div>
+                        <div class="post-thread-options">
+                            <div class="post-thread-options-menu">
+                                <button
+                                    class="post-thread-options-button transparent-button"
+                                    onclick={openFilePicker}
+                                    disabled={postPoll !== null}
+                                >
+                                    <Image size={18} />
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/gif,video/mp4,video/webm"
+                                        multiple
+                                        bind:this={fileInput}
+                                        onchange={handleFileSelect}
+                                        class="hidden"
+                                    />
+                                </button>
+                                <button
+                                    class="post-thread-options-button transparent-button"
+                                    disabled={selectedFiles.length !== 0 ||
+                                        postPoll !== null}
+                                    onclick={togglePollForm}
+                                >
+                                    <LayoutList size={18} />
+                                </button>
+                                <button
+                                    class="post-thread-options-button transparent-button"
+                                    onclick={() => (showCommunityModal = true)}
+                                    disabled={communities.length === 0}
+                                >
+                                    <MapPin size={18} />
+                                </button>
+                                <button
+                                    class="post-thread-options-button transparent-button"
+                                    onclick={() => {
+                                        showCategoryModal = true;
+                                    }}
+                                    disabled={categories.length === 0}
+                                >
+                                    <List size={18} />
+                                </button>
+                                <button
+                                    class="post-thread-options-button transparent-button"
+                                >
+                                    <CalendarCheck size={18} />
+                                </button>
+                            </div>
+                            <button
+                                onclick={handleCreateThread}
+                                class="post-thread-button button"
+                                disabled={postInputValue === "" &&
+                                    selectedFiles.length === 0 &&
+                                    (!postPoll ||
+                                        postPoll.question === "" ||
+                                        postPoll.options.some(
+                                            (opt) => opt === ""
+                                        ))}>Post</button
+                            >
+                        </div>
+                    </div>
+                </div>
+                {#if showCategoryModal}
+                    <div
+                        class="modal-overlay"
+                        onclick={() => (showCategoryModal = false)}
+                        role="button"
+                        tabindex="0"
+                        onkeypress={(e) =>
+                            e.key === "Enter" && (showCategoryModal = false)}
+                    ></div>
+                    <div class="modal themed-text themed-background">
+                        <div class="modal-content">
+                            <h3>Select Categories</h3>
+                            {#each categories as category}
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        name="category"
+                                        value={category.id}
+                                        checked={selectedCategories.some(
+                                            (c) => c.id === category.id
+                                        )}
+                                        onchange={() =>
+                                            toggleCategory(category)}
+                                    />
+                                    {category.name}
+                                </label>
+                            {/each}
+                            <div class="modal-actions">
+                                <button
+                                    class="button"
+                                    onclick={() => (selectedCategories = [])}
+                                    >Clear</button
+                                >
+                                <button
+                                    class="button"
+                                    onclick={() => (showCategoryModal = false)}
+                                    >Done</button
+                                >
+                            </div>
+                        </div>
+                    </div>
+                {/if}
+                {#if showCommunityModal}
+                    <div
+                        class="modal-overlay"
+                        onclick={() => (showCommunityModal = false)}
+                        role="button"
+                        tabindex="0"
+                        onkeypress={(e) =>
+                            e.key === "Enter" && (showCommunityModal = false)}
+                    ></div>
+                    <div class="modal themed-text themed-background">
+                        <div class="modal-content">
+                            <h3>Select a Community</h3>
+                            {#each communities as community}
+                                <label>
+                                    <input
+                                        type="radio"
+                                        name="community"
+                                        value={community.id}
+                                        checked={selectedCommunityId ===
+                                            community.id}
+                                        onchange={() =>
+                                            (selectedCommunityId =
+                                                community.id)}
+                                    />
+                                    {community.name}
+                                </label>
+                            {/each}
+                            <div class="modal-actions">
+                                <button
+                                    class="button"
+                                    onclick={() => (selectedCommunityId = null)}
+                                    >Remove</button
+                                >
+                                <button
+                                    class="button"
+                                    onclick={() => (showCommunityModal = false)}
+                                    >Done</button
+                                >
+                            </div>
+                        </div>
+                    </div>
+                {/if}
+            </div>
+        </div>
+    {/if}
 </main>
 
 <style lang="scss">
@@ -581,8 +1284,8 @@
     }
 
     .post-button {
-        font-weight: bold;
         width: 80%;
+        font-weight: bold;
         margin: 1rem 1rem;
         display: flex;
         flex-direction: row;
@@ -753,6 +1456,328 @@
         background: none;
         cursor: pointer;
         font-size: 0.9rem;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+    }
+
+    .modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 1.5rem;
+        border-radius: 0.25rem;
+        z-index: 1001;
+        width: 36rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        min-height: 4rem;
+    }
+
+    .modal-content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        min-height: 7rem;
+    }
+
+    .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+    }
+
+    .post-thread-menu {
+        width: 100%;
+        min-height: 6rem;
+        display: flex;
+        flex-direction: row;
+        justify-content: start;
+        align-items: start;
+        padding: 0.5rem 0.5rem;
+        gap: 1rem;
+    }
+
+    .profile-picture {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background-color: black;
+    }
+
+    .post-thread-input-menu {
+        width: 92%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 0.3rem;
+    }
+
+    .post-thread-input {
+        width: 100%;
+        resize: none;
+        max-height: 30rem;
+        overflow-y: auto;
+        box-sizing: border-box;
+        border: none;
+        outline: none;
+        font-size: 1rem;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        padding-right: 0.5rem;
+        padding-top: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .reply-setting-menu {
+        position: relative;
+    }
+
+    .reply-setting {
+        font-size: 0.8rem;
+        font-weight: bold;
+        outline: none;
+        background: none;
+        border: none;
+        cursor: pointer;
+    }
+
+    .reply-setting-popup {
+        position: absolute;
+        border: 1px solid rgb(47, 51, 54);
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        z-index: 10;
+        margin-top: 0.25rem;
+        width: 15rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+
+        label {
+            display: block;
+            padding: 0.25rem 0.5rem;
+            cursor: pointer;
+
+            input {
+                margin-right: 0.5rem;
+            }
+        }
+
+        .done-button-container {
+            width: 100%;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            padding: 0.5rem 0;
+        }
+
+        .done-button {
+            width: 7rem;
+        }
+    }
+
+    .post-thread-options {
+        width: 95%;
+        border-top: 1px solid rgb(47, 51, 54);
+        padding-top: 0.4rem;
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+
+        .post-thread-options-button {
+            color: #00a6ff;
+            outline: none;
+            border: none;
+            background: none;
+            padding: 0.25rem 0.3rem;
+        }
+
+        .post-thread-options-button:disabled {
+            color: #00a6ff;
+            outline: none;
+            border: none;
+            background: none;
+            padding: 0.25rem 0.3rem;
+            filter: brightness(60%);
+            cursor: default;
+        }
+
+        .post-thread-options-menu {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+        }
+    }
+
+    .post-thread-button {
+        font-weight: bold;
+    }
+
+    .poll-form {
+        width: 95%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 1rem;
+        border: 1px solid rgb(47, 51, 54);
+        padding: 0.75rem 0.75rem;
+        border-radius: 1rem;
+    }
+
+    .poll-question {
+        width: 100%;
+    }
+
+    .poll-options {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 0.5rem;
+    }
+
+    .poll-option {
+        width: 100%;
+        position: relative;
+    }
+
+    .remove-option-button {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        z-index: 10;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 1rem;
+        height: 1rem;
+        outline: none;
+        border: none;
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 1rem;
+        background-color: white;
+        cursor: pointer;
+    }
+
+    .poll-input {
+        width: 100%;
+        resize: none;
+        max-height: 30rem;
+        box-sizing: border-box;
+        border: none;
+        outline: none;
+        font-size: 1rem;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        border: 1px solid rgb(47, 51, 54);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.5rem;
+        padding-right: 2rem;
+    }
+
+    .remove-poll-button {
+        background-color: red;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        cursor: pointer;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .thread-media-wrapper {
+        width: 98%;
+        border-radius: 1rem;
+        overflow: hidden;
+        background-color: #000;
+        border: 1px solid rgb(47, 51, 54);
+    }
+
+    .thread-media {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-auto-rows: minmax(0, 100%);
+        gap: 0.1rem;
+        width: 100%;
+        padding: 0;
+
+        .remove-post-file-button {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 1rem;
+            height: 1rem;
+            outline: none;
+            border: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 1rem;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        .media-item-container {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .media-item-container.span-full {
+            grid-column: span 2;
+        }
+
+        .media-item {
+            max-width: 100%;
+            width: 100%;
+            max-height: 16rem;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        video.media-item {
+            background-color: #000;
+            max-width: 100%;
+            width: 100%;
+            max-height: 12rem;
+            height: auto;
+        }
+    }
+
+    .trending-hashtag {
+        font-size: 0.9rem;
+        padding: 0.5rem 0;
+        cursor: pointer;
+        &:hover {
+            color: #00a6ff;
+        }
+    }
+    .trending-loading {
+        font-size: 0.9rem;
+        padding: 0.5rem 0;
+        color: #666;
     }
 
     @media (min-width: v.$breakpoint-tablet) and (max-width: v.$breakpoint-desktop) {

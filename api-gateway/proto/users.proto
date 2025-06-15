@@ -24,6 +24,7 @@ service UsersService {
     rpc CheckFollowStatus (CheckFollowStatusRequest) returns (CheckFollowStatusResponse) {}
     rpc GetUserByUsername(GetUserByUsernameRequest) returns (GetUserByUsernameResponse);
     rpc SearchUsers(SearchUsersRequest) returns (SearchUsersResponse);
+    rpc GetTopUsersByFollowers(GetTopUsersByFollowersRequest) returns (GetTopUsersByFollowersResponse);
 }
 
 message GoogleLoginRequest {
@@ -294,4 +295,12 @@ message SearchUsersRequest {
 
 message SearchUsersResponse {
     repeated UserInfo users = 1; // List of matching users
+}
+
+message GetTopUsersByFollowersRequest {
+    int32 limit = 1; // Number of users to return (e.g., 3 for top 3)
+}
+
+message GetTopUsersByFollowersResponse {
+    repeated UserInfo users = 1; // List of top users with their follower counts
 }

@@ -40,6 +40,7 @@ const (
 	UsersService_CheckFollowStatus_FullMethodName      = "/users.UsersService/CheckFollowStatus"
 	UsersService_GetUserByUsername_FullMethodName      = "/users.UsersService/GetUserByUsername"
 	UsersService_SearchUsers_FullMethodName            = "/users.UsersService/SearchUsers"
+	UsersService_GetTopUsersByFollowers_FullMethodName = "/users.UsersService/GetTopUsersByFollowers"
 )
 
 // UsersServiceClient is the client API for UsersService service.
@@ -67,6 +68,7 @@ type UsersServiceClient interface {
 	CheckFollowStatus(ctx context.Context, in *CheckFollowStatusRequest, opts ...grpc.CallOption) (*CheckFollowStatusResponse, error)
 	GetUserByUsername(ctx context.Context, in *GetUserByUsernameRequest, opts ...grpc.CallOption) (*GetUserByUsernameResponse, error)
 	SearchUsers(ctx context.Context, in *SearchUsersRequest, opts ...grpc.CallOption) (*SearchUsersResponse, error)
+	GetTopUsersByFollowers(ctx context.Context, in *GetTopUsersByFollowersRequest, opts ...grpc.CallOption) (*GetTopUsersByFollowersResponse, error)
 }
 
 type usersServiceClient struct {
@@ -287,6 +289,16 @@ func (c *usersServiceClient) SearchUsers(ctx context.Context, in *SearchUsersReq
 	return out, nil
 }
 
+func (c *usersServiceClient) GetTopUsersByFollowers(ctx context.Context, in *GetTopUsersByFollowersRequest, opts ...grpc.CallOption) (*GetTopUsersByFollowersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTopUsersByFollowersResponse)
+	err := c.cc.Invoke(ctx, UsersService_GetTopUsersByFollowers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UsersServiceServer is the server API for UsersService service.
 // All implementations must embed UnimplementedUsersServiceServer
 // for forward compatibility.
@@ -312,6 +324,7 @@ type UsersServiceServer interface {
 	CheckFollowStatus(context.Context, *CheckFollowStatusRequest) (*CheckFollowStatusResponse, error)
 	GetUserByUsername(context.Context, *GetUserByUsernameRequest) (*GetUserByUsernameResponse, error)
 	SearchUsers(context.Context, *SearchUsersRequest) (*SearchUsersResponse, error)
+	GetTopUsersByFollowers(context.Context, *GetTopUsersByFollowersRequest) (*GetTopUsersByFollowersResponse, error)
 	mustEmbedUnimplementedUsersServiceServer()
 }
 
@@ -384,6 +397,9 @@ func (UnimplementedUsersServiceServer) GetUserByUsername(context.Context, *GetUs
 }
 func (UnimplementedUsersServiceServer) SearchUsers(context.Context, *SearchUsersRequest) (*SearchUsersResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SearchUsers not implemented")
+}
+func (UnimplementedUsersServiceServer) GetTopUsersByFollowers(context.Context, *GetTopUsersByFollowersRequest) (*GetTopUsersByFollowersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetTopUsersByFollowers not implemented")
 }
 func (UnimplementedUsersServiceServer) mustEmbedUnimplementedUsersServiceServer() {}
 func (UnimplementedUsersServiceServer) testEmbeddedByValue()                      {}
@@ -784,6 +800,24 @@ func _UsersService_SearchUsers_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UsersService_GetTopUsersByFollowers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTopUsersByFollowersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UsersServiceServer).GetTopUsersByFollowers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UsersService_GetTopUsersByFollowers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UsersServiceServer).GetTopUsersByFollowers(ctx, req.(*GetTopUsersByFollowersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UsersService_ServiceDesc is the grpc.ServiceDesc for UsersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -874,6 +908,10 @@ var UsersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SearchUsers",
 			Handler:    _UsersService_SearchUsers_Handler,
+		},
+		{
+			MethodName: "GetTopUsersByFollowers",
+			Handler:    _UsersService_GetTopUsersByFollowers_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

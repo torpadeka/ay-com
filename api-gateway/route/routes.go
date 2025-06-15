@@ -99,6 +99,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.GET("/threads", threadsClient.GetThreadsHandler())
 	protected.GET("/threads/:thread_id/replies", threadsClient.GetRepliesHandler())
 	protected.GET("/threads/:thread_id/media", threadsClient.GetThreadMediaHandler())
+	protected.GET("/threads/trending-hashtags", threadsClient.GetTrendingHashtagsHandler())
 
 	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
 	protected.GET("/communities/:community_id", communitiesClient.GetCommunityHandler())
