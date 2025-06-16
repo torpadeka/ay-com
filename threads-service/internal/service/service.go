@@ -1760,3 +1760,35 @@ func (s *ThreadsService) GetLikedThreads(ctx context.Context, req *proto.GetLike
 		NextPageToken: nextToken,
 	}, nil
 }
+
+func (s *ThreadsService) GetThreadsByHashtag(ctx context.Context, req *proto.GetThreadsByHashtagRequest) (*proto.GetThreadsByHashtagResponse, error) {
+	s.logger.Debug("Fetching threads by hashtag...")
+
+	if req.Hashtag == "" {
+		s.logger.Error("Missing hashtag in GetThreadsByHashtagRequest")
+		return nil, status.Error(codes.InvalidArgument, "Hashtag is required")
+	}
+
+	limit := int(req.PageSize)
+	var nextPageToken *string
+	if req.NextPageToken != "" {
+		nextPageToken = &req.NextPageToken
+	}
+
+	threads, nextToken, err := s.repo.GetThreadsByHashtag(ctx, req.Hashtag, nextPageToken, limit)
+	if err != nil {
+		s.logger.Errorf("Failed to fetch threads by hashtag: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to fetch threads")
+	}
+
+	protoThreads := make([]*proto.Thread, len(threads))
+	for i, thread := range threads {
+		protoThreads[i] = s.mapThreadToProto(ctx, &thread, 0)
+	}
+
+	s.logger.Infof("Threads fetched successfully for hashtag: %s, count=%d", req.Hashtag, len(threads))
+	return &proto.GetThreadsByHashtagResponse{
+		Threads:       protoThreads,
+		NextPageToken: nextToken,
+	}, nil
+}

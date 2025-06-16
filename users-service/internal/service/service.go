@@ -1301,3 +1301,34 @@ func (s *UsersService) UpdateUserProfile(ctx context.Context, req *proto.UpdateU
 		Message: "Profile updated successfully",
 	}, nil
 }
+
+func (s *UsersService) ExploreUsers(ctx context.Context, req *proto.ExploreUsersRequest) (*proto.ExploreUsersResponse, error) {
+	// Validate request
+	if req.Query == "" {
+		return nil, status.Error(codes.InvalidArgument, "Query is required")
+	}
+	if req.Limit <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "Limit must be positive")
+	}
+
+	// Fetch all users and filter by Damerau-Levenshtein distance
+	users, err := s.repo.ExploreUsers(ctx, req.Query, int(req.Limit))
+	if err != nil {
+		s.logger.Errorf("Failed to explore users: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to explore users")
+	}
+
+	s.logger.Debugf("Found %d users with query '%s'", len(users), req.Query)
+
+	var userInfos []*proto.UserInfo
+	for _, user := range users {
+		userInfos = append(userInfos, &proto.UserInfo{
+			UserId:            strconv.Itoa(user.ID),
+			Name:              user.Name,
+			Username:          user.Username,
+			ProfilePictureUrl: user.ProfilePictureURL,
+		})
+	}
+
+	return &proto.ExploreUsersResponse{Users: userInfos}, nil
+}

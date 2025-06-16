@@ -59,6 +59,7 @@
         type ListCommunitiesResponse,
     } from "../lib/communities";
     import ExplorePage from "./ExplorePage.svelte";
+    import PremiumPage from "./PremiumPage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
@@ -70,6 +71,7 @@
 
     let threadId = writable<string | undefined>(undefined);
     let communityId = writable<string | undefined>(undefined);
+    let selectedHashtag = writable<string | undefined>(undefined);
     let profileUserId = writable<string | undefined>(undefined);
     let topUsersByFollowers = $state<UserInfo[] | null>(null);
 
@@ -210,8 +212,17 @@
                     break;
                 case "explore":
                     currentPage.set(params.page || "explore");
-                    threadId.set(undefined);
                     communityId.set(undefined);
+                    threadId.set(undefined);
+                    if (pathParts[2] === "hashtag" && pathParts[3]) {
+                        selectedHashtag.set(params.hashtag || pathParts[3]);
+                    } else {
+                        selectedHashtag.set("");
+                    }
+                    console.log(
+                        "Rendering Explore Page, hashtag:",
+                        $selectedHashtag
+                    );
                     break;
                 case "notifications":
                     currentPage.set(params.page || "notifications");
@@ -273,7 +284,9 @@
             "threadId:",
             $threadId,
             "communityId:",
-            $communityId
+            $communityId,
+            "selectedHashtag:",
+            $selectedHashtag
         );
     }
 
@@ -302,6 +315,12 @@
         profileUserId.set(userIdParam);
         currentPage.set("profile");
         navigateToSection("profile", `/main/profile/${userIdParam}`);
+    }
+
+    function openHashtagExplore(hashtagParam: string) {
+        selectedHashtag.set(hashtagParam);
+        currentPage.set("explore");
+        navigateToSection("explore", `/main/explore/hashtag/${hashtagParam}`);
     }
 
     function openCreateCommunityPage() {
@@ -489,51 +508,6 @@
             showPostModal = false;
         } catch (error) {
             console.error("Failed to create thread:", error);
-        }
-    }
-
-    async function repostThread(threadId: string) {
-        if (!userData?.userId || !threadId) return;
-
-        try {
-            let categoryIds = "";
-            selectedCategories.forEach((cat) => {
-                if (categoryIds.length === 0) {
-                    categoryIds = cat.id;
-                } else {
-                    categoryIds = categoryIds + ", " + cat.id;
-                }
-            });
-
-            await createRepost({
-                userId: userData.userId.toString(),
-                originalThreadId: threadId,
-                repostText: repostInputValue || undefined,
-                replyPolicy: "EVERYONE",
-                communityId: undefined,
-                categoryIds: undefined,
-            });
-
-            repostInputValue = "";
-            selectedCommunityId = null;
-            selectedCategories = [];
-        } catch (error) {
-            console.error("Failed to repost thread:", error);
-            alert("Failed to repost thread. Please try again.");
-        }
-    }
-
-    async function handleUnrepostThread(threadId: string) {
-        if (!userData?.userId) return;
-
-        try {
-            await unrepostThread({
-                threadId,
-                userId: userData.userId.toString(),
-            });
-        } catch (error) {
-            console.error("Failed to unrepost thread:", error);
-            alert("Failed to unrepost thread. Please try again.");
         }
     }
 
@@ -748,16 +722,26 @@
                 <AdminPage />
             {/if}
             {#if $currentPage === "home"}
-                <HomePage {openThreadReply} {openUserProfile} />
+                <HomePage
+                    {openThreadReply}
+                    {openUserProfile}
+                    {openHashtagExplore}
+                />
             {/if}
             {#if $currentPage === "explore"}
-                <ExplorePage />
+                <ExplorePage
+                    hashtag={$selectedHashtag || ""}
+                    {openThreadReply}
+                    {openUserProfile}
+                    {openHashtagExplore}
+                />
             {/if}
             {#if $currentPage === "thread-detail" && $threadId !== undefined && $threadId !== ""}
                 <ThreadDetailPage
                     threadId={$threadId}
                     {openThreadReply}
                     {openUserProfile}
+                    {openHashtagExplore}
                 />
             {/if}
             {#if $currentPage === "communities"}
@@ -766,11 +750,15 @@
                     {openCreateCommunityPage}
                 />
             {/if}
+            {#if $currentPage === "premium"}
+                <PremiumPage />
+            {/if}
             {#if $currentPage === "community-detail" && $communityId !== undefined && $communityId !== ""}
                 <CommunityDetailPage
                     communityId={$communityId}
                     {openThreadReply}
                     {openUserProfile}
+                    {openHashtagExplore}
                 />
             {/if}
             {#if $currentPage === "create-community"}
@@ -782,13 +770,18 @@
                     {openThreadReply}
                     {openUserProfile}
                     key={$profileUserId}
+                    {openHashtagExplore}
                 />
             {/if}
             {#if $currentPage === "messages"}
                 <MessagesPage />
             {/if}
             {#if $currentPage === "bookmarks"}
-                <BookmarksPage {openThreadReply} {openUserProfile} />
+                <BookmarksPage
+                    {openThreadReply}
+                    {openUserProfile}
+                    {openHashtagExplore}
+                />
             {/if}
         </div>
 

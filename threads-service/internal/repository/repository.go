@@ -1113,3 +1113,68 @@ func (r *ThreadRepository) GetLikedThreads(ctx context.Context, userID int, next
 	r.logger.Debugf("Liked threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
 	return threads, nextToken, nil
 }
+
+func (r *ThreadRepository) GetThreadsByHashtag(ctx context.Context, hashtag string, nextPageToken *string, limit int) ([]model.Thread, string, error) {
+	r.logger.Debugf("Fetching threads for hashtag: %s...", hashtag)
+
+	query := r.db.WithContext(ctx).Model(&model.Thread{}).
+		Joins("INNER JOIN thread_hashtags ON thread_hashtags.thread_id = threads.id").
+		Joins("INNER JOIN hashtags ON hashtags.id = thread_hashtags.hashtag_id").
+		Where("hashtags.tag = ?", hashtag).
+		Where("threads.deleted_at IS NULL").
+		Where("threads.scheduled_at IS NULL OR threads.scheduled_at <= ?", time.Now())
+
+	// Handle cursor-based pagination
+	var cursor struct {
+		LikeCount int
+		CreatedAt time.Time
+		ID        int
+	}
+	if nextPageToken != nil && *nextPageToken != "" {
+		if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
+			r.logger.Errorf("Invalid nextPageToken: %v", err)
+			return nil, "", fmt.Errorf("invalid pagination token")
+		}
+		query = query.Where("(threads.like_count < ? OR (threads.like_count = ? AND threads.created_at < ?) OR (threads.like_count = ? AND threads.created_at = ? AND threads.id < ?))",
+			cursor.LikeCount, cursor.LikeCount, cursor.CreatedAt, cursor.LikeCount, cursor.CreatedAt, cursor.ID)
+	}
+
+	// Apply sorting by like count (descending) and then by creation date
+	query = query.Order("threads.like_count DESC, threads.created_at DESC, threads.id DESC").Limit(limit)
+
+	// Fetch threads with preloaded associations
+	var threads []model.Thread
+	if err := query.
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC")
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Find(&threads).Error; err != nil {
+		r.logger.Errorf("Failed to fetch threads by hashtag: %v", err)
+		return nil, "", err
+	}
+
+	// Generate nextPageToken for the last thread
+	var nextToken string
+	if len(threads) > 0 {
+		lastThread := threads[len(threads)-1]
+		cursor = struct {
+			LikeCount int
+			CreatedAt time.Time
+			ID        int
+		}{lastThread.LikeCount, lastThread.CreatedAt, int(lastThread.ID)}
+		tokenBytes, err := json.Marshal(cursor)
+		if err != nil {
+			r.logger.Errorf("Failed to encode nextPageToken: %v", err)
+			return threads, "", nil
+		}
+		nextToken = string(tokenBytes)
+	}
+
+	r.logger.Debugf("Threads fetched successfully for hashtag: %s, count=%d", hashtag, len(threads))
+	return threads, nextToken, nil
+}

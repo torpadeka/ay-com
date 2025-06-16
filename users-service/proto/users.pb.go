@@ -2953,6 +2953,102 @@ func (x *UpdateUserProfileResponse) GetMessage() string {
 	return ""
 }
 
+type ExploreUsersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`  // Search term (e.g., username or name)
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"` // Maximum number of users to return
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExploreUsersRequest) Reset() {
+	*x = ExploreUsersRequest{}
+	mi := &file_users_service_proto_users_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExploreUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExploreUsersRequest) ProtoMessage() {}
+
+func (x *ExploreUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_users_service_proto_users_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExploreUsersRequest.ProtoReflect.Descriptor instead.
+func (*ExploreUsersRequest) Descriptor() ([]byte, []int) {
+	return file_users_service_proto_users_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *ExploreUsersRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *ExploreUsersRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ExploreUsersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Users         []*UserInfo            `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"` // List of matching user profiles
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExploreUsersResponse) Reset() {
+	*x = ExploreUsersResponse{}
+	mi := &file_users_service_proto_users_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExploreUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExploreUsersResponse) ProtoMessage() {}
+
+func (x *ExploreUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_users_service_proto_users_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExploreUsersResponse.ProtoReflect.Descriptor instead.
+func (*ExploreUsersResponse) Descriptor() ([]byte, []int) {
+	return file_users_service_proto_users_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *ExploreUsersResponse) GetUsers() []*UserInfo {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
 var File_users_service_proto_users_proto protoreflect.FileDescriptor
 
 const file_users_service_proto_users_proto_rawDesc = "" +
@@ -3185,7 +3281,12 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"banner_url\x18\t \x01(\tR\tbannerUrl\"O\n" +
 	"\x19UpdateUserProfileResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage2\xa1\x0e\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"A\n" +
+	"\x13ExploreUsersRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"=\n" +
+	"\x14ExploreUsersResponse\x12%\n" +
+	"\x05users\x18\x01 \x03(\v2\x0f.users.UserInfoR\x05users2\xec\x0e\n" +
 	"\fUsersService\x12?\n" +
 	"\fRegisterUser\x12\x16.users.RegisterRequest\x1a\x17.users.RegisterResponse\x126\n" +
 	"\tLoginUser\x12\x13.users.LoginRequest\x1a\x14.users.LoginResponse\x12F\n" +
@@ -3211,7 +3312,8 @@ const file_users_service_proto_users_proto_rawDesc = "" +
 	"\x11GetUserByUsername\x12\x1f.users.GetUserByUsernameRequest\x1a .users.GetUserByUsernameResponse\x12D\n" +
 	"\vSearchUsers\x12\x19.users.SearchUsersRequest\x1a\x1a.users.SearchUsersResponse\x12e\n" +
 	"\x16GetTopUsersByFollowers\x12$.users.GetTopUsersByFollowersRequest\x1a%.users.GetTopUsersByFollowersResponse\x12V\n" +
-	"\x11UpdateUserProfile\x12\x1f.users.UpdateUserProfileRequest\x1a .users.UpdateUserProfileResponseB1Z/github.com/torpadeka/ay-com/users-service/protob\x06proto3"
+	"\x11UpdateUserProfile\x12\x1f.users.UpdateUserProfileRequest\x1a .users.UpdateUserProfileResponse\x12I\n" +
+	"\fExploreUsers\x12\x1a.users.ExploreUsersRequest\x1a\x1b.users.ExploreUsersResponse\"\x00B1Z/github.com/torpadeka/ay-com/users-service/protob\x06proto3"
 
 var (
 	file_users_service_proto_users_proto_rawDescOnce sync.Once
@@ -3225,7 +3327,7 @@ func file_users_service_proto_users_proto_rawDescGZIP() []byte {
 	return file_users_service_proto_users_proto_rawDescData
 }
 
-var file_users_service_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
+var file_users_service_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
 var file_users_service_proto_users_proto_goTypes = []any{
 	(*GoogleLoginRequest)(nil),             // 0: users.GoogleLoginRequest
 	(*GoogleLoginResponse)(nil),            // 1: users.GoogleLoginResponse
@@ -3274,63 +3376,68 @@ var file_users_service_proto_users_proto_goTypes = []any{
 	(*GetTopUsersByFollowersResponse)(nil), // 44: users.GetTopUsersByFollowersResponse
 	(*UpdateUserProfileRequest)(nil),       // 45: users.UpdateUserProfileRequest
 	(*UpdateUserProfileResponse)(nil),      // 46: users.UpdateUserProfileResponse
+	(*ExploreUsersRequest)(nil),            // 47: users.ExploreUsersRequest
+	(*ExploreUsersResponse)(nil),           // 48: users.ExploreUsersResponse
 }
 var file_users_service_proto_users_proto_depIdxs = []int32{
 	38, // 0: users.GetFollowersResponse.followers:type_name -> users.UserInfo
 	38, // 1: users.GetFollowingResponse.following:type_name -> users.UserInfo
 	38, // 2: users.SearchUsersResponse.users:type_name -> users.UserInfo
 	38, // 3: users.GetTopUsersByFollowersResponse.users:type_name -> users.UserInfo
-	2,  // 4: users.UsersService.RegisterUser:input_type -> users.RegisterRequest
-	4,  // 5: users.UsersService.LoginUser:input_type -> users.LoginRequest
-	6,  // 6: users.UsersService.GetUserByToken:input_type -> users.GetUserByTokenRequest
-	8,  // 7: users.UsersService.VerifyUser:input_type -> users.VerifyRequest
-	10, // 8: users.UsersService.ResendVerificationCode:input_type -> users.ResendRequest
-	12, // 9: users.UsersService.CheckAvailability:input_type -> users.CheckAvailabilityRequest
-	14, // 10: users.UsersService.GetSecurityQuestion:input_type -> users.GetSecurityQuestionRequest
-	16, // 11: users.UsersService.ValidateSecurityAnswer:input_type -> users.ValidateSecurityAnswerRequest
-	18, // 12: users.UsersService.ResetPassword:input_type -> users.ResetPasswordRequest
-	0,  // 13: users.UsersService.GoogleLogin:input_type -> users.GoogleLoginRequest
-	20, // 14: users.UsersService.VerifySession:input_type -> users.VerifySessionRequest
-	22, // 15: users.UsersService.RefreshToken:input_type -> users.RefreshTokenRequest
-	24, // 16: users.UsersService.CompleteGoogleUserData:input_type -> users.CompleteGoogleUserDataRequest
-	26, // 17: users.UsersService.GetUserById:input_type -> users.GetUserByIdRequest
-	28, // 18: users.UsersService.GetFollowers:input_type -> users.GetFollowersRequest
-	30, // 19: users.UsersService.GetFollowing:input_type -> users.GetFollowingRequest
-	32, // 20: users.UsersService.FollowUser:input_type -> users.FollowUserRequest
-	34, // 21: users.UsersService.UnfollowUser:input_type -> users.UnfollowUserRequest
-	36, // 22: users.UsersService.CheckFollowStatus:input_type -> users.CheckFollowStatusRequest
-	39, // 23: users.UsersService.GetUserByUsername:input_type -> users.GetUserByUsernameRequest
-	41, // 24: users.UsersService.SearchUsers:input_type -> users.SearchUsersRequest
-	43, // 25: users.UsersService.GetTopUsersByFollowers:input_type -> users.GetTopUsersByFollowersRequest
-	45, // 26: users.UsersService.UpdateUserProfile:input_type -> users.UpdateUserProfileRequest
-	3,  // 27: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
-	5,  // 28: users.UsersService.LoginUser:output_type -> users.LoginResponse
-	7,  // 29: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
-	9,  // 30: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
-	11, // 31: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
-	13, // 32: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse
-	15, // 33: users.UsersService.GetSecurityQuestion:output_type -> users.GetSecurityQuestionResponse
-	17, // 34: users.UsersService.ValidateSecurityAnswer:output_type -> users.ValidateSecurityAnswerResponse
-	19, // 35: users.UsersService.ResetPassword:output_type -> users.ResetPasswordResponse
-	1,  // 36: users.UsersService.GoogleLogin:output_type -> users.GoogleLoginResponse
-	21, // 37: users.UsersService.VerifySession:output_type -> users.VerifySessionResponse
-	23, // 38: users.UsersService.RefreshToken:output_type -> users.RefreshTokenResponse
-	25, // 39: users.UsersService.CompleteGoogleUserData:output_type -> users.CompleteGoogleUserDataResponse
-	27, // 40: users.UsersService.GetUserById:output_type -> users.GetUserByIdResponse
-	29, // 41: users.UsersService.GetFollowers:output_type -> users.GetFollowersResponse
-	31, // 42: users.UsersService.GetFollowing:output_type -> users.GetFollowingResponse
-	33, // 43: users.UsersService.FollowUser:output_type -> users.FollowUserResponse
-	35, // 44: users.UsersService.UnfollowUser:output_type -> users.UnfollowUserResponse
-	37, // 45: users.UsersService.CheckFollowStatus:output_type -> users.CheckFollowStatusResponse
-	40, // 46: users.UsersService.GetUserByUsername:output_type -> users.GetUserByUsernameResponse
-	42, // 47: users.UsersService.SearchUsers:output_type -> users.SearchUsersResponse
-	44, // 48: users.UsersService.GetTopUsersByFollowers:output_type -> users.GetTopUsersByFollowersResponse
-	46, // 49: users.UsersService.UpdateUserProfile:output_type -> users.UpdateUserProfileResponse
-	27, // [27:50] is the sub-list for method output_type
-	4,  // [4:27] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	38, // 4: users.ExploreUsersResponse.users:type_name -> users.UserInfo
+	2,  // 5: users.UsersService.RegisterUser:input_type -> users.RegisterRequest
+	4,  // 6: users.UsersService.LoginUser:input_type -> users.LoginRequest
+	6,  // 7: users.UsersService.GetUserByToken:input_type -> users.GetUserByTokenRequest
+	8,  // 8: users.UsersService.VerifyUser:input_type -> users.VerifyRequest
+	10, // 9: users.UsersService.ResendVerificationCode:input_type -> users.ResendRequest
+	12, // 10: users.UsersService.CheckAvailability:input_type -> users.CheckAvailabilityRequest
+	14, // 11: users.UsersService.GetSecurityQuestion:input_type -> users.GetSecurityQuestionRequest
+	16, // 12: users.UsersService.ValidateSecurityAnswer:input_type -> users.ValidateSecurityAnswerRequest
+	18, // 13: users.UsersService.ResetPassword:input_type -> users.ResetPasswordRequest
+	0,  // 14: users.UsersService.GoogleLogin:input_type -> users.GoogleLoginRequest
+	20, // 15: users.UsersService.VerifySession:input_type -> users.VerifySessionRequest
+	22, // 16: users.UsersService.RefreshToken:input_type -> users.RefreshTokenRequest
+	24, // 17: users.UsersService.CompleteGoogleUserData:input_type -> users.CompleteGoogleUserDataRequest
+	26, // 18: users.UsersService.GetUserById:input_type -> users.GetUserByIdRequest
+	28, // 19: users.UsersService.GetFollowers:input_type -> users.GetFollowersRequest
+	30, // 20: users.UsersService.GetFollowing:input_type -> users.GetFollowingRequest
+	32, // 21: users.UsersService.FollowUser:input_type -> users.FollowUserRequest
+	34, // 22: users.UsersService.UnfollowUser:input_type -> users.UnfollowUserRequest
+	36, // 23: users.UsersService.CheckFollowStatus:input_type -> users.CheckFollowStatusRequest
+	39, // 24: users.UsersService.GetUserByUsername:input_type -> users.GetUserByUsernameRequest
+	41, // 25: users.UsersService.SearchUsers:input_type -> users.SearchUsersRequest
+	43, // 26: users.UsersService.GetTopUsersByFollowers:input_type -> users.GetTopUsersByFollowersRequest
+	45, // 27: users.UsersService.UpdateUserProfile:input_type -> users.UpdateUserProfileRequest
+	47, // 28: users.UsersService.ExploreUsers:input_type -> users.ExploreUsersRequest
+	3,  // 29: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
+	5,  // 30: users.UsersService.LoginUser:output_type -> users.LoginResponse
+	7,  // 31: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
+	9,  // 32: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
+	11, // 33: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
+	13, // 34: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse
+	15, // 35: users.UsersService.GetSecurityQuestion:output_type -> users.GetSecurityQuestionResponse
+	17, // 36: users.UsersService.ValidateSecurityAnswer:output_type -> users.ValidateSecurityAnswerResponse
+	19, // 37: users.UsersService.ResetPassword:output_type -> users.ResetPasswordResponse
+	1,  // 38: users.UsersService.GoogleLogin:output_type -> users.GoogleLoginResponse
+	21, // 39: users.UsersService.VerifySession:output_type -> users.VerifySessionResponse
+	23, // 40: users.UsersService.RefreshToken:output_type -> users.RefreshTokenResponse
+	25, // 41: users.UsersService.CompleteGoogleUserData:output_type -> users.CompleteGoogleUserDataResponse
+	27, // 42: users.UsersService.GetUserById:output_type -> users.GetUserByIdResponse
+	29, // 43: users.UsersService.GetFollowers:output_type -> users.GetFollowersResponse
+	31, // 44: users.UsersService.GetFollowing:output_type -> users.GetFollowingResponse
+	33, // 45: users.UsersService.FollowUser:output_type -> users.FollowUserResponse
+	35, // 46: users.UsersService.UnfollowUser:output_type -> users.UnfollowUserResponse
+	37, // 47: users.UsersService.CheckFollowStatus:output_type -> users.CheckFollowStatusResponse
+	40, // 48: users.UsersService.GetUserByUsername:output_type -> users.GetUserByUsernameResponse
+	42, // 49: users.UsersService.SearchUsers:output_type -> users.SearchUsersResponse
+	44, // 50: users.UsersService.GetTopUsersByFollowers:output_type -> users.GetTopUsersByFollowersResponse
+	46, // 51: users.UsersService.UpdateUserProfile:output_type -> users.UpdateUserProfileResponse
+	48, // 52: users.UsersService.ExploreUsers:output_type -> users.ExploreUsersResponse
+	29, // [29:53] is the sub-list for method output_type
+	5,  // [5:29] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_users_service_proto_users_proto_init() }
@@ -3344,7 +3451,7 @@ func file_users_service_proto_users_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_users_service_proto_users_proto_rawDesc), len(file_users_service_proto_users_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   47,
+			NumMessages:   49,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

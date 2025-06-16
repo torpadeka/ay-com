@@ -1688,3 +1688,62 @@ func (uc *UsersClient) UpdateUserProfileHandler(config model.Config) gin.Handler
 		})
 	}
 }
+
+// @Summary      Explore users
+// @Description  Searches for users based on a query string using Damerau-Levenshtein distance, with pagination support.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        query         query  string  true  "Search query (e.g., name or username)"
+// @Param        limit         query  int     true  "Number of results to return (must be positive, max 50)"
+// @Param        next_page_token  query  string  false  "Token for the next page of results"
+// @Success      200  {object}  object{users=[]object{user_id=string,name=string,username=string,profile_picture_url=string},next_page_token=string}  "List of matching users"
+// @Success      200  {example}  {"users": [{"user_id": "123", "name": "John Doe", "username": "johndoe", "profile_picture_url": "http://example.com/profile.jpg"}], "next_page_token": "20"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing query or invalid limit"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/users/explore [get]
+func (uc *UsersClient) ExploreUsersHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		query := c.Query("query")
+		if query == "" {
+			uc.logger.Error("Missing query in ExploreUsersRequest")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Query is required"})
+			return
+		}
+
+		limitStr := c.DefaultQuery("limit", "10")
+		limit, err := strconv.Atoi(limitStr)
+		if err != nil || limit <= 0 || limit > 50 {
+			uc.logger.Error("Invalid limit in ExploreUsersRequest")
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Limit must be positive and not exceed 50"})
+			return
+		}
+
+		var nextPageToken *string
+		if token := c.Query("next_page_token"); token != "" {
+			nextPageToken = &token
+		}
+
+		uc.logger.Debugf("Exploring users: query=%s, limit=%d, next_page_token=%v", query, limit, nextPageToken)
+
+		req := &proto.ExploreUsersRequest{
+			Query: query,
+			Limit: int32(limit),
+		}
+
+		resp, err := uc.client.ExploreUsers(context.Background(), req)
+		if err != nil {
+			uc.logger.Errorf("Failed to explore users: %v", err)
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"users": resp.Users,
+		})
+	}
+}

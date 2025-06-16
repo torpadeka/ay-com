@@ -2,6 +2,9 @@ package repository
 
 import (
 	"context"
+	"fmt"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/torpadeka/ay-com/users-service/internal/model"
@@ -217,4 +220,148 @@ func (r *UserRepository) GetTopUsersByFollowers(ctx context.Context, limit int) 
 		return nil, err
 	}
 	return users, nil
+}
+
+// ExploreUsers performs a fuzzy search for users, tolerating typos.
+// It returns a list of users ranked by relevance, limited by the `limit` parameter.
+func (r *UserRepository) ExploreUsers(ctx context.Context, query string, limit int) ([]*model.User, error) {
+	var allUsers []*model.User
+
+	// 1. Fetch a broad, relevant set of candidate users, dynamically calculating their follower count.
+	if err := r.db.WithContext(ctx).
+		Model(&model.User{}).
+		Select("users.*, COUNT(follows.follower_id) as follower_count").
+		Joins("LEFT JOIN follows ON follows.following_id = users.id").
+		Group("users.id").
+		Order("follower_count DESC").
+		Limit(1000).
+		Find(&allUsers).Error; err != nil {
+		return nil, fmt.Errorf("failed to fetch initial user set: %w", err)
+	}
+
+	if query == "" {
+		if len(allUsers) > limit {
+			return allUsers[:limit], nil
+		}
+		return allUsers, nil
+	}
+
+	query = strings.ToLower(query)
+
+	type UserRelevance struct {
+		User          *model.User
+		Distance      int
+		IsSubstring   bool
+		FollowerCount int
+	}
+	var rankedUsers []UserRelevance
+
+	// 2. Calculate distance and filter out irrelevant results.
+	for _, user := range allUsers {
+		username := strings.ToLower(user.Username)
+		name := strings.ToLower(user.Name)
+
+		// --- NEW: Relevance Threshold Logic ---
+		// Determine a max allowed distance based on query length to filter bad matches.
+		var maxAllowedDistance int
+		queryLen := len(query)
+		if queryLen <= 4 {
+			maxAllowedDistance = 1
+		} else if queryLen <= 8 {
+			maxAllowedDistance = 2
+		} else {
+			maxAllowedDistance = 3
+		}
+
+		usernameDist := damerauLevenshtein(query, username)
+		nameDist := damerauLevenshtein(query, name)
+		minDist := min(usernameDist, nameDist)
+
+		isSubstring := strings.Contains(username, query) || strings.Contains(name, query)
+
+		// Only include users that are either a substring match or within the distance threshold.
+		if isSubstring || minDist <= maxAllowedDistance {
+			rankedUsers = append(rankedUsers, UserRelevance{
+				User:          user,
+				Distance:      minDist,
+				IsSubstring:   isSubstring,
+				FollowerCount: len(user.Followers),
+			})
+		}
+	}
+
+	// 3. Sort the filtered, relevant users.
+	sort.Slice(rankedUsers, func(i, j int) bool {
+		// Rule 1: Prioritize exact substring matches.
+		if rankedUsers[i].IsSubstring != rankedUsers[j].IsSubstring {
+			return rankedUsers[i].IsSubstring
+		}
+		// Rule 2: Sort by edit distance.
+		if rankedUsers[i].Distance != rankedUsers[j].Distance {
+			return rankedUsers[i].Distance < rankedUsers[j].Distance
+		}
+		// Rule 3: Tie-break with follower count.
+		return rankedUsers[i].FollowerCount > rankedUsers[j].FollowerCount
+	})
+
+	// 4. Build the final result slice, respecting the 'limit' parameter.
+	var results []*model.User
+	resultCount := min(limit, len(rankedUsers))
+	for i := 0; i < resultCount; i++ {
+		results = append(results, rankedUsers[i].User)
+	}
+
+	return results, nil
+}
+
+// damerauLevenshtein calculates the Damerau-Levenshtein distance between two strings.
+func damerauLevenshtein(s1, s2 string) int {
+	m, n := len(s1), len(s2)
+	if m == 0 {
+		return n
+	}
+	if n == 0 {
+		return m
+	}
+	dp := make([][]int, m+1)
+	for i := range dp {
+		dp[i] = make([]int, n+1)
+	}
+	for i := 0; i <= m; i++ {
+		dp[i][0] = i
+	}
+	for j := 0; j <= n; j++ {
+		dp[0][j] = j
+	}
+	for i := 1; i <= m; i++ {
+		for j := 1; j <= n; j++ {
+			cost := 1
+			if s1[i-1] == s2[j-1] {
+				cost = 0
+			}
+			dp[i][j] = min(
+				dp[i-1][j]+1,
+				dp[i][j-1]+1,
+				dp[i-1][j-1]+cost,
+			)
+			if i > 1 && j > 1 && s1[i-1] == s2[j-2] && s1[i-2] == s2[j-1] {
+				dp[i][j] = min(dp[i][j], dp[i-2][j-2]+cost)
+			}
+		}
+	}
+	return dp[m][n]
+}
+
+// min returns the minimum of a variable number of integers.
+func min(vars ...int) int {
+	if len(vars) == 0 {
+		return 0
+	}
+	minVal := vars[0]
+	for _, v := range vars {
+		if v < minVal {
+			minVal = v
+		}
+	}
+	return minVal
 }

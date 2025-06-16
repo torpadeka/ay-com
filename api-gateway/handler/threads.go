@@ -1570,3 +1570,43 @@ func (tc *ThreadsClient) GetLikedThreadsHandler() gin.HandlerFunc {
 		})
 	}
 }
+
+func (tc *ThreadsClient) GetThreadsByHashtagHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		hashtag := c.Query("hashtag")
+		pageSizeStr := c.Query("page_size")
+		nextPageToken := c.Query("next_page_token")
+
+		if hashtag == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "hashtag is required"})
+			return
+		}
+
+		pageSize := parseInt32(pageSizeStr)
+		if pageSize <= 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "page_size must be greater than 0"})
+			return
+		}
+
+		req := &proto.GetThreadsByHashtagRequest{
+			Hashtag:       hashtag,
+			NextPageToken: nextPageToken,
+			PageSize:      pageSize,
+		}
+
+		resp, err := tc.client.GetThreadsByHashtag(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"threads":       mapThreadsResponse(resp.Threads),
+			"nextPageToken": resp.NextPageToken,
+		})
+	}
+}

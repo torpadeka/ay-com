@@ -79,6 +79,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.POST("/check-follow", usersClient.CheckFollowStatusHandler())
 	protected.GET("/user/username/:username", usersClient.GetUserByUsernameHandler())
 	protected.GET("/user/search", usersClient.SearchUsersHandler())
+	protected.GET("/users/explore", usersClient.ExploreUsersHandler())
 
 	protected.POST("/threads/create", threadsClient.CreateThreadHandler())
 	protected.POST("/threads/reply", threadsClient.CreateReplyHandler())
@@ -104,6 +105,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.GET("/threads/trending-hashtags", threadsClient.GetTrendingHashtagsHandler())
 	protected.GET("/threads/replies", threadsClient.GetReplyThreadsHandler())
 	protected.GET("/threads/liked", threadsClient.GetLikedThreadsHandler())
+	protected.GET("/threads/hashtag", threadsClient.GetThreadsByHashtagHandler())
 
 	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
 	protected.GET("/communities/:community_id", communitiesClient.GetCommunityHandler())

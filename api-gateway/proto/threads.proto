@@ -29,6 +29,7 @@ service ThreadService {
   rpc GetTrendingHashtags(GetTrendingHashtagsRequest) returns (GetTrendingHashtagsResponse);
   rpc GetReplyThreads(GetReplyThreadsRequest) returns (GetReplyThreadsResponse); // New for user's reply threads
   rpc GetLikedThreads(GetLikedThreadsRequest) returns (GetLikedThreadsResponse); // New for user's liked threads
+  rpc GetThreadsByHashtag(GetThreadsByHashtagRequest) returns (GetThreadsByHashtagResponse); // New for user's liked threads
 }
 
 message PollOption {
@@ -374,4 +375,15 @@ message GetTrendingHashtagsResponse {
 message HashtagTrend {
   string hashtag = 1; // The hashtag (e.g., "golang")
   int32 thread_count = 2; // Number of threads using this hashtag
+}
+
+message GetThreadsByHashtagRequest {
+  string hashtag = 1;           // The hashtag to filter threads by (e.g., "golang")
+  string next_page_token = 2;   // Cursor for pagination
+  int32 page_size = 3;          // Number of threads per page
+}
+
+message GetThreadsByHashtagResponse {
+  repeated Thread threads = 1;  // Threads containing the specified hashtag
+  string next_page_token = 2;   // Token for the next page (empty if no more threads)
 }

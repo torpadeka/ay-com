@@ -298,7 +298,67 @@ export async function createReply(
     const formData = new FormData();
     formData.append("user_id", data.userId);
     formData.append("parent_thread_id", data.parentThreadId);
-    formData.append("content", data.content);
+
+    let updatedContent = data.content || "";
+
+    // Extract hashtags
+    const hashtagRegex = /#\w+/g;
+    const hashtags: string[] = [];
+    let match;
+    while ((match = hashtagRegex.exec(data.content)) !== null) {
+        const hashtag = match[0].substring(1); // Remove the # prefix
+        if (hashtag && !hashtags.includes(hashtag)) {
+            hashtags.push(hashtag);
+        }
+    }
+    if (hashtags.length > 0) {
+        formData.append("hashtags", hashtags.join(","));
+    }
+
+    // Extract and validate mentions
+    const mentionRegex = /@(\w+)/g;
+    const mentionPromises: Promise<void>[] = [];
+    let mentionCount = 0;
+
+    while ((match = mentionRegex.exec(data.content)) !== null) {
+        const username = match[1];
+        mentionCount++;
+        if (username) {
+            mentionPromises.push(
+                getUserByUsername(username)
+                    .then((user) => {
+                        // Replace @username with @userId in content
+                        const userId = user.userId;
+                        updatedContent = updatedContent.replace(
+                            `@${username}`,
+                            `@${userId}`
+                        );
+                        // Collect user IDs for mentions field
+                        formData.append(
+                            "mentions",
+                            formData.get("mentions")
+                                ? `${formData.get("mentions")},${userId}`
+                                : userId
+                        );
+                    })
+                    .catch(() => {
+                        // console.warn(
+                        //     `Invalid mention @${username}: ${error.message}`
+                        // );
+                    })
+            );
+        }
+    }
+
+    // Wait for all mention validations to complete
+    await Promise.all(mentionPromises);
+
+    // Update content with validated mentions
+    if (mentionCount > 0 && updatedContent !== data.content) {
+        formData.append("content", updatedContent);
+    } else {
+        formData.append("content", data.content);
+    }
 
     if (data.replyPolicy) formData.append("reply_policy", data.replyPolicy);
     if (data.hashtags) formData.append("hashtags", data.hashtags);
@@ -342,8 +402,73 @@ export async function createRepost(
     const formData = new FormData();
     formData.append("user_id", data.userId);
     formData.append("original_thread_id", data.originalThreadId);
+    let updatedContent = data.repostText || "";
 
-    if (data.repostText) formData.append("repost_text", data.repostText);
+    if (data.repostText) {
+        // Extract hashtags
+        const hashtagRegex = /#\w+/g;
+        const hashtags: string[] = [];
+        let match;
+        while ((match = hashtagRegex.exec(data.repostText)) !== null) {
+            const hashtag = match[0].substring(1); // Remove the # prefix
+            if (hashtag && !hashtags.includes(hashtag)) {
+                hashtags.push(hashtag);
+            }
+        }
+        if (hashtags.length > 0) {
+            formData.append("hashtags", hashtags.join(","));
+        }
+
+        // Extract and validate mentions
+        const mentionRegex = /@(\w+)/g;
+        const mentionPromises: Promise<void>[] = [];
+        let mentionCount = 0;
+
+        while ((match = mentionRegex.exec(data.repostText)) !== null) {
+            const username = match[1];
+            mentionCount++;
+            if (username) {
+                mentionPromises.push(
+                    getUserByUsername(username)
+                        .then((user) => {
+                            // Replace @username with @userId in content
+                            const userId = user.userId;
+                            updatedContent = updatedContent.replace(
+                                `@${username}`,
+                                `@${userId}`
+                            );
+                            // Collect user IDs for mentions field
+                            formData.append(
+                                "mentions",
+                                formData.get("mentions")
+                                    ? `${formData.get("mentions")},${userId}`
+                                    : userId
+                            );
+                        })
+                        .catch(() => {
+                            // console.warn(
+                            //     `Invalid mention @${username}: ${error.message}`
+                            // );
+                        })
+                );
+            }
+        }
+
+        // Wait for all mention validations to complete
+        await Promise.all(mentionPromises);
+
+        // Update content with validated mentions
+        if (
+            data.repostText &&
+            mentionCount > 0 &&
+            updatedContent !== data.repostText
+        ) {
+            formData.append("repost_text", updatedContent);
+        } else if (data.repostText) {
+            formData.append("repost_text", data.repostText);
+        }
+    }
+
     if (data.replyPolicy) formData.append("reply_policy", data.replyPolicy);
     if (data.hashtags) formData.append("hashtags", data.hashtags);
     if (data.mentions) formData.append("mentions", data.mentions);
@@ -1545,6 +1670,96 @@ export async function unpinThread(data: UnpinThreadData): Promise<void> {
                 );
             }
             throw new Error("Failed to unpin thread");
+        }
+    });
+}
+
+export interface GetThreadsByHashtagParams {
+    hashtag: string;
+    pageSize: number;
+    nextPageToken?: string;
+}
+
+export async function getThreadsByHashtag(
+    params: GetThreadsByHashtagParams
+): Promise<GetThreadsResponse> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/threads/hashtag", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+                params: {
+                    hashtag: params.hashtag,
+                    page_size: params.pageSize,
+                    next_page_token: params.nextPageToken,
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch threads by hashtag");
+            }
+
+            if (response.data.threads) {
+                return {
+                    threads: response.data.threads.map(
+                        (thread: RawThreadResponse) => ({
+                            id: thread.id,
+                            userId: thread.user_id || "",
+                            content: thread.content || "",
+                            poll: thread.poll
+                                ? {
+                                      id: thread.poll.id || "",
+                                      question: thread.poll.question || "",
+                                      options:
+                                          thread.poll.options.map((opt) => ({
+                                              id: opt.id,
+                                              text: opt.text,
+                                          })) || [],
+                                      percentages:
+                                          thread.poll.percentages || [],
+                                      userVotes: thread.poll.user_votes || [],
+                                  }
+                                : undefined,
+                            fileUrls: thread.file_urls || [],
+                            createdAt: thread.created_at || "",
+                            isAdvertisement: thread.is_advertisement,
+                            replyToThreadId: thread.reply_to_thread_id,
+                            repostOfThreadId: thread.repost_of_thread_id,
+                            repostText: thread.repost_text,
+                            categories: thread.categories || [],
+                            replyPolicy: thread.reply_policy || "",
+                            likeCount: thread.like_count ?? 0,
+                            repostCount: thread.repost_count ?? 0,
+                            bookmarkCount: thread.bookmark_count ?? 0,
+                            replyCount: thread.reply_count ?? 0,
+                            isPinned: thread.is_pinned,
+                            isLiked: thread.is_liked,
+                            isBookmarked: thread.is_bookmarked,
+                            communityId: thread.community_id,
+                            isReplied: thread.is_replied,
+                            isReposted: thread.is_reposted,
+                            hashtags: thread.hashtags || [],
+                            mentions: thread.mentions || [],
+                        })
+                    ),
+                    nextPageToken: response.data.nextPageToken,
+                };
+            } else {
+                return {
+                    threads: [],
+                    nextPageToken: response.data.nextPageToken,
+                };
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch threads by hashtag"
+                );
+            }
+            throw new Error("Failed to fetch threads by hashtag");
         }
     });
 }

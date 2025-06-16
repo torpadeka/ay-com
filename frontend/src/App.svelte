@@ -125,6 +125,11 @@
             params={{ page: "explore" }}
         />
         <Route
+            path="/main/explore/hashtag/:hashtag"
+            component={MainPage}
+            params={{ page: "explore" }}
+        />
+        <Route
             path="/main/notifications"
             component={MainPage}
             params={{ page: "notifications" }}

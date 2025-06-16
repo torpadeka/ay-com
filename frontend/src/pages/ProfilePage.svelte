@@ -43,11 +43,18 @@
         type Thread,
     } from "../lib/threads";
 
-    const { userId, openThreadReply, openUserProfile, key } = $props<{
+    const {
+        userId,
+        openThreadReply,
+        openUserProfile,
+        key,
+        openHashtagExplore,
+    } = $props<{
         userId: string;
         openThreadReply: (threadId: string) => void;
         openUserProfile: (userId: string) => void;
         key: string;
+        openHashtagExplore: (hashtag: string) => void;
     }>();
 
     let userData = $state<GetUserByTokenResponse | null>(null);
@@ -840,7 +847,7 @@
                 const regex = new RegExp(`#${hashtag}\\b`, "gi");
                 formattedContent = formattedContent.replace(
                     regex,
-                    `<span style="color: #00a6ff;">#${hashtag}</span>`
+                    `<span style="color: #00a6ff;" class="hashtag-link" hashtag="${hashtag}">#${hashtag}</span>`
                 );
             });
         }
@@ -868,6 +875,12 @@
             const userId = target.getAttribute("data-user-id");
             if (userId) {
                 openUserProfile(userId);
+                event.stopPropagation(); // Prevent the click from bubbling to the div
+            }
+        } else if (target.classList.contains("hashtag-link")) {
+            const hashtag = target.getAttribute("hashtag");
+            if (hashtag) {
+                openHashtagExplore(hashtag);
                 event.stopPropagation(); // Prevent the click from bubbling to the div
             }
         }
@@ -1479,8 +1492,25 @@
                                 {#if thread.repostText}
                                     <div
                                         class="thread-content themed-text-invert"
+                                        onclick={handleMentionClick}
+                                        role="button"
+                                        tabindex="0"
+                                        onkeydown={(event) => {
+                                            if (
+                                                event.key === "Enter" ||
+                                                event.key === " "
+                                            ) {
+                                                event.preventDefault();
+                                                event.stopPropagation();
+                                            }
+                                        }}
                                     >
-                                        {thread.repostText}
+                                        {@html formatThreadContent(
+                                            thread.repostText,
+                                            thread.hashtags,
+                                            thread.mentions,
+                                            userMap
+                                        )}
                                     </div>
                                 {/if}
                                 {#if thread.repostOfThreadId && originalThreadsMap.get(thread.repostOfThreadId)}

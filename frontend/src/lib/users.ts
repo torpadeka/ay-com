@@ -821,3 +821,45 @@ export async function updateUserProfile(
 
     return result;
 }
+
+export interface ExploreUsersResponse {
+    users: UserInfo[];
+}
+
+export async function exploreUsers(
+    query: string,
+    limit: number
+): Promise<ExploreUsersResponse | null> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/users/explore", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                params: {
+                    query,
+                    limit,
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to explore users");
+            }
+
+            const { users, next_page_token } = response.data;
+            return {
+                users: users as UserInfo[],
+                next_page_token,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to explore users"
+                );
+            }
+            throw new Error("Failed to explore users");
+        }
+    });
+
+    return result;
+}

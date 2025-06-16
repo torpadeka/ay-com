@@ -966,6 +966,8 @@
                                                     participantId
                                                 )}>Remove</button
                                         >
+                                    {:else}
+                                        <div style="width: 3rem;"></div>
                                     {/if}
                                 </div>
                             {/if}

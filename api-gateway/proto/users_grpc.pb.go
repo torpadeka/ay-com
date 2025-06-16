@@ -42,6 +42,7 @@ const (
 	UsersService_SearchUsers_FullMethodName            = "/users.UsersService/SearchUsers"
 	UsersService_GetTopUsersByFollowers_FullMethodName = "/users.UsersService/GetTopUsersByFollowers"
 	UsersService_UpdateUserProfile_FullMethodName      = "/users.UsersService/UpdateUserProfile"
+	UsersService_ExploreUsers_FullMethodName           = "/users.UsersService/ExploreUsers"
 )
 
 // UsersServiceClient is the client API for UsersService service.
@@ -71,6 +72,7 @@ type UsersServiceClient interface {
 	SearchUsers(ctx context.Context, in *SearchUsersRequest, opts ...grpc.CallOption) (*SearchUsersResponse, error)
 	GetTopUsersByFollowers(ctx context.Context, in *GetTopUsersByFollowersRequest, opts ...grpc.CallOption) (*GetTopUsersByFollowersResponse, error)
 	UpdateUserProfile(ctx context.Context, in *UpdateUserProfileRequest, opts ...grpc.CallOption) (*UpdateUserProfileResponse, error)
+	ExploreUsers(ctx context.Context, in *ExploreUsersRequest, opts ...grpc.CallOption) (*ExploreUsersResponse, error)
 }
 
 type usersServiceClient struct {
@@ -311,6 +313,16 @@ func (c *usersServiceClient) UpdateUserProfile(ctx context.Context, in *UpdateUs
 	return out, nil
 }
 
+func (c *usersServiceClient) ExploreUsers(ctx context.Context, in *ExploreUsersRequest, opts ...grpc.CallOption) (*ExploreUsersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ExploreUsersResponse)
+	err := c.cc.Invoke(ctx, UsersService_ExploreUsers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UsersServiceServer is the server API for UsersService service.
 // All implementations must embed UnimplementedUsersServiceServer
 // for forward compatibility.
@@ -338,6 +350,7 @@ type UsersServiceServer interface {
 	SearchUsers(context.Context, *SearchUsersRequest) (*SearchUsersResponse, error)
 	GetTopUsersByFollowers(context.Context, *GetTopUsersByFollowersRequest) (*GetTopUsersByFollowersResponse, error)
 	UpdateUserProfile(context.Context, *UpdateUserProfileRequest) (*UpdateUserProfileResponse, error)
+	ExploreUsers(context.Context, *ExploreUsersRequest) (*ExploreUsersResponse, error)
 	mustEmbedUnimplementedUsersServiceServer()
 }
 
@@ -416,6 +429,9 @@ func (UnimplementedUsersServiceServer) GetTopUsersByFollowers(context.Context, *
 }
 func (UnimplementedUsersServiceServer) UpdateUserProfile(context.Context, *UpdateUserProfileRequest) (*UpdateUserProfileResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateUserProfile not implemented")
+}
+func (UnimplementedUsersServiceServer) ExploreUsers(context.Context, *ExploreUsersRequest) (*ExploreUsersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ExploreUsers not implemented")
 }
 func (UnimplementedUsersServiceServer) mustEmbedUnimplementedUsersServiceServer() {}
 func (UnimplementedUsersServiceServer) testEmbeddedByValue()                      {}
@@ -852,6 +868,24 @@ func _UsersService_UpdateUserProfile_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UsersService_ExploreUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExploreUsersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UsersServiceServer).ExploreUsers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UsersService_ExploreUsers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UsersServiceServer).ExploreUsers(ctx, req.(*ExploreUsersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UsersService_ServiceDesc is the grpc.ServiceDesc for UsersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -950,6 +984,10 @@ var UsersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateUserProfile",
 			Handler:    _UsersService_UpdateUserProfile_Handler,
+		},
+		{
+			MethodName: "ExploreUsers",
+			Handler:    _UsersService_ExploreUsers_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
