@@ -65,6 +65,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected := r.Group("/api")
 	protected.Use(handler.Authenticate(config, logger))
 
+	protected.POST("/user/update", usersClient.UpdateUserProfileHandler(config))
 	protected.GET("/user/token", usersClient.GetUserHandler())
 	protected.GET("/user/:user_id", usersClient.GetUserByIdHandler())
 	protected.GET("/user/top", usersClient.GetTopUsersByFollowersHandler())

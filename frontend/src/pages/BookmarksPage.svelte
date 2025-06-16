@@ -133,10 +133,10 @@
         } catch (error) {
             console.error("Failed to fetch threads:", error);
             loading = false;
-            scrollMessage = "You have no more bookmarks, apparently";
         } finally {
             isFetching = false;
             loadingMore = false;
+            scrollMessage = "You have no more bookmarks, apparently";
         }
     }
 
@@ -1166,6 +1166,36 @@
                 </div>
             {/if}
         </div>
+
+        {#if showRepostModal}
+            <div
+                class="modal-overlay"
+                onclick={() => (showRepostModal = false)}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) =>
+                    e.key === "Enter" && (showRepostModal = false)}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="modal-content">
+                    <div>Repost Thread</div>
+                    <textarea
+                        class="post-thread-input themed-background themed-text-invert"
+                        bind:this={repostTextareaElement}
+                        bind:value={repostInputValue}
+                        placeholder="Add something to say?"
+                    >
+                    </textarea>
+                    <div class="repost-button">
+                        <button
+                            class="blue-button"
+                            onclick={() => repostThread(selectedRepostThread)}
+                            >Repost</button
+                        >
+                    </div>
+                </div>
+            </div>
+        {/if}
     </div>
 </main>
 

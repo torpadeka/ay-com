@@ -487,6 +487,7 @@ export async function getThreads(params: {
             if (response.status !== 200) {
                 throw new Error("Failed to fetch threads");
             }
+
             if (response.data.threads)
                 return {
                     threads: response.data.threads.map(
@@ -648,7 +649,6 @@ export async function getReplies(params: {
             if (response.status !== 200) {
                 throw new Error("Failed to fetch replies");
             }
-
             return {
                 replies: response.data.replies.map(
                     (thread: RawThreadResponse) => ({
@@ -1318,49 +1318,56 @@ export async function getReplyThreads(
                 throw new Error("Failed to fetch reply threads");
             }
 
-            return {
-                threads: response.data.threads.map(
-                    (thread: RawThreadResponse) => ({
-                        id: thread.id,
-                        userId: thread.user_id || "",
-                        content: thread.content || "",
-                        poll: thread.poll
-                            ? {
-                                  id: thread.poll.id || "",
-                                  question: thread.poll.question || "",
-                                  options:
-                                      thread.poll.options.map((opt) => ({
-                                          id: opt.id,
-                                          text: opt.text,
-                                      })) || [],
-                                  percentages: thread.poll.percentages || [],
-                                  userVotes: thread.poll.user_votes || [],
-                              }
-                            : undefined,
-                        fileUrls: thread.file_urls || [],
-                        createdAt: thread.created_at || "",
-                        isAdvertisement: thread.is_advertisement,
-                        replyToThreadId: thread.reply_to_thread_id,
-                        repostOfThreadId: thread.repost_of_thread_id,
-                        repostText: thread.repost_text,
-                        categories: thread.categories || [],
-                        replyPolicy: thread.reply_policy || "",
-                        likeCount: thread.like_count ?? 0,
-                        repostCount: thread.repost_count ?? 0,
-                        bookmarkCount: thread.bookmark_count ?? 0,
-                        replyCount: thread.reply_count ?? 0,
-                        isPinned: thread.is_pinned,
-                        isLiked: thread.is_liked,
-                        isBookmarked: thread.is_bookmarked,
-                        communityId: thread.community_id,
-                        isReplied: thread.is_replied,
-                        isReposted: thread.is_reposted,
-                        hashtags: thread.hashtags || [],
-                        mentions: thread.mentions || [],
-                    })
-                ),
-                nextPageToken: response.data.nextPageToken,
-            };
+            if (response.data.threads)
+                return {
+                    threads: response.data.threads.map(
+                        (thread: RawThreadResponse) => ({
+                            id: thread.id,
+                            userId: thread.user_id || "",
+                            content: thread.content || "",
+                            poll: thread.poll
+                                ? {
+                                      id: thread.poll.id || "",
+                                      question: thread.poll.question || "",
+                                      options:
+                                          thread.poll.options.map((opt) => ({
+                                              id: opt.id,
+                                              text: opt.text,
+                                          })) || [],
+                                      percentages:
+                                          thread.poll.percentages || [],
+                                      userVotes: thread.poll.user_votes || [],
+                                  }
+                                : undefined,
+                            fileUrls: thread.file_urls || [],
+                            createdAt: thread.created_at || "",
+                            isAdvertisement: thread.is_advertisement,
+                            replyToThreadId: thread.reply_to_thread_id,
+                            repostOfThreadId: thread.repost_of_thread_id,
+                            repostText: thread.repost_text,
+                            categories: thread.categories || [],
+                            replyPolicy: thread.reply_policy || "",
+                            likeCount: thread.like_count ?? 0,
+                            repostCount: thread.repost_count ?? 0,
+                            bookmarkCount: thread.bookmark_count ?? 0,
+                            replyCount: thread.reply_count ?? 0,
+                            isPinned: thread.is_pinned,
+                            isLiked: thread.is_liked,
+                            isBookmarked: thread.is_bookmarked,
+                            communityId: thread.community_id,
+                            isReplied: thread.is_replied,
+                            isReposted: thread.is_reposted,
+                            hashtags: thread.hashtags || [],
+                            mentions: thread.mentions || [],
+                        })
+                    ),
+                    nextPageToken: response.data.nextPageToken,
+                };
+            else
+                return {
+                    threads: [],
+                    nextPageToken: response.data.next_page_token,
+                };
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
                 throw new Error(
@@ -1396,49 +1403,56 @@ export async function getLikedThreads(
                 throw new Error("Failed to fetch liked threads");
             }
 
-            return {
-                threads: response.data.threads.map(
-                    (thread: RawThreadResponse) => ({
-                        id: thread.id,
-                        userId: thread.user_id || "",
-                        content: thread.content || "",
-                        poll: thread.poll
-                            ? {
-                                  id: thread.poll.id || "",
-                                  question: thread.poll.question || "",
-                                  options:
-                                      thread.poll.options.map((opt) => ({
-                                          id: opt.id,
-                                          text: opt.text,
-                                      })) || [],
-                                  percentages: thread.poll.percentages || [],
-                                  userVotes: thread.poll.user_votes || [],
-                              }
-                            : undefined,
-                        fileUrls: thread.file_urls || [],
-                        createdAt: thread.created_at || "",
-                        isAdvertisement: thread.is_advertisement,
-                        replyToThreadId: thread.reply_to_thread_id,
-                        repostOfThreadId: thread.repost_of_thread_id,
-                        repostText: thread.repost_text,
-                        categories: thread.categories || [],
-                        replyPolicy: thread.reply_policy || "",
-                        likeCount: thread.like_count ?? 0,
-                        repostCount: thread.repost_count ?? 0,
-                        bookmarkCount: thread.bookmark_count ?? 0,
-                        replyCount: thread.reply_count ?? 0,
-                        isPinned: thread.is_pinned,
-                        isLiked: thread.is_liked,
-                        isBookmarked: thread.is_bookmarked,
-                        communityId: thread.community_id,
-                        isReplied: thread.is_replied,
-                        isReposted: thread.is_reposted,
-                        hashtags: thread.hashtags || [],
-                        mentions: thread.mentions || [],
-                    })
-                ),
-                nextPageToken: response.data.nextPageToken,
-            };
+            if (response.data.threads)
+                return {
+                    threads: response.data.threads.map(
+                        (thread: RawThreadResponse) => ({
+                            id: thread.id,
+                            userId: thread.user_id || "",
+                            content: thread.content || "",
+                            poll: thread.poll
+                                ? {
+                                      id: thread.poll.id || "",
+                                      question: thread.poll.question || "",
+                                      options:
+                                          thread.poll.options.map((opt) => ({
+                                              id: opt.id,
+                                              text: opt.text,
+                                          })) || [],
+                                      percentages:
+                                          thread.poll.percentages || [],
+                                      userVotes: thread.poll.user_votes || [],
+                                  }
+                                : undefined,
+                            fileUrls: thread.file_urls || [],
+                            createdAt: thread.created_at || "",
+                            isAdvertisement: thread.is_advertisement,
+                            replyToThreadId: thread.reply_to_thread_id,
+                            repostOfThreadId: thread.repost_of_thread_id,
+                            repostText: thread.repost_text,
+                            categories: thread.categories || [],
+                            replyPolicy: thread.reply_policy || "",
+                            likeCount: thread.like_count ?? 0,
+                            repostCount: thread.repost_count ?? 0,
+                            bookmarkCount: thread.bookmark_count ?? 0,
+                            replyCount: thread.reply_count ?? 0,
+                            isPinned: thread.is_pinned,
+                            isLiked: thread.is_liked,
+                            isBookmarked: thread.is_bookmarked,
+                            communityId: thread.community_id,
+                            isReplied: thread.is_replied,
+                            isReposted: thread.is_reposted,
+                            hashtags: thread.hashtags || [],
+                            mentions: thread.mentions || [],
+                        })
+                    ),
+                    nextPageToken: response.data.nextPageToken,
+                };
+            else
+                return {
+                    threads: [],
+                    nextPageToken: response.data.nextPageToken,
+                };
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
                 throw new Error(

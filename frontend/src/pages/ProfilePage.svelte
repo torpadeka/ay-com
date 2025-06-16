@@ -7,6 +7,7 @@
         MoreVertical,
         Pin,
         Repeat2,
+        X,
     } from "lucide-svelte";
     import {
         getUserById,
@@ -18,6 +19,7 @@
         checkFollowStatus,
         followUser,
         unfollowUser,
+        updateUserProfile,
     } from "../lib/users";
     import { onMount } from "svelte";
     import {
@@ -56,6 +58,170 @@
     let followingCount = $state(0);
 
     let selectedProfileTab = $state(1);
+    let showEditModal = $state(false); // Toggle for edit modal
+    let showPreviewModal = $state(false);
+
+    // Form state for profile update
+    let formData = $state({
+        user_id: userId,
+        name: "",
+        username: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+        gender: "",
+        dateOfBirth: "",
+        securityQuestion: "",
+        securityAnswer: "",
+        profilePicture: null as File | null,
+        banner: null as File | null,
+        newsletterSubscribed: false,
+    });
+
+    let profilePicturePreview = $state("");
+    let bannerPicturePreview = $state("");
+    let errorMessage = $state("");
+    let loading = $state(false);
+    let errors = $state({
+        name: "",
+        username: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+        gender: "",
+        dateOfBirth: "",
+        securityQuestion: "",
+        securityAnswer: "",
+        profilePicture: "",
+        banner: "",
+    });
+
+    // Validation Functions (same as RegisterPage)
+    function validateName(name: string): string {
+        if (name.length <= 4) return "Name must be more than 4 characters";
+        if (!/^[a-zA-Z\s]+$/.test(name))
+            return "Name must not contain symbols or numbers";
+        return "";
+    }
+
+    function validateEmail(email: string): string {
+        const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.com$/;
+        if (!emailPattern.test(email))
+            return "Email must be in the format name@domain.com";
+        return "";
+    }
+
+    function validatePassword(password: string): string {
+        const minLength = password.length >= 8;
+        const hasUppercase = /[A-Z]/.test(password);
+        const hasLowercase = /[a-z]/.test(password);
+        const hasNumber = /[0-9]/.test(password);
+        const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+        if (!minLength) return "Password must be at least 8 characters long";
+        if (!hasUppercase)
+            return "Password must contain at least one uppercase letter";
+        if (!hasLowercase)
+            return "Password must contain at least one lowercase letter";
+        if (!hasNumber) return "Password must contain at least one number";
+        if (!hasSpecialChar)
+            return "Password must contain at least one special character";
+        return "";
+    }
+
+    function validateConfirmPassword(
+        password: string,
+        confirmPassword: string
+    ): string {
+        if (password !== confirmPassword) return "Passwords do not match";
+        return "";
+    }
+
+    function validateGender(gender: string): string {
+        if (gender !== "male" && gender !== "female")
+            return "Gender must be male or female";
+        return "";
+    }
+
+    function validateAge(dateOfBirth: string): string {
+        if (!dateOfBirth) return "Date of birth is empty!";
+        const dob = new Date(dateOfBirth);
+        const today = new Date();
+        const age = today.getFullYear() - dob.getFullYear();
+        const monthDiff = today.getMonth() - dob.getMonth();
+        const dayDiff = today.getDate() - dob.getDate();
+        let adjustedAge = age;
+        if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) adjustedAge--;
+        if (adjustedAge < 13) return "You must be at least 13 years old";
+        return "";
+    }
+
+    function validateForm() {
+        errors.name = formData.name ? validateName(formData.name) : "";
+        errors.username = formData.username ? "" : "Username is required";
+        errors.email = formData.email
+            ? validateEmail(formData.email)
+            : "Email is required";
+        errors.password = formData.password
+            ? validatePassword(formData.password)
+            : "";
+        errors.confirmPassword = formData.confirmPassword
+            ? validateConfirmPassword(
+                  formData.password,
+                  formData.confirmPassword
+              )
+            : "";
+        errors.gender = formData.gender
+            ? validateGender(formData.gender)
+            : "Gender is required";
+        errors.dateOfBirth = validateAge(formData.dateOfBirth);
+        // Make profilePicture and banner optional
+        errors.profilePicture = "";
+        errors.banner = "";
+    }
+
+    // Initialize form with userProfile data when available
+    $effect(() => {
+        if (userProfile) {
+            console.log("DOB:", userProfile.date_of_birth);
+            formData.name = userProfile.name;
+            formData.username = userProfile.username;
+            formData.email = userProfile.email;
+            formData.gender = userProfile.gender || "";
+            formData.dateOfBirth = userProfile.date_of_birth
+                ? userProfile.date_of_birth.split("T")[0]
+                : "";
+            profilePicturePreview = userProfile.profilePictureUrl || "";
+            bannerPicturePreview = userProfile.bannerUrl || "";
+        }
+    });
+
+    $effect(() => {
+        async function fetchProfileData() {
+            try {
+                const [profileResponse, tokenResponse] = await Promise.all([
+                    getUserById(userId),
+                    getUserByToken(),
+                ]);
+                userProfile = profileResponse;
+                userData = tokenResponse;
+
+                if (userData && userData.userId.toString() !== userId) {
+                    const followStatus = await checkFollowStatus(userId);
+                    isFollowing = followStatus?.is_following || false;
+                }
+
+                const [followers, following] = await Promise.all([
+                    getFollowers(userId),
+                    getFollowing(userId),
+                ]);
+                followerCount = followers ? followers.length : 0;
+                followingCount = following ? following.length : 0;
+            } catch (err) {
+                error = "User profile not found";
+            }
+        }
+        fetchProfileData();
+    });
 
     onMount(async () => {
         try {
@@ -164,7 +330,6 @@
 
     // Thread rendering
     let mediaUrls = $state<{ url: string; threadId: string }[]>([]);
-    let loading = $state(true);
     let loadingMore = $state(false);
     let isFetching = $state(false); // Prevent duplicate fetches
     let scrollMessage = $state("");
@@ -297,11 +462,11 @@
         } catch (error) {
             console.error("Failed to fetch threads:", error);
             loading = false;
-            scrollMessage =
-                "You have somehow reached the end of the abyss in AY.com";
         } finally {
             isFetching = false;
             loadingMore = false;
+            scrollMessage =
+                "You have somehow reached the end of the abyss in AY.com";
         }
     }
 
@@ -707,6 +872,50 @@
             }
         }
     }
+
+    async function handleProfileUpdate(e: SubmitEvent) {
+        e.preventDefault();
+        loading = true;
+        errorMessage = "";
+
+        validateForm();
+        const hasErrors = Object.values(errors).some((error) => error !== "");
+        if (hasErrors) {
+            errorMessage = "Please fix the errors before updating";
+            loading = false;
+            return;
+        }
+
+        const data = new FormData();
+        data.append("user_id", formData.user_id);
+        data.append("name", formData.name);
+        data.append("username", formData.username);
+        data.append("email", formData.email);
+        if (formData.password) data.append("password", formData.password);
+        data.append("gender", formData.gender);
+        data.append("date_of_birth", formData.dateOfBirth);
+        data.append("security_question", formData.securityQuestion);
+        data.append("security_answer", formData.securityAnswer);
+        data.append(
+            "newsletter_subscribed",
+            formData.newsletterSubscribed.toString()
+        );
+        if (formData.profilePicture)
+            data.append("profile_picture", formData.profilePicture);
+        if (formData.banner) data.append("banner", formData.banner);
+
+        try {
+            await updateUserProfile(data);
+            showEditModal = false; // Close modal on success
+            const updatedProfile = await getUserById(userId);
+            userProfile = updatedProfile; // Refresh profile data
+        } catch (error: any) {
+            errorMessage = error.message || "Update failed";
+            console.error("Error:", error);
+        } finally {
+            loading = false;
+        }
+    }
 </script>
 
 <main>
@@ -717,6 +926,15 @@
             </div>
             {#if userProfile}
                 <div>{userProfile.username}</div>
+            {/if}
+            {#if userData && userData.userId.toString() === userId}
+                <button
+                    class="blue-button edit-button"
+                    onclick={() => (showEditModal = true)}
+                    style="width: 8rem; margin-left: auto;"
+                >
+                    Edit Profile
+                </button>
             {/if}
         </div>
         {#if userProfile}
@@ -729,11 +947,19 @@
                     />
                 {/if}
                 {#if userProfile.profilePictureUrl}
-                    <img
-                        src={userProfile.profilePictureUrl}
-                        alt="User Icon"
-                        class="user-icon"
-                    />
+                    <div
+                        onclick={() => (showPreviewModal = true)}
+                        role="button"
+                        tabindex="0"
+                        onkeypress={(e) =>
+                            e.key === "Enter" && (showPreviewModal = true)}
+                    >
+                        <img
+                            src={userProfile.profilePictureUrl}
+                            alt="User Icon"
+                            class="user-icon"
+                        />
+                    </div>
                 {/if}
             </div>
             <div class="profile-details">
@@ -785,6 +1011,299 @@
         {:else}
             <div class="not-found">Profile not found</div>
         {/if}
+
+        {#if showEditModal}
+            <div
+                class="modal-overlay"
+                onclick={() => (showEditModal = false)}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) => e.key === "Enter" && (showEditModal = false)}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="register-title">Edit Profile</div>
+                <form onsubmit={handleProfileUpdate} class="register-form">
+                    <div class="form-fields">
+                        <div class="form-fields-column">
+                            <div class="form-group">
+                                <div>Profile Picture</div>
+                                <img
+                                    class="form-profile-picture"
+                                    src={profilePicturePreview}
+                                    alt=""
+                                />
+                                <div class="input-wrapper">
+                                    <input
+                                        type="file"
+                                        id="profilePicture"
+                                        class="form-file"
+                                        accept="image/*"
+                                        onchange={(e) => {
+                                            formData.profilePicture =
+                                                (e.target as HTMLInputElement)
+                                                    .files?.[0] || null;
+                                            profilePicturePreview =
+                                                formData.profilePicture
+                                                    ? URL.createObjectURL(
+                                                          formData.profilePicture
+                                                      )
+                                                    : userProfile?.profilePictureUrl ||
+                                                      "";
+                                            validateForm();
+                                        }}
+                                    />
+                                    {#if errors.profilePicture}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.profilePicture}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <div>Banner Picture</div>
+                                <img
+                                    class="banner-picture"
+                                    src={bannerPicturePreview}
+                                    alt=""
+                                />
+                                <div
+                                    id="banner-input-wrapper"
+                                    class="input-wrapper"
+                                >
+                                    <input
+                                        type="file"
+                                        id="banner"
+                                        class="form-file"
+                                        accept="image/*"
+                                        onchange={(e) => {
+                                            formData.banner =
+                                                (e.target as HTMLInputElement)
+                                                    .files?.[0] || null;
+                                            bannerPicturePreview =
+                                                formData.banner
+                                                    ? URL.createObjectURL(
+                                                          formData.banner
+                                                      )
+                                                    : userProfile?.bannerUrl ||
+                                                      "";
+                                            validateForm();
+                                        }}
+                                    />
+                                    {#if errors.banner}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.banner}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="dateOfBirth">Date of Birth</label>
+                                <div class="input-wrapper">
+                                    <input
+                                        type="date"
+                                        id="dateOfBirth"
+                                        class="form-input"
+                                        bind:value={formData.dateOfBirth}
+                                    />
+                                    {#if errors.dateOfBirth}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.dateOfBirth}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-fields-column">
+                            <div class="form-group">
+                                <label for="name">Name</label>
+                                <div class="input-wrapper">
+                                    <input
+                                        type="text"
+                                        id="name"
+                                        class="form-input"
+                                        bind:value={formData.name}
+                                        placeholder="Enter your full name"
+                                    />
+                                    {#if errors.name}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.name}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="username">Username</label>
+                                <div class="input-wrapper">
+                                    <input
+                                        type="text"
+                                        id="username"
+                                        class="form-input"
+                                        bind:value={formData.username}
+                                        placeholder="Choose a username"
+                                    />
+                                    {#if errors.username}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.username}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="email">Email</label>
+                                <div class="input-wrapper">
+                                    <input
+                                        type="email"
+                                        id="email"
+                                        class="form-input"
+                                        bind:value={formData.email}
+                                        placeholder="Enter your email"
+                                    />
+                                    {#if errors.email}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.email}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="password">Password (optional)</label
+                                >
+                                <div class="input-wrapper">
+                                    <input
+                                        type="password"
+                                        id="password"
+                                        class="form-input"
+                                        bind:value={formData.password}
+                                        placeholder="Enter new password"
+                                    />
+                                    {#if errors.password}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.password}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="confirmPassword"
+                                    >Confirm Password (optional)</label
+                                >
+                                <div class="input-wrapper">
+                                    <input
+                                        type="password"
+                                        id="confirmPassword"
+                                        class="form-input"
+                                        bind:value={formData.confirmPassword}
+                                        placeholder="Confirm new password"
+                                    />
+                                    {#if errors.confirmPassword}
+                                        <div class="error-icon">
+                                            <X size={16} color="#ff3333" />
+                                            <span class="error-popup"
+                                                >{errors.confirmPassword}</span
+                                            >
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                            <div>
+                                <div class="form-subtitle">Gender</div>
+                                <div class="form-group">
+                                    <div class="input-wrapper">
+                                        <select
+                                            id="gender"
+                                            class="form-select"
+                                            bind:value={formData.gender}
+                                        >
+                                            <option value="" disabled
+                                                >Select gender</option
+                                            >
+                                            <option value="male">Male</option>
+                                            <option value="female"
+                                                >Female</option
+                                            >
+                                        </select>
+                                        {#if errors.gender}
+                                            <div class="error-icon">
+                                                <X size={16} color="#ff3333" />
+                                                <span class="error-popup"
+                                                    >{errors.gender}</span
+                                                >
+                                            </div>
+                                        {/if}
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="form-group">
+                                    <div class="checkbox">
+                                        <input
+                                            class="form-checkbox"
+                                            type="checkbox"
+                                            bind:checked={
+                                                formData.newsletterSubscribed
+                                            }
+                                        />
+                                        <p>Subscribe to Newsletter</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <button
+                                type="submit"
+                                class="blue-button register-button"
+                                disabled={loading}
+                            >
+                                {loading ? "Updating..." : "Update Profile"}
+                            </button>
+                            {#if errorMessage}
+                                <p class="error">{errorMessage}</p>
+                            {/if}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        {/if}
+
+        {#if userProfile && showPreviewModal}
+            <div
+                class="modal-overlay"
+                onclick={() => (showPreviewModal = false)}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) =>
+                    e.key === "Enter" && (showPreviewModal = false)}
+            ></div>
+            <div class="preview-modal themed-text">
+                <div class="modal-content">
+                    <img
+                        src={userProfile.profilePictureUrl}
+                        alt="User Icon"
+                        class="user-icon-preview"
+                    />
+                </div>
+            </div>
+        {/if}
+
         <div class="profile-tab">
             <button
                 class="profile-tab-button themed-background themed-text themed-hover"
@@ -834,6 +1353,13 @@
 
         {#if selectedProfileTab === 1 || selectedProfileTab === 2 || selectedProfileTab === 3}
             <div class="threads">
+                {#if threads.length === 0}
+                    <p
+                        style="text-align: center; width: 36rem; padding: 1rem 0;"
+                    >
+                        No threads found
+                    </p>
+                {/if}
                 {#each threads as thread}
                     <div
                         class="thread-box"
@@ -905,18 +1431,22 @@
                                     </div>
                                     {#if userData?.userId.toString() === thread.userId}
                                         <div class="more-menu">
-                                            <button
-                                                class={"pin-button pale-text pin" +
-                                                    (thread.isPinned
-                                                        ? " pinned"
-                                                        : "")}
-                                                onclick={(event) => {
-                                                    event.stopPropagation();
-                                                    handlePinUnpin(thread.id);
-                                                }}
-                                            >
-                                                <Pin size={18} />
-                                            </button>
+                                            {#if thread.userId === userData.userId.toString()}
+                                                <button
+                                                    class={"pin-button pale-text pin" +
+                                                        (thread.isPinned
+                                                            ? " pinned"
+                                                            : "")}
+                                                    onclick={(event) => {
+                                                        event.stopPropagation();
+                                                        handlePinUnpin(
+                                                            thread.id
+                                                        );
+                                                    }}
+                                                >
+                                                    <Pin size={18} />
+                                                </button>
+                                            {/if}
                                             <button
                                                 class="more-button pale-text"
                                                 onclick={(event) => {
@@ -1463,7 +1993,11 @@
                 {#if loading}
                     <p>Loading media...</p>
                 {:else if mediaUrls.length === 0}
-                    <p>No media found</p>
+                    <p
+                        style="text-align: center; width: 36rem; padding: 1rem 0;"
+                    >
+                        No media found
+                    </p>
                 {:else}
                     {#each mediaUrls as url}
                         <div
@@ -1512,7 +2046,7 @@
                 onkeypress={(e) =>
                     e.key === "Enter" && (showRepostModal = false)}
             ></div>
-            <div class="modal themed-text themed-background">
+            <div class="modal themed-text">
                 <div class="modal-content">
                     <div>Repost Thread</div>
                     <textarea
@@ -1581,6 +2115,12 @@
         left: 1rem;
         top: 7rem;
         border: 1px solid rgb(47, 51, 54);
+    }
+
+    .user-icon-preview {
+        width: 18rem;
+        height: 18rem;
+        border-radius: 1rem;
     }
 
     .user-banner {
@@ -1688,12 +2228,26 @@
         z-index: 1001;
         width: 30rem;
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        max-width: 70rem;
+        min-width: fit-content;
+    }
+
+    .preview-modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        padding: 1.5rem;
+        border-radius: 0.25rem;
+        z-index: 1001;
+        width: fit-content;
     }
 
     .modal-content {
         display: flex;
         flex-direction: column;
         gap: 0rem;
+        width: 100%;
     }
 
     .modal-actions {
@@ -2080,5 +2634,149 @@
         video.media-item {
             background-color: #000;
         }
+    }
+
+    .error-icon {
+        position: absolute;
+        right: -2rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+    }
+
+    .error-popup {
+        display: none;
+        position: absolute;
+        right: 1.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background-color: #ff3333;
+        color: white;
+        padding: 0.3rem 0.5rem;
+        border-radius: 0.3rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        z-index: 100;
+    }
+
+    .error-icon:hover .error-popup {
+        display: block;
+    }
+
+    input[type="file"],
+    input[type="text"],
+    input[type="date"],
+    input[type="email"],
+    input[type="password"] {
+        padding-top: 1rem;
+        padding-right: 2rem;
+    }
+
+    select {
+        padding-top: 1rem;
+        width: 20rem;
+        padding-right: 2rem;
+    }
+
+    input:focus,
+    select:focus {
+        border-color: #00a6ff;
+        outline: none;
+        box-shadow: 0 0 5px rgba(0, 166, 255, 0.5);
+    }
+
+    .register-button {
+        padding: 0.75rem;
+        font-size: 1.1rem;
+        width: 15rem;
+    }
+
+    .register-button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .error {
+        color: #ff3333;
+        font-size: 1rem;
+        margin-top: 1rem;
+    }
+
+    .banner-picture {
+        width: 21rem;
+        height: 9rem;
+        border-radius: 2rem;
+        object-fit: cover;
+    }
+
+    .register-title {
+        font-size: 1.5rem;
+    }
+
+    .register-form {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+        width: 70rem;
+        padding: 2rem;
+    }
+
+    .form-fields {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 10rem;
+        width: 100%;
+    }
+
+    .form-fields-column {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+        position: relative;
+    }
+
+    .form-subtitle {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .checkbox {
+        display: flex;
+        font-display: row;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    label {
+        font-size: 0.7rem;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        position: absolute;
+        left: 1rem;
+        top: 0.25rem;
+        z-index: 1;
+    }
+
+    .form-profile-picture {
+        width: 7rem;
+        height: 7rem;
+        border-radius: 50%;
     }
 </style>

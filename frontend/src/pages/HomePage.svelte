@@ -502,11 +502,11 @@
         } catch (error) {
             console.error("Failed to fetch threads:", error);
             loading = false; // Hide skeleton on error
-            scrollMessage =
-                "You have somehow reached the end of the abyss in AY.com";
         } finally {
             isFetching = false;
             loadingMore = false;
+            scrollMessage =
+                "You have somehow reached the end of the abyss in AY.com";
         }
     }
     // Function to load more threads

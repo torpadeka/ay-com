@@ -989,24 +989,26 @@ func (s *UsersService) GetUserById(ctx context.Context, req *proto.GetUserByIdRe
 	}
 
 	createdAtStr := user.CreatedAt.Format(time.RFC3339)
+	dateOfBirthStr := user.DateOfBirth.Format(time.RFC3339) // Assuming DateOfBirth is a time.Time field
 
 	return &proto.GetUserByIdResponse{
-			UserId: strconv.Itoa(user.ID),
-			Name:   user.Name, Username: user.Username,
-			Email:                user.Email,
-			ProfilePictureUrl:    user.ProfilePictureURL,
-			BannerUrl:            user.BannerURL,
-			Bio:                  user.Bio,
-			RegistrationVerified: user.RegistrationVerified,
-			IsBanned:             user.IsBanned,
-			IsPremium:            user.IsPremium,
-			IsPrivate:            user.IsPrivate,
-			Deactivated:          user.Deactivated,
-			IsAdmin:              user.IsAdmin,
-			CreatedAt:            createdAtStr,
-		},
-
-		nil
+		UserId:               strconv.Itoa(user.ID),
+		Name:                 user.Name,
+		Username:             user.Username,
+		Email:                user.Email,
+		ProfilePictureUrl:    user.ProfilePictureURL,
+		BannerUrl:            user.BannerURL,
+		Bio:                  user.Bio,
+		RegistrationVerified: user.RegistrationVerified,
+		IsBanned:             user.IsBanned,
+		IsPremium:            user.IsPremium,
+		IsPrivate:            user.IsPrivate,
+		Deactivated:          user.Deactivated,
+		IsAdmin:              user.IsAdmin,
+		CreatedAt:            createdAtStr,
+		DateOfBirth:          dateOfBirthStr, // New field
+		Gender:               user.Gender,    // New field, assuming Gender is a string
+	}, nil
 }
 
 func (s *UsersService) GetFollowers(ctx context.Context, req *proto.GetFollowersRequest) (*proto.GetFollowersResponse, error) {
@@ -1209,5 +1211,93 @@ func (s *UsersService) GetTopUsersByFollowers(ctx context.Context, req *proto.Ge
 
 	return &proto.GetTopUsersByFollowersResponse{
 		Users: userInfos,
+	}, nil
+}
+
+func (s *UsersService) UpdateUserProfile(ctx context.Context, req *proto.UpdateUserProfileRequest) (*proto.UpdateUserProfileResponse, error) {
+	// Validate required fields
+	if req.UserId == "" || req.Name == "" || req.Username == "" || req.Email == "" || req.Gender == "" || req.DateOfBirth == "" {
+		s.logger.Error("Missing required fields in UpdateUserProfileRequest")
+		return nil, status.Error(codes.InvalidArgument, "Missing required fields")
+	}
+
+	// Parse user ID
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		s.logger.Errorf("Invalid user ID: %v", err)
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+
+	// Fetch existing user
+	existingUser, err := s.repo.GetUserByID(ctx, userID)
+	if err != nil {
+		s.logger.Errorf("User not found: %v", err)
+		return nil, status.Error(codes.NotFound, "User not found")
+	}
+
+	// Check for email conflict (ignore if same as current user)
+	if req.Email != existingUser.Email {
+		userByEmail, err := s.repo.GetUserByEmail(ctx, req.Email)
+		if err == nil && userByEmail.ID != userID {
+			s.logger.Errorf("Email already in use: %s", req.Email)
+			return nil, status.Error(codes.AlreadyExists, "Email already in use")
+		} else if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Errorf("Failed to check email availability: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to check email availability")
+		}
+	}
+
+	// Check for username conflict (ignore if same as current user)
+	if req.Username != existingUser.Username {
+		userByUsername, err := s.repo.GetUserByUsername(ctx, req.Username)
+		if err == nil && userByUsername.ID != userID {
+			s.logger.Errorf("Username already in use: %s", req.Username)
+			return nil, status.Error(codes.AlreadyExists, "Username already in use")
+		} else if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			s.logger.Errorf("Failed to check username availability: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to check username availability")
+		}
+	}
+
+	// Parse date of birth
+	dob, err := time.Parse("2006-01-02", req.DateOfBirth)
+	if err != nil {
+		s.logger.Error("Invalid date of birth format: " + err.Error())
+		return nil, status.Error(codes.InvalidArgument, "Invalid date of birth format")
+	}
+
+	// Update user with new data, retaining existing values if not provided
+	existingUser.Name = req.Name
+	existingUser.Username = req.Username
+	existingUser.Email = req.Email
+	if req.Password != "" {
+		passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		if err != nil {
+			s.logger.Error("Failed to hash password: " + err.Error())
+			return nil, status.Error(codes.Internal, "Failed to hash password")
+		}
+		existingUser.PasswordHash = string(passwordHash)
+	}
+	existingUser.Gender = req.Gender
+	existingUser.DateOfBirth = dob
+	// Only update ProfilePictureURL and BannerURL if new values are provided
+	if req.ProfilePictureUrl != "" {
+		existingUser.ProfilePictureURL = req.ProfilePictureUrl
+	}
+	if req.BannerUrl != "" {
+		existingUser.BannerURL = req.BannerUrl
+	}
+	existingUser.UpdatedAt = time.Now()
+
+	// Update user in repository
+	if err := s.repo.UpdateUser(ctx, existingUser); err != nil {
+		s.logger.Errorf("Failed to update user: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to update user")
+	}
+
+	s.logger.Infof("User profile updated successfully: user_id=%d", userID)
+	return &proto.UpdateUserProfileResponse{
+		Success: true,
+		Message: "Profile updated successfully",
 	}, nil
 }

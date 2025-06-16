@@ -25,6 +25,7 @@ service UsersService {
     rpc GetUserByUsername(GetUserByUsernameRequest) returns (GetUserByUsernameResponse);
     rpc SearchUsers(SearchUsersRequest) returns (SearchUsersResponse);
     rpc GetTopUsersByFollowers(GetTopUsersByFollowersRequest) returns (GetTopUsersByFollowersResponse);
+    rpc UpdateUserProfile(UpdateUserProfileRequest) returns (UpdateUserProfileResponse);
 }
 
 message GoogleLoginRequest {
@@ -211,6 +212,8 @@ message GetUserByIdResponse {
     bool deactivated = 13;
     bool is_admin = 14;
     string created_at = 15;
+    string date_of_birth = 16;
+    string gender = 17;
 }
 
 message GetFollowersRequest {
@@ -266,7 +269,6 @@ message UserInfo {
     string profile_picture_url = 4;
 }
 
-// New messages for GetUserByUsername
 message GetUserByUsernameRequest {
     string username = 1;
 }
@@ -303,4 +305,21 @@ message GetTopUsersByFollowersRequest {
 
 message GetTopUsersByFollowersResponse {
     repeated UserInfo users = 1; // List of top users with their follower counts
+}
+
+message UpdateUserProfileRequest {
+    string user_id = 1;
+    string name = 2;
+    string username = 3;
+    string email = 4;
+    string password = 5;
+    string gender = 6;
+    string date_of_birth = 7;
+    string profile_picture_url = 8;
+    string banner_url = 9;
+}
+
+message UpdateUserProfileResponse {
+    bool success = 1;
+    string message = 2;
 }

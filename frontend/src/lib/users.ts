@@ -46,6 +46,8 @@ export interface GetUserByIdResponse {
     isAdmin: boolean;
     registrationVerified: boolean;
     createdAt: string;
+    date_of_birth: string;
+    gender: string;
 }
 
 export interface UserInfo {
@@ -457,6 +459,8 @@ export async function getUserById(
                 isAdmin,
                 registrationVerified,
                 createdAt,
+                date_of_birth, // New field
+                gender, // New field
             } = response.data;
 
             return {
@@ -474,6 +478,8 @@ export async function getUserById(
                 isAdmin,
                 registrationVerified,
                 createdAt,
+                date_of_birth, // Include new field
+                gender, // Include new field
             };
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
@@ -772,6 +778,44 @@ export async function getTopUsersByFollowers(
                 );
             }
             throw new Error("Failed to fetch top users by followers");
+        }
+    });
+
+    return result;
+}
+
+export interface UpdateUserProfileResponse {
+    success: boolean;
+    message: string;
+}
+
+export async function updateUserProfile(
+    formData: FormData
+): Promise<UpdateUserProfileResponse | null> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post("/user/update", formData, {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to update user profile");
+            }
+
+            const { success, message } = response.data;
+            return { success, message };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to update user profile"
+                );
+            }
+            throw new Error("Failed to update user profile");
         }
     });
 

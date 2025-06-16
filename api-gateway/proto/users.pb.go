@@ -1706,6 +1706,8 @@ type GetUserByIdResponse struct {
 	Deactivated          bool                   `protobuf:"varint,13,opt,name=deactivated,proto3" json:"deactivated,omitempty"`
 	IsAdmin              bool                   `protobuf:"varint,14,opt,name=is_admin,json=isAdmin,proto3" json:"is_admin,omitempty"`
 	CreatedAt            string                 `protobuf:"bytes,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	DateOfBirth          string                 `protobuf:"bytes,16,opt,name=date_of_birth,json=dateOfBirth,proto3" json:"date_of_birth,omitempty"`
+	Gender               string                 `protobuf:"bytes,17,opt,name=gender,proto3" json:"gender,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -1841,6 +1843,20 @@ func (x *GetUserByIdResponse) GetIsAdmin() bool {
 func (x *GetUserByIdResponse) GetCreatedAt() string {
 	if x != nil {
 		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *GetUserByIdResponse) GetDateOfBirth() string {
+	if x != nil {
+		return x.DateOfBirth
+	}
+	return ""
+}
+
+func (x *GetUserByIdResponse) GetGender() string {
+	if x != nil {
+		return x.Gender
 	}
 	return ""
 }
@@ -2401,7 +2417,6 @@ func (x *UserInfo) GetProfilePictureUrl() string {
 	return ""
 }
 
-// New messages for GetUserByUsername
 type GetUserByUsernameRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
@@ -2778,6 +2793,166 @@ func (x *GetTopUsersByFollowersResponse) GetUsers() []*UserInfo {
 	return nil
 }
 
+type UpdateUserProfileRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	UserId            string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Name              string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Username          string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
+	Email             string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	Password          string                 `protobuf:"bytes,5,opt,name=password,proto3" json:"password,omitempty"`
+	Gender            string                 `protobuf:"bytes,6,opt,name=gender,proto3" json:"gender,omitempty"`
+	DateOfBirth       string                 `protobuf:"bytes,7,opt,name=date_of_birth,json=dateOfBirth,proto3" json:"date_of_birth,omitempty"`
+	ProfilePictureUrl string                 `protobuf:"bytes,8,opt,name=profile_picture_url,json=profilePictureUrl,proto3" json:"profile_picture_url,omitempty"`
+	BannerUrl         string                 `protobuf:"bytes,9,opt,name=banner_url,json=bannerUrl,proto3" json:"banner_url,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *UpdateUserProfileRequest) Reset() {
+	*x = UpdateUserProfileRequest{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateUserProfileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateUserProfileRequest) ProtoMessage() {}
+
+func (x *UpdateUserProfileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateUserProfileRequest.ProtoReflect.Descriptor instead.
+func (*UpdateUserProfileRequest) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *UpdateUserProfileRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetGender() string {
+	if x != nil {
+		return x.Gender
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetDateOfBirth() string {
+	if x != nil {
+		return x.DateOfBirth
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetProfilePictureUrl() string {
+	if x != nil {
+		return x.ProfilePictureUrl
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetBannerUrl() string {
+	if x != nil {
+		return x.BannerUrl
+	}
+	return ""
+}
+
+type UpdateUserProfileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateUserProfileResponse) Reset() {
+	*x = UpdateUserProfileResponse{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateUserProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateUserProfileResponse) ProtoMessage() {}
+
+func (x *UpdateUserProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateUserProfileResponse.ProtoReflect.Descriptor instead.
+func (*UpdateUserProfileResponse) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *UpdateUserProfileResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *UpdateUserProfileResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 var File_api_gateway_proto_users_proto protoreflect.FileDescriptor
 
 const file_api_gateway_proto_users_proto_rawDesc = "" +
@@ -2906,7 +3081,7 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\x1eCompleteGoogleUserDataResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\"-\n" +
 	"\x12GetUserByIdRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\xe2\x03\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x9e\x04\n" +
 	"\x13GetUserByIdResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -2928,7 +3103,9 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\vdeactivated\x18\r \x01(\bR\vdeactivated\x12\x19\n" +
 	"\bis_admin\x18\x0e \x01(\bR\aisAdmin\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x0f \x01(\tR\tcreatedAt\".\n" +
+	"created_at\x18\x0f \x01(\tR\tcreatedAt\x12\"\n" +
+	"\rdate_of_birth\x18\x10 \x01(\tR\vdateOfBirth\x12\x16\n" +
+	"\x06gender\x18\x11 \x01(\tR\x06gender\".\n" +
 	"\x13GetFollowersRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"E\n" +
 	"\x14GetFollowersResponse\x12-\n" +
@@ -2994,7 +3171,21 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\x1dGetTopUsersByFollowersRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\"G\n" +
 	"\x1eGetTopUsersByFollowersResponse\x12%\n" +
-	"\x05users\x18\x01 \x03(\v2\x0f.users.UserInfoR\x05users2\xc9\r\n" +
+	"\x05users\x18\x01 \x03(\v2\x0f.users.UserInfoR\x05users\"\xa0\x02\n" +
+	"\x18UpdateUserProfileRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\busername\x18\x03 \x01(\tR\busername\x12\x14\n" +
+	"\x05email\x18\x04 \x01(\tR\x05email\x12\x1a\n" +
+	"\bpassword\x18\x05 \x01(\tR\bpassword\x12\x16\n" +
+	"\x06gender\x18\x06 \x01(\tR\x06gender\x12\"\n" +
+	"\rdate_of_birth\x18\a \x01(\tR\vdateOfBirth\x12.\n" +
+	"\x13profile_picture_url\x18\b \x01(\tR\x11profilePictureUrl\x12\x1d\n" +
+	"\n" +
+	"banner_url\x18\t \x01(\tR\tbannerUrl\"O\n" +
+	"\x19UpdateUserProfileResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage2\xa1\x0e\n" +
 	"\fUsersService\x12?\n" +
 	"\fRegisterUser\x12\x16.users.RegisterRequest\x1a\x17.users.RegisterResponse\x126\n" +
 	"\tLoginUser\x12\x13.users.LoginRequest\x1a\x14.users.LoginResponse\x12F\n" +
@@ -3019,7 +3210,8 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"\x11CheckFollowStatus\x12\x1f.users.CheckFollowStatusRequest\x1a .users.CheckFollowStatusResponse\"\x00\x12V\n" +
 	"\x11GetUserByUsername\x12\x1f.users.GetUserByUsernameRequest\x1a .users.GetUserByUsernameResponse\x12D\n" +
 	"\vSearchUsers\x12\x19.users.SearchUsersRequest\x1a\x1a.users.SearchUsersResponse\x12e\n" +
-	"\x16GetTopUsersByFollowers\x12$.users.GetTopUsersByFollowersRequest\x1a%.users.GetTopUsersByFollowersResponseB1Z/github.com/torpadeka/ay-com/users-service/protob\x06proto3"
+	"\x16GetTopUsersByFollowers\x12$.users.GetTopUsersByFollowersRequest\x1a%.users.GetTopUsersByFollowersResponse\x12V\n" +
+	"\x11UpdateUserProfile\x12\x1f.users.UpdateUserProfileRequest\x1a .users.UpdateUserProfileResponseB1Z/github.com/torpadeka/ay-com/users-service/protob\x06proto3"
 
 var (
 	file_api_gateway_proto_users_proto_rawDescOnce sync.Once
@@ -3033,7 +3225,7 @@ func file_api_gateway_proto_users_proto_rawDescGZIP() []byte {
 	return file_api_gateway_proto_users_proto_rawDescData
 }
 
-var file_api_gateway_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
+var file_api_gateway_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_api_gateway_proto_users_proto_goTypes = []any{
 	(*GoogleLoginRequest)(nil),             // 0: users.GoogleLoginRequest
 	(*GoogleLoginResponse)(nil),            // 1: users.GoogleLoginResponse
@@ -3080,6 +3272,8 @@ var file_api_gateway_proto_users_proto_goTypes = []any{
 	(*SearchUsersResponse)(nil),            // 42: users.SearchUsersResponse
 	(*GetTopUsersByFollowersRequest)(nil),  // 43: users.GetTopUsersByFollowersRequest
 	(*GetTopUsersByFollowersResponse)(nil), // 44: users.GetTopUsersByFollowersResponse
+	(*UpdateUserProfileRequest)(nil),       // 45: users.UpdateUserProfileRequest
+	(*UpdateUserProfileResponse)(nil),      // 46: users.UpdateUserProfileResponse
 }
 var file_api_gateway_proto_users_proto_depIdxs = []int32{
 	38, // 0: users.GetFollowersResponse.followers:type_name -> users.UserInfo
@@ -3108,30 +3302,32 @@ var file_api_gateway_proto_users_proto_depIdxs = []int32{
 	39, // 23: users.UsersService.GetUserByUsername:input_type -> users.GetUserByUsernameRequest
 	41, // 24: users.UsersService.SearchUsers:input_type -> users.SearchUsersRequest
 	43, // 25: users.UsersService.GetTopUsersByFollowers:input_type -> users.GetTopUsersByFollowersRequest
-	3,  // 26: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
-	5,  // 27: users.UsersService.LoginUser:output_type -> users.LoginResponse
-	7,  // 28: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
-	9,  // 29: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
-	11, // 30: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
-	13, // 31: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse
-	15, // 32: users.UsersService.GetSecurityQuestion:output_type -> users.GetSecurityQuestionResponse
-	17, // 33: users.UsersService.ValidateSecurityAnswer:output_type -> users.ValidateSecurityAnswerResponse
-	19, // 34: users.UsersService.ResetPassword:output_type -> users.ResetPasswordResponse
-	1,  // 35: users.UsersService.GoogleLogin:output_type -> users.GoogleLoginResponse
-	21, // 36: users.UsersService.VerifySession:output_type -> users.VerifySessionResponse
-	23, // 37: users.UsersService.RefreshToken:output_type -> users.RefreshTokenResponse
-	25, // 38: users.UsersService.CompleteGoogleUserData:output_type -> users.CompleteGoogleUserDataResponse
-	27, // 39: users.UsersService.GetUserById:output_type -> users.GetUserByIdResponse
-	29, // 40: users.UsersService.GetFollowers:output_type -> users.GetFollowersResponse
-	31, // 41: users.UsersService.GetFollowing:output_type -> users.GetFollowingResponse
-	33, // 42: users.UsersService.FollowUser:output_type -> users.FollowUserResponse
-	35, // 43: users.UsersService.UnfollowUser:output_type -> users.UnfollowUserResponse
-	37, // 44: users.UsersService.CheckFollowStatus:output_type -> users.CheckFollowStatusResponse
-	40, // 45: users.UsersService.GetUserByUsername:output_type -> users.GetUserByUsernameResponse
-	42, // 46: users.UsersService.SearchUsers:output_type -> users.SearchUsersResponse
-	44, // 47: users.UsersService.GetTopUsersByFollowers:output_type -> users.GetTopUsersByFollowersResponse
-	26, // [26:48] is the sub-list for method output_type
-	4,  // [4:26] is the sub-list for method input_type
+	45, // 26: users.UsersService.UpdateUserProfile:input_type -> users.UpdateUserProfileRequest
+	3,  // 27: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
+	5,  // 28: users.UsersService.LoginUser:output_type -> users.LoginResponse
+	7,  // 29: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
+	9,  // 30: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
+	11, // 31: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
+	13, // 32: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse
+	15, // 33: users.UsersService.GetSecurityQuestion:output_type -> users.GetSecurityQuestionResponse
+	17, // 34: users.UsersService.ValidateSecurityAnswer:output_type -> users.ValidateSecurityAnswerResponse
+	19, // 35: users.UsersService.ResetPassword:output_type -> users.ResetPasswordResponse
+	1,  // 36: users.UsersService.GoogleLogin:output_type -> users.GoogleLoginResponse
+	21, // 37: users.UsersService.VerifySession:output_type -> users.VerifySessionResponse
+	23, // 38: users.UsersService.RefreshToken:output_type -> users.RefreshTokenResponse
+	25, // 39: users.UsersService.CompleteGoogleUserData:output_type -> users.CompleteGoogleUserDataResponse
+	27, // 40: users.UsersService.GetUserById:output_type -> users.GetUserByIdResponse
+	29, // 41: users.UsersService.GetFollowers:output_type -> users.GetFollowersResponse
+	31, // 42: users.UsersService.GetFollowing:output_type -> users.GetFollowingResponse
+	33, // 43: users.UsersService.FollowUser:output_type -> users.FollowUserResponse
+	35, // 44: users.UsersService.UnfollowUser:output_type -> users.UnfollowUserResponse
+	37, // 45: users.UsersService.CheckFollowStatus:output_type -> users.CheckFollowStatusResponse
+	40, // 46: users.UsersService.GetUserByUsername:output_type -> users.GetUserByUsernameResponse
+	42, // 47: users.UsersService.SearchUsers:output_type -> users.SearchUsersResponse
+	44, // 48: users.UsersService.GetTopUsersByFollowers:output_type -> users.GetTopUsersByFollowersResponse
+	46, // 49: users.UsersService.UpdateUserProfile:output_type -> users.UpdateUserProfileResponse
+	27, // [27:50] is the sub-list for method output_type
+	4,  // [4:27] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name
@@ -3148,7 +3344,7 @@ func file_api_gateway_proto_users_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_gateway_proto_users_proto_rawDesc), len(file_api_gateway_proto_users_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   45,
+			NumMessages:   47,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

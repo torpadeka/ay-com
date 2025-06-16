@@ -1148,8 +1148,8 @@ func (uc *UsersClient) CompleteGoogleUserDataHandler(config model.Config) gin.Ha
 // @Security     BearerAuth
 // @Accept       json
 // @Produce      json
-// @Success      200  {object}  object{userId=string,name=string,username=string,email=string,profilePictureUrl=string,bannerUrl=string,bio=string,isBanned=bool,isPremium=bool,isPrivate=bool,isVerified=bool,registrationVerified=bool,deactivated=bool}  "User details"
-// @Success      200  {example}  {"userId": "123", "name": "John Doe", "username": "johndoe", "email": "john@example.com", "profilePictureUrl": "http://example.com/profile.jpg", "bannerUrl": "http://example.com/banner.jpg", "bio": "Hello!", "isBanned": false, "isPremium": false, "isPrivate": false, "isVerified": true, "registrationVerified": true, "deactivated": false}
+// @Success      200  {object}  object{userId=string,name=string,username=string,email=string,profilePictureUrl=string,bannerUrl=string,bio=string,isBanned=bool,isPremium=bool,isPrivate=bool,isVerified=bool,registrationVerified=bool,deactivated=bool,isAdmin=bool,date_of_birth=string,gender=string}  "User details"
+// @Success      200  {example}  {"userId": "123", "name": "John Doe", "username": "johndoe", "email": "john@example.com", "profilePictureUrl": "http://example.com/profile.jpg", "bannerUrl": "http://example.com/banner.jpg", "bio": "Hello!", "isBanned": false, "isPremium": false, "isPrivate": false, "isVerified": true, "registrationVerified": true, "deactivated": false, "isAdmin": false, "date_of_birth": "1990-01-01T00:00:00Z", "gender": "male"}
 // @Failure      401  {object}  model.ErrorResponse  "Unauthorized - invalid or missing token"
 // @Failure      500  {object}  model.ErrorResponse  "Internal server error"
 // @Router       /api/user/token [get]
@@ -1165,7 +1165,6 @@ func (uc *UsersClient) GetUserByIdHandler() gin.HandlerFunc {
 		uc.logger.Infof("GetUserById request: id=%s", userId)
 
 		var req proto.GetUserByIdRequest
-
 		req.UserId = userId
 
 		resp, err := uc.client.GetUserById(context.Background(), &req)
@@ -1199,6 +1198,8 @@ func (uc *UsersClient) GetUserByIdHandler() gin.HandlerFunc {
 			"deactivated":          resp.Deactivated,
 			"isAdmin":              resp.IsAdmin,
 			"createdAt":            resp.CreatedAt,
+			"date_of_birth":        resp.DateOfBirth, // New field
+			"gender":               resp.Gender,      // New field
 		})
 	}
 }
@@ -1531,6 +1532,159 @@ func (uc *UsersClient) GetTopUsersByFollowersHandler() gin.HandlerFunc {
 		// Return the response
 		c.JSON(http.StatusOK, gin.H{
 			"users": resp.Users,
+		})
+	}
+}
+
+// @Summary      Update user profile
+// @Description  Updates the user's profile information, including name, username, email, password, gender, profile picture, date of birth, and background banner. A modal is provided for editing, and validation is the same as in the registration process.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        user_id           formData  string  true  "User ID"
+// @Param        name              formData  string  true  "User's full name"
+// @Param        username          formData  string  true  "User's unique username"
+// @Param        email             formData  string  true  "User's email address"
+// @Param        password          formData  string  false  "User's password (optional)"
+// @Param        gender            formData  string  true  "User's gender (e.g., male, female)"
+// @Param        date_of_birth     formData  string  true  "User's date of birth in YYYY-MM-DD format"
+// @Param        profile_picture   formData  file    false  "Profile picture image (jpg, png, jpeg, max 5MB, optional)"
+// @Param        banner            formData  file    false  "Banner image (jpg, png, jpeg, max 5MB, optional)"
+// @Success      200  {object}  object{success=bool,message=string}  "Update successful"
+// @Success      200  {example}  {"success": true, "message": "Profile updated successfully"}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing or invalid fields"
+// @Failure      409  {object}  model.ErrorResponse  "Conflict - email or username already exists"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/user/profile [put]
+func (uc *UsersClient) UpdateUserProfileHandler(config model.Config) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if err := c.Request.ParseMultipartForm(10 << 20); err != nil { // 10MB max memory for multipart form
+			uc.logger.Errorf("Failed to parse multipart form: %v", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to parse form"})
+			return
+		}
+
+		userId := c.Request.FormValue("user_id")
+		name := c.Request.FormValue("name")
+		username := c.Request.FormValue("username")
+		email := c.Request.FormValue("email")
+		password := c.Request.FormValue("password")
+		gender := c.Request.FormValue("gender")
+		dateOfBirth := c.Request.FormValue("date_of_birth")
+
+		// --- Form Value Validations ---
+		var validationErrors []string
+		if userId == "" || name == "" || username == "" || email == "" || gender == "" || dateOfBirth == "" {
+			validationErrors = append(validationErrors, "Missing required fields.")
+		}
+
+		if !isValidName(name) {
+			validationErrors = append(validationErrors, "Name must be more than 4 characters and contain no symbols or numbers.")
+		}
+		if !isValidEmail(email) {
+			validationErrors = append(validationErrors, "Invalid email format. Expected format: example@domain.com.")
+		}
+		if password != "" {
+			validPass, passErrors := isValidPassword(password)
+			if !validPass {
+				validationErrors = append(validationErrors, passErrors...)
+			}
+		}
+		if !isValidGender(gender) {
+			validationErrors = append(validationErrors, "Gender must be 'male' or 'female'.")
+		}
+		validAge, ageErr := isValidAge(dateOfBirth)
+		if ageErr != nil {
+			validationErrors = append(validationErrors, ageErr.Error())
+		} else if !validAge {
+			validationErrors = append(validationErrors, "User must be at least 13 years old.")
+		}
+
+		if len(validationErrors) > 0 {
+			uc.logger.Errorf("Update profile validation failed: %v", validationErrors)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Validation failed", "details": validationErrors})
+			return
+		}
+		// --- End Form Value Validations ---
+
+		var profilePictureURL, bannerURL string
+		profilePicture, profileHeader, err := c.Request.FormFile("profile_picture")
+		if err == nil {
+			defer profilePicture.Close()
+			if !isValidImage(profileHeader) {
+				uc.logger.Error("Invalid profile picture format")
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Profile picture must be an image (jpg, png, jpeg)"})
+				return
+			}
+			if profileHeader.Size > 5*1024*1024 {
+				uc.logger.Error("Profile picture too large")
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Profile picture must be under 5MB"})
+				return
+			}
+			profilePictureURL, err = uc.supabase.UploadUserFile(c, profilePicture, profileHeader.Filename, email)
+			if err != nil {
+				uc.logger.Errorf("Failed to upload profile picture: %v", err)
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload profile picture"})
+				return
+			}
+		} // No error handling if file is not provided, keeping existing URL
+
+		banner, bannerHeader, err := c.Request.FormFile("banner")
+		if err == nil {
+			defer banner.Close()
+			if !isValidImage(bannerHeader) {
+				uc.logger.Error("Invalid banner image format")
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image must be an image (jpg, png, jpeg)"})
+				return
+			}
+			if bannerHeader.Size > 5*1024*1024 {
+				uc.logger.Error("Banner image too large")
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Banner image must be under 5MB"})
+				return
+			}
+			bannerURL, err = uc.supabase.UploadUserFile(c, banner, bannerHeader.Filename, email)
+			if err != nil {
+				uc.logger.Errorf("Failed to upload banner image: %v", err)
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload banner image"})
+				return
+			}
+		} // No error handling if file is not provided, keeping existing URL
+
+		req := &proto.UpdateUserProfileRequest{
+			UserId:            userId,
+			Name:              name,
+			Username:          username,
+			Email:             email,
+			Password:          password,
+			Gender:            gender,
+			DateOfBirth:       dateOfBirth,
+			ProfilePictureUrl: profilePictureURL, // Empty string if no file uploaded
+			BannerUrl:         bannerURL,         // Empty string if no file uploaded
+		}
+
+		uc.logger.Infof("UpdateUserProfile request: userId=%s", userId)
+
+		resp, err := uc.client.UpdateUserProfile(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.InvalidArgument:
+					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+				case codes.AlreadyExists:
+					c.JSON(http.StatusConflict, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"success": resp.Success,
+			"message": resp.Message,
 		})
 	}
 }

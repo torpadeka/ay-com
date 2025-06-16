@@ -41,6 +41,7 @@ const (
 	UsersService_GetUserByUsername_FullMethodName      = "/users.UsersService/GetUserByUsername"
 	UsersService_SearchUsers_FullMethodName            = "/users.UsersService/SearchUsers"
 	UsersService_GetTopUsersByFollowers_FullMethodName = "/users.UsersService/GetTopUsersByFollowers"
+	UsersService_UpdateUserProfile_FullMethodName      = "/users.UsersService/UpdateUserProfile"
 )
 
 // UsersServiceClient is the client API for UsersService service.
@@ -69,6 +70,7 @@ type UsersServiceClient interface {
 	GetUserByUsername(ctx context.Context, in *GetUserByUsernameRequest, opts ...grpc.CallOption) (*GetUserByUsernameResponse, error)
 	SearchUsers(ctx context.Context, in *SearchUsersRequest, opts ...grpc.CallOption) (*SearchUsersResponse, error)
 	GetTopUsersByFollowers(ctx context.Context, in *GetTopUsersByFollowersRequest, opts ...grpc.CallOption) (*GetTopUsersByFollowersResponse, error)
+	UpdateUserProfile(ctx context.Context, in *UpdateUserProfileRequest, opts ...grpc.CallOption) (*UpdateUserProfileResponse, error)
 }
 
 type usersServiceClient struct {
@@ -299,6 +301,16 @@ func (c *usersServiceClient) GetTopUsersByFollowers(ctx context.Context, in *Get
 	return out, nil
 }
 
+func (c *usersServiceClient) UpdateUserProfile(ctx context.Context, in *UpdateUserProfileRequest, opts ...grpc.CallOption) (*UpdateUserProfileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateUserProfileResponse)
+	err := c.cc.Invoke(ctx, UsersService_UpdateUserProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UsersServiceServer is the server API for UsersService service.
 // All implementations must embed UnimplementedUsersServiceServer
 // for forward compatibility.
@@ -325,6 +337,7 @@ type UsersServiceServer interface {
 	GetUserByUsername(context.Context, *GetUserByUsernameRequest) (*GetUserByUsernameResponse, error)
 	SearchUsers(context.Context, *SearchUsersRequest) (*SearchUsersResponse, error)
 	GetTopUsersByFollowers(context.Context, *GetTopUsersByFollowersRequest) (*GetTopUsersByFollowersResponse, error)
+	UpdateUserProfile(context.Context, *UpdateUserProfileRequest) (*UpdateUserProfileResponse, error)
 	mustEmbedUnimplementedUsersServiceServer()
 }
 
@@ -400,6 +413,9 @@ func (UnimplementedUsersServiceServer) SearchUsers(context.Context, *SearchUsers
 }
 func (UnimplementedUsersServiceServer) GetTopUsersByFollowers(context.Context, *GetTopUsersByFollowersRequest) (*GetTopUsersByFollowersResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTopUsersByFollowers not implemented")
+}
+func (UnimplementedUsersServiceServer) UpdateUserProfile(context.Context, *UpdateUserProfileRequest) (*UpdateUserProfileResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateUserProfile not implemented")
 }
 func (UnimplementedUsersServiceServer) mustEmbedUnimplementedUsersServiceServer() {}
 func (UnimplementedUsersServiceServer) testEmbeddedByValue()                      {}
@@ -818,6 +834,24 @@ func _UsersService_GetTopUsersByFollowers_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UsersService_UpdateUserProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateUserProfileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UsersServiceServer).UpdateUserProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UsersService_UpdateUserProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UsersServiceServer).UpdateUserProfile(ctx, req.(*UpdateUserProfileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UsersService_ServiceDesc is the grpc.ServiceDesc for UsersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -912,6 +946,10 @@ var UsersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTopUsersByFollowers",
 			Handler:    _UsersService_GetTopUsersByFollowers_Handler,
+		},
+		{
+			MethodName: "UpdateUserProfile",
+			Handler:    _UsersService_UpdateUserProfile_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
