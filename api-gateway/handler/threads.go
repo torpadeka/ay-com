@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/torpadeka/ay-com/api-gateway/model"
@@ -630,6 +629,7 @@ func (tc *ThreadsClient) GetThreadHandler() gin.HandlerFunc {
 // @Param        user_ids       query  string  false  "Comma-separated user IDs"
 // @Param        sort_by        query  string  false  "Sort by field (e.g., created_at)"
 // @Param        sort_order     query  string  false  "Sort order (e.g., DESC)"
+// @Param        get_pinned_first query  string  false  "Prioritize pinned threads first (true/false)"  // New parameter
 // @Success      200  {object}  gin.H  "List of threads with next page token"
 // @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid page_size"
 // @Failure      500  {object}  model.ErrorResponse  "Internal server error"
@@ -643,6 +643,7 @@ func (tc *ThreadsClient) GetThreadsHandler() gin.HandlerFunc {
 		userIDsStr := c.Query("user_ids")
 		sortBy := c.Query("sort_by")
 		sortOrder := c.Query("sort_order")
+		getPinnedFirstStr := c.Query("get_pinned_first") // New query parameter
 
 		if userID == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
@@ -655,19 +656,32 @@ func (tc *ThreadsClient) GetThreadsHandler() gin.HandlerFunc {
 			return
 		}
 
+		var getPinnedFirst bool
+		var getPinnedFirstPtr *bool
+		if getPinnedFirstStr != "" {
+			var err error
+			getPinnedFirst, err = strconv.ParseBool(getPinnedFirstStr)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "get_pinned_first must be true or false"})
+				return
+			}
+			getPinnedFirstPtr = &getPinnedFirst
+		}
+
 		var userIDs []string
 		if userIDsStr != "" {
 			userIDs = splitCommaSeparated(userIDsStr)
 		}
 
 		req := &proto.GetThreadsRequest{
-			UserId:        userID,
-			PageSize:      pageSize,
-			NextPageToken: nextPageToken,
-			CommunityId:   communityID,
-			UserIds:       userIDs,
-			SortBy:        sortBy,
-			SortOrder:     sortOrder,
+			UserId:         userID,
+			PageSize:       pageSize,
+			NextPageToken:  nextPageToken,
+			CommunityId:    communityID,
+			UserIds:        userIDs,
+			SortBy:         sortBy,
+			SortOrder:      sortOrder,
+			GetPinnedFirst: getPinnedFirstPtr, // Pass the new parameter
 		}
 
 		resp, err := tc.client.GetThreads(c.Request.Context(), req)
@@ -1378,7 +1392,7 @@ func (tc *ThreadsClient) GetTrendingHashtagsHandler() gin.HandlerFunc {
 		limitStr := c.Query("limit")
 
 		limit := parseInt32(limitStr)
-		if limit <= 0 || limit > 5 {
+		if limit <= 0 {
 			limit = 5
 		}
 
@@ -1408,24 +1422,6 @@ func (tc *ThreadsClient) GetTrendingHashtagsHandler() gin.HandlerFunc {
 	}
 }
 
-func parseTimeRange(rangeStr string) (time.Duration, error) {
-	var duration time.Duration
-	unit := rangeStr[len(rangeStr)-1:]
-	value, err := strconv.Atoi(rangeStr[:len(rangeStr)-1])
-	if err != nil {
-		return 0, err
-	}
-	switch unit {
-	case "h":
-		duration = time.Duration(value) * time.Hour
-	case "d":
-		duration = time.Duration(value) * 24 * time.Hour
-	default:
-		return 0, fmt.Errorf("unsupported time unit: %s", unit)
-	}
-	return duration, nil
-}
-
 // parseInt32 converts a string to int32, returning 0 if empty or invalid.
 func parseInt32(s string) int32 {
 	if s == "" {
@@ -1444,4 +1440,133 @@ func splitCommaSeparated(s string) []string {
 		return nil
 	}
 	return strings.Split(s, ",")
+}
+
+// @Summary      Get reply threads for a user
+// @Description  Retrieves a list of threads where the user is the author and the thread is a reply, with pagination.
+// @Tags         Threads
+// @Produce      json
+// @Param        user_id        query  string  true   "User ID"
+// @Param        page_size      query  string  false  "Number of items per page"
+// @Param        next_page_token query  string  false  "Token for next page"
+// @Param        sort_by        query  string  false  "Sort by field (e.g., created_at)"
+// @Param        sort_order     query  string  false  "Sort order (e.g., DESC)"
+// @Param        get_pinned_first query  string  false  "Prioritize pinned threads first (true/false)"  // New parameter
+// @Success      200  {object}  gin.H  "List of reply threads with next page token"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid page_size"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/replies [get]
+func (tc *ThreadsClient) GetReplyThreadsHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userID := c.Query("user_id")
+		pageSizeStr := c.Query("page_size")
+		nextPageToken := c.Query("next_page_token")
+		sortBy := c.Query("sort_by")
+		sortOrder := c.Query("sort_order")
+		getPinnedFirstStr := c.Query("get_pinned_first") // New query parameter
+
+		if userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
+			return
+		}
+
+		pageSize := parseInt32(pageSizeStr)
+		if pageSize <= 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "page_size must be greater than 0"})
+			return
+		}
+
+		var getPinnedFirst bool
+		var getPinnedFirstPtr *bool
+		if getPinnedFirstStr != "" {
+			var err error
+			getPinnedFirst, err = strconv.ParseBool(getPinnedFirstStr)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "get_pinned_first must be true or false"})
+				return
+			}
+			getPinnedFirstPtr = &getPinnedFirst
+		}
+
+		req := &proto.GetReplyThreadsRequest{
+			UserId:         userID,
+			PageSize:       pageSize,
+			NextPageToken:  nextPageToken,
+			SortBy:         sortBy,
+			SortOrder:      sortOrder,
+			GetPinnedFirst: getPinnedFirstPtr, // Pass the new parameter
+		}
+
+		resp, err := tc.client.GetReplyThreads(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"threads":       mapThreadsResponse(resp.Threads),
+			"nextPageToken": resp.NextPageToken,
+		})
+	}
+}
+
+// @Summary      Get liked threads for a user
+// @Description  Retrieves a list of threads liked by a user with pagination.
+// @Tags         Threads
+// @Produce      json
+// @Param        user_id        query  string  true   "User ID"
+// @Param        page_size      query  string  false  "Number of items per page"
+// @Param        next_page_token query  string  false  "Token for next page"
+// @Param        sort_by        query  string  false  "Sort by field (e.g., created_at)"
+// @Param        sort_order     query  string  false  "Sort order (e.g., DESC)"
+// @Success      200  {object}  gin.H  "List of liked threads with next page token"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid page_size"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/likes [get]
+func (tc *ThreadsClient) GetLikedThreadsHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userID := c.Query("user_id")
+		pageSizeStr := c.Query("page_size")
+		nextPageToken := c.Query("next_page_token")
+		sortBy := c.Query("sort_by")
+		sortOrder := c.Query("sort_order")
+
+		if userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
+			return
+		}
+
+		pageSize := parseInt32(pageSizeStr)
+		if pageSize <= 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "page_size must be greater than 0"})
+			return
+		}
+
+		req := &proto.GetLikedThreadsRequest{
+			UserId:        userID,
+			PageSize:      pageSize,
+			NextPageToken: nextPageToken,
+			SortBy:        sortBy,
+			SortOrder:     sortOrder,
+		}
+
+		resp, err := tc.client.GetLikedThreads(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"threads":       mapThreadsResponse(resp.Threads),
+			"nextPageToken": resp.NextPageToken,
+		})
+	}
 }

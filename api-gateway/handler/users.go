@@ -1489,3 +1489,48 @@ func (uc *UsersClient) SearchUsersHandler() gin.HandlerFunc {
 		})
 	}
 }
+
+// @Summary      Get top users by follower count
+// @Description  Retrieves a list of top users based on their follower count, limited by the specified number.
+// @Tags         Users
+// @Accept       json
+// @Produce      json
+// @Param        limit  query  int  true  "Number of top users to return (default: 10, max: 100)"
+// @Success      200  {object}  object{users=[]object{user_id=string,name=string,username=string,profile_picture_url=string}}  "List of top users"
+// @Success      200  {example}  {"users": [{"user_id": "123", "name": "John Doe", "username": "johndoe", "profile_picture_url": "http://example.com/profile.jpg"}]}
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - invalid limit"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/users/top [get]
+func (uc *UsersClient) GetTopUsersByFollowersHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Get and validate the limit parameter
+		limitStr := c.DefaultQuery("limit", "10") // Default to 10 if not provided
+		limit, err := strconv.Atoi(limitStr)
+		if err != nil || limit <= 0 || limit > 100 { // Cap at 100 to prevent abuse
+			limit = 10 // Default limit
+		}
+
+		uc.logger.Infof("GetTopUsersByFollowers request: limit=%d", limit)
+
+		// Prepare the request
+		req := &proto.GetTopUsersByFollowersRequest{
+			Limit: int32(limit),
+		}
+
+		// Call the gRPC service
+		resp, err := uc.client.GetTopUsersByFollowers(context.Background(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		// Return the response
+		c.JSON(http.StatusOK, gin.H{
+			"users": resp.Users,
+		})
+	}
+}

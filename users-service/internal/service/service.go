@@ -1181,3 +1181,33 @@ func (s *UsersService) SearchUsers(ctx context.Context, req *proto.SearchUsersRe
 		Users: userInfos,
 	}, nil
 }
+
+func (s *UsersService) GetTopUsersByFollowers(ctx context.Context, req *proto.GetTopUsersByFollowersRequest) (*proto.GetTopUsersByFollowersResponse, error) {
+	// Validate the limit
+	limit := int(req.Limit)
+	if limit <= 0 || limit > 100 { // Cap the limit to prevent abuse
+		limit = 10 // Default limit
+	}
+
+	// Fetch top users from the repository
+	users, err := s.repo.GetTopUsersByFollowers(ctx, limit)
+	if err != nil {
+		s.logger.Errorf("Failed to get top users by followers: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to get top users by followers")
+	}
+
+	// Convert to proto UserInfo format
+	var userInfos []*proto.UserInfo
+	for _, user := range users {
+		userInfos = append(userInfos, &proto.UserInfo{
+			UserId:            strconv.Itoa(user.ID),
+			Name:              user.Name,
+			Username:          user.Username,
+			ProfilePictureUrl: user.ProfilePictureURL,
+		})
+	}
+
+	return &proto.GetTopUsersByFollowersResponse{
+		Users: userInfos,
+	}, nil
+}

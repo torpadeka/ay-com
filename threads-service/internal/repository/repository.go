@@ -304,7 +304,7 @@ func (r *ThreadRepository) GetThreadByID(ctx context.Context, threadID int) (*mo
 	return &thread, nil
 }
 
-func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communityID *int, nextPageToken *string, limit int, sortBy, sortOrder string, userIDs []int, searchQuery string, categoryIDs []int) ([]model.Thread, string, error) {
+func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communityID *int, nextPageToken *string, limit int, sortBy, sortOrder string, userIDs []int, searchQuery string, categoryIDs []int, getPinnedFirst bool) ([]model.Thread, string, error) {
 	r.logger.Debug("Fetching threads...")
 
 	query := r.db.WithContext(ctx).Model(&model.Thread{})
@@ -317,17 +317,18 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 	// Apply userIDs filter if provided (multiple users, e.g., for Following tab)
 	if len(userIDs) > 0 {
 		query = query.Where("user_id IN ?", userIDs)
+	} else if userID != nil {
+		// If no userIDs provided, use the single userID
+		query = query.Where("user_id = ?", *userID)
 	}
 
 	// Apply searchQuery filter if provided (for Explore Page)
 	if searchQuery != "" {
-		// Use ILIKE for case-insensitive search
 		query = query.Where("content ILIKE ?", "%"+searchQuery+"%")
 	}
 
 	// Apply categoryIDs filter if provided (for Explore Page)
 	if len(categoryIDs) > 0 {
-		// Join with the thread_categories table and filter by category IDs
 		query = query.Joins("JOIN thread_categories ON thread_categories.thread_id = threads.id").
 			Where("thread_categories.category_id IN ?", categoryIDs).
 			Group("threads.id") // Ensure distinct threads
@@ -339,59 +340,88 @@ func (r *ThreadRepository) GetThreads(ctx context.Context, userID *int, communit
 	// Exclude soft-deleted threads
 	query = query.Where("deleted_at IS NULL")
 
-	// Handle cursor-based pagination
-	var cursor struct {
-		CreatedAt time.Time
-		ID        int
-	}
-	if nextPageToken != nil && *nextPageToken != "" {
-		// Decode the nextPageToken (assumed to be a JSON string of {created_at, id})
-		if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
-			r.logger.Errorf("Invalid nextPageToken: %v", err)
-			return nil, "", fmt.Errorf("invalid pagination token")
-		}
-		// Fetch threads before the cursor
-		query = query.Where("(created_at < ? OR (created_at = ? AND id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
-	}
-
-	// Apply sorting and limit
-	if sortBy == "" {
-		sortBy = "created_at"
-	}
-	if sortOrder == "" {
-		sortOrder = "DESC"
-	}
-	// Always sort by created_at first, then id to ensure consistent ordering
-	query = query.Order("created_at " + sortOrder + ", id " + sortOrder).Limit(limit)
-
-	// Fetch threads with preloaded associations
 	var threads []model.Thread
-	if err := query.
-		Preload("Poll").
-		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
-			return db.Order("poll_options.id ASC") // Order by id to ensure consistency
-		}).
-		Preload("Files").
-		Preload("Categories").
-		Preload("Hashtags").
-		Preload("Mentions").
-		Find(&threads).Error; err != nil {
-		r.logger.Errorf("Failed to fetch threads: %v", err)
-		return nil, "", err
+	var nextToken string
+
+	if getPinnedFirst && userID != nil {
+		// Fetch all threads, prioritizing pinned ones
+		if nextPageToken != nil && *nextPageToken != "" {
+			var cursor struct {
+				CreatedAt time.Time
+				ID        int
+			}
+			if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
+				r.logger.Errorf("Invalid nextPageToken: %v", err)
+				return nil, "", fmt.Errorf("invalid pagination token")
+			}
+			query = query.Where("(created_at < ? OR (created_at = ? AND id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
+		}
+
+		// Apply sorting with pinned threads first
+		query = query.Order("is_pinned DESC, created_at " + sortOrder + ", id " + sortOrder).Limit(limit)
+
+		if err := query.
+			Preload("Poll").
+			Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+				return db.Order("poll_options.id ASC")
+			}).
+			Preload("Files").
+			Preload("Categories").
+			Preload("Hashtags").
+			Preload("Mentions").
+			Find(&threads).Error; err != nil {
+			r.logger.Errorf("Failed to fetch threads: %v", err)
+			return nil, "", err
+		}
+	} else {
+		// Normal fetch without pinned priority
+		if nextPageToken != nil && *nextPageToken != "" {
+			var cursor struct {
+				CreatedAt time.Time
+				ID        int
+			}
+			if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
+				r.logger.Errorf("Invalid nextPageToken: %v", err)
+				return nil, "", fmt.Errorf("invalid pagination token")
+			}
+			query = query.Where("(created_at < ? OR (created_at = ? AND id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
+		}
+
+		// Apply sorting and limit
+		if sortBy == "" {
+			sortBy = "created_at"
+		}
+		if sortOrder == "" {
+			sortOrder = "DESC"
+		}
+		query = query.Order(sortBy + " " + sortOrder + ", id " + sortOrder).Limit(limit)
+
+		if err := query.
+			Preload("Poll").
+			Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+				return db.Order("poll_options.id ASC")
+			}).
+			Preload("Files").
+			Preload("Categories").
+			Preload("Hashtags").
+			Preload("Mentions").
+			Find(&threads).Error; err != nil {
+			r.logger.Errorf("Failed to fetch threads: %v", err)
+			return nil, "", err
+		}
 	}
 
 	// Generate nextPageToken for the last thread
-	var nextToken string
 	if len(threads) > 0 {
 		lastThread := threads[len(threads)-1]
-		cursor = struct {
+		cursor := struct {
 			CreatedAt time.Time
 			ID        int
 		}{lastThread.CreatedAt, int(lastThread.ID)}
 		tokenBytes, err := json.Marshal(cursor)
 		if err != nil {
 			r.logger.Errorf("Failed to encode nextPageToken: %v", err)
-			return threads, "", nil // Return threads even if token generation fails
+			return threads, "", nil
 		}
 		nextToken = string(tokenBytes)
 	}
@@ -915,4 +945,171 @@ func (r *ThreadRepository) GetTrendingHashtags(ctx context.Context, limit int) (
 
 	r.logger.Debugf("Trending hashtags fetched successfully: count=%d", len(hashtagTrends))
 	return hashtagTrends, nil
+}
+
+func (r *ThreadRepository) GetReplyThreads(ctx context.Context, userID int, nextPageToken *string, limit int, sortBy, sortOrder string, getPinnedFirst bool) ([]model.Thread, string, error) {
+	r.logger.Debugf("Fetching reply threads for user_id=%d...", userID)
+
+	query := r.db.WithContext(ctx).Model(&model.Thread{}).
+		Where("user_id = ?", userID).
+		Where("reply_to_thread_id IS NOT NULL").
+		Where("deleted_at IS NULL").
+		Where("scheduled_at IS NULL OR scheduled_at <= ?", time.Now())
+
+	var threads []model.Thread
+	var nextToken string
+
+	if getPinnedFirst {
+		// Fetch all reply threads, prioritizing pinned ones
+		if nextPageToken != nil && *nextPageToken != "" {
+			var cursor struct {
+				CreatedAt time.Time
+				ID        int
+			}
+			if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
+				r.logger.Errorf("Invalid nextPageToken: %v", err)
+				return nil, "", fmt.Errorf("invalid pagination token")
+			}
+			query = query.Where("(created_at < ? OR (created_at = ? AND id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
+		}
+
+		// Apply sorting with pinned threads first
+		query = query.Order("is_pinned DESC, created_at " + sortOrder + ", id " + sortOrder).Limit(limit)
+
+		if err := query.
+			Preload("Poll").
+			Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+				return db.Order("poll_options.id ASC")
+			}).
+			Preload("Files").
+			Preload("Categories").
+			Preload("Hashtags").
+			Preload("Mentions").
+			Find(&threads).Error; err != nil {
+			r.logger.Errorf("Failed to fetch reply threads: %v", err)
+			return nil, "", err
+		}
+	} else {
+		// Normal fetch without pinned priority
+		if nextPageToken != nil && *nextPageToken != "" {
+			var cursor struct {
+				CreatedAt time.Time
+				ID        int
+			}
+			if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
+				r.logger.Errorf("Invalid nextPageToken: %v", err)
+				return nil, "", fmt.Errorf("invalid pagination token")
+			}
+			query = query.Where("(created_at < ? OR (created_at = ? AND id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
+		}
+
+		// Apply sorting and limit
+		if sortBy == "" {
+			sortBy = "created_at"
+		}
+		if sortOrder == "" {
+			sortOrder = "DESC"
+		}
+		query = query.Order("created_at " + sortOrder + ", id " + sortOrder).Limit(limit)
+
+		if err := query.
+			Preload("Poll").
+			Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+				return db.Order("poll_options.id ASC")
+			}).
+			Preload("Files").
+			Preload("Categories").
+			Preload("Hashtags").
+			Preload("Mentions").
+			Find(&threads).Error; err != nil {
+			r.logger.Errorf("Failed to fetch reply threads: %v", err)
+			return nil, "", err
+		}
+	}
+
+	// Generate nextPageToken for the last thread
+	if len(threads) > 0 {
+		lastThread := threads[len(threads)-1]
+		cursor := struct {
+			CreatedAt time.Time
+			ID        int
+		}{lastThread.CreatedAt, int(lastThread.ID)}
+		tokenBytes, err := json.Marshal(cursor)
+		if err != nil {
+			r.logger.Errorf("Failed to encode nextPageToken: %v", err)
+			return threads, "", nil
+		}
+		nextToken = string(tokenBytes)
+	}
+
+	r.logger.Debugf("Reply threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
+	return threads, nextToken, nil
+}
+
+// GetLikedThreads retrieves all threads that the user has liked.
+func (r *ThreadRepository) GetLikedThreads(ctx context.Context, userID int, nextPageToken *string, limit int, sortBy, sortOrder string) ([]model.Thread, string, error) {
+	r.logger.Debugf("Fetching liked threads for user_id=%d...", userID)
+
+	query := r.db.WithContext(ctx).Model(&model.Thread{}).
+		Joins("INNER JOIN likes ON likes.thread_id = threads.id").
+		Where("likes.user_id = ?", userID).
+		Where("threads.deleted_at IS NULL").
+		Where("threads.scheduled_at IS NULL OR threads.scheduled_at <= ?", time.Now())
+
+	// Handle cursor-based pagination
+	var cursor struct {
+		CreatedAt time.Time
+		ID        int
+	}
+	if nextPageToken != nil && *nextPageToken != "" {
+		if err := json.Unmarshal([]byte(*nextPageToken), &cursor); err != nil {
+			r.logger.Errorf("Invalid nextPageToken: %v", err)
+			return nil, "", fmt.Errorf("invalid pagination token")
+		}
+		query = query.Where("(threads.created_at < ? OR (threads.created_at = ? AND threads.id < ?))", cursor.CreatedAt, cursor.CreatedAt, cursor.ID)
+	}
+
+	// Apply sorting and limit
+	if sortBy == "" {
+		sortBy = "created_at"
+	}
+	if sortOrder == "" {
+		sortOrder = "DESC"
+	}
+	query = query.Order("threads." + sortBy + " " + sortOrder + ", threads.id " + sortOrder).Limit(limit)
+
+	// Fetch threads with preloaded associations
+	var threads []model.Thread
+	if err := query.
+		Preload("Poll").
+		Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+			return db.Order("poll_options.id ASC")
+		}).
+		Preload("Files").
+		Preload("Categories").
+		Preload("Hashtags").
+		Preload("Mentions").
+		Find(&threads).Error; err != nil {
+		r.logger.Errorf("Failed to fetch liked threads: %v", err)
+		return nil, "", err
+	}
+
+	// Generate nextPageToken for the last thread
+	var nextToken string
+	if len(threads) > 0 {
+		lastThread := threads[len(threads)-1]
+		cursor = struct {
+			CreatedAt time.Time
+			ID        int
+		}{lastThread.CreatedAt, int(lastThread.ID)}
+		tokenBytes, err := json.Marshal(cursor)
+		if err != nil {
+			r.logger.Errorf("Failed to encode nextPageToken: %v", err)
+			return threads, "", nil
+		}
+		nextToken = string(tokenBytes)
+	}
+
+	r.logger.Debugf("Liked threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
+	return threads, nextToken, nil
 }

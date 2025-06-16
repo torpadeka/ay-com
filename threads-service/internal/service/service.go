@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"path/filepath"
 	"strconv"
@@ -869,7 +868,13 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		}
 	}
 
-	threads, nextToken, err := s.repo.GetThreads(ctx, &userID, communityID, nextPageToken, limit, req.SortBy, req.SortOrder, userIDs, req.SearchQuery, categoryIDs)
+	// Safely handle GetPinnedFirst
+	getPinnedFirst := false
+	if req.GetPinnedFirst != nil {
+		getPinnedFirst = *req.GetPinnedFirst
+	}
+
+	threads, nextToken, err := s.repo.GetThreads(ctx, &userID, communityID, nextPageToken, limit, req.SortBy, req.SortOrder, userIDs, req.SearchQuery, categoryIDs, getPinnedFirst)
 	if err != nil {
 		s.logger.Errorf("Failed to fetch threads: %v", err)
 		return nil, status.Error(codes.Internal, "Failed to fetch threads")
@@ -929,7 +934,6 @@ func (s *ThreadsService) GetThreads(ctx context.Context, req *proto.GetThreadsRe
 		NextPageToken: nextToken,
 	}, nil
 }
-
 func (s *ThreadsService) GetReplies(ctx context.Context, req *proto.GetRepliesRequest) (*proto.GetRepliesResponse, error) {
 	s.logger.Debug("Fetching Replies...")
 
@@ -1653,7 +1657,7 @@ func (s *ThreadsService) GetTrendingHashtags(ctx context.Context, req *proto.Get
 	s.logger.Debug("Fetching trending hashtags...")
 
 	limit := int(req.Limit)
-	if limit <= 0 || limit > 5 { // Cap at 5 as per requirement
+	if limit <= 0 { // Cap at 5 as per requirement
 		limit = 5
 	}
 
@@ -1675,21 +1679,84 @@ func (s *ThreadsService) GetTrendingHashtags(ctx context.Context, req *proto.Get
 	return &proto.GetTrendingHashtagsResponse{HashtagTrends: protoHashtagTrends}, nil
 }
 
-// parseTimeRange converts a time range string (e.g., "24h", "7d") to a duration.
-func parseTimeRange(rangeStr string) (time.Duration, error) {
-	var duration time.Duration
-	unit := rangeStr[len(rangeStr)-1:]
-	value, err := strconv.Atoi(rangeStr[:len(rangeStr)-1])
+func (s *ThreadsService) GetReplyThreads(ctx context.Context, req *proto.GetReplyThreadsRequest) (*proto.GetReplyThreadsResponse, error) {
+	s.logger.Debug("Fetching Reply Threads...")
+
+	if req.UserId == "" {
+		s.logger.Error("Missing user ID in GetReplyThreadsRequest")
+		return nil, status.Error(codes.InvalidArgument, "User ID is required")
+	}
+
+	userID, err := strconv.Atoi(req.UserId)
 	if err != nil {
-		return 0, err
+		s.logger.Errorf("Invalid user ID: %s", req.UserId)
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
 	}
-	switch unit {
-	case "h":
-		duration = time.Duration(value) * time.Hour
-	case "d":
-		duration = time.Duration(value) * 24 * time.Hour
-	default:
-		return 0, fmt.Errorf("unsupported time unit: %s", unit)
+
+	limit := int(req.PageSize)
+	var nextPageToken *string
+	if req.NextPageToken != "" {
+		nextPageToken = &req.NextPageToken
 	}
-	return duration, nil
+
+	// Safely handle GetPinnedFirst
+	getPinnedFirst := false
+	if req.GetPinnedFirst != nil {
+		getPinnedFirst = *req.GetPinnedFirst
+	}
+
+	threads, nextToken, err := s.repo.GetReplyThreads(ctx, userID, nextPageToken, limit, req.SortBy, req.SortOrder, getPinnedFirst)
+	if err != nil {
+		s.logger.Errorf("Failed to fetch reply threads: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to fetch reply threads")
+	}
+
+	protoThreads := make([]*proto.Thread, len(threads))
+	for i, thread := range threads {
+		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
+	}
+
+	s.logger.Infof("Reply threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
+	return &proto.GetReplyThreadsResponse{
+		Threads:       protoThreads,
+		NextPageToken: nextToken,
+	}, nil
+}
+
+func (s *ThreadsService) GetLikedThreads(ctx context.Context, req *proto.GetLikedThreadsRequest) (*proto.GetLikedThreadsResponse, error) {
+	s.logger.Debug("Fetching Liked Threads...")
+
+	if req.UserId == "" {
+		s.logger.Error("Missing user ID in GetLikedThreadsRequest")
+		return nil, status.Error(codes.InvalidArgument, "User ID is required")
+	}
+
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		s.logger.Errorf("Invalid user ID: %s", req.UserId)
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID")
+	}
+
+	limit := int(req.PageSize)
+	var nextPageToken *string
+	if req.NextPageToken != "" {
+		nextPageToken = &req.NextPageToken
+	}
+
+	threads, nextToken, err := s.repo.GetLikedThreads(ctx, userID, nextPageToken, limit, req.SortBy, req.SortOrder)
+	if err != nil {
+		s.logger.Errorf("Failed to fetch liked threads: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to fetch liked threads")
+	}
+
+	protoThreads := make([]*proto.Thread, len(threads))
+	for i, thread := range threads {
+		protoThreads[i] = s.mapThreadToProto(ctx, &thread, userID)
+	}
+
+	s.logger.Infof("Liked threads fetched successfully: user_id=%d, count=%d", userID, len(threads))
+	return &proto.GetLikedThreadsResponse{
+		Threads:       protoThreads,
+		NextPageToken: nextToken,
+	}, nil
 }

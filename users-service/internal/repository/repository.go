@@ -202,3 +202,19 @@ func (r *UserRepository) SearchUsers(ctx context.Context, query string) ([]*mode
 
 	return users, nil
 }
+
+func (r *UserRepository) GetTopUsersByFollowers(ctx context.Context, limit int) ([]*model.User, error) {
+	var users []*model.User
+	err := r.db.WithContext(ctx).
+		Model(&model.User{}).
+		Select("users.*, COUNT(follows.follower_id) as follower_count").
+		Joins("LEFT JOIN follows ON follows.following_id = users.id").
+		Group("users.id").
+		Order("follower_count DESC").
+		Limit(limit).
+		Find(&users).Error
+	if err != nil {
+		return nil, err
+	}
+	return users, nil
+}

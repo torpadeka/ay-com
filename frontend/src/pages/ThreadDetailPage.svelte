@@ -581,6 +581,53 @@
             alert("Failed to delete thread. Please try again.");
         }
     }
+
+    function formatThreadContent(
+        content: string,
+        hashtags: string[],
+        mentions: string[],
+        userMap: Map<string, GetUserByTokenResponse>
+    ): string {
+        let formattedContent = content;
+
+        // Handle hashtags
+        if (hashtags && hashtags.length > 0) {
+            hashtags.forEach((hashtag) => {
+                const regex = new RegExp(`#${hashtag}\\b`, "gi");
+                formattedContent = formattedContent.replace(
+                    regex,
+                    `<span style="color: #00a6ff;">#${hashtag}</span>`
+                );
+            });
+        }
+
+        // Handle mentions
+        if (mentions && mentions.length > 0) {
+            mentions.forEach((mentionId) => {
+                const user = userMap.get(mentionId);
+                if (user && user.username) {
+                    const regex = new RegExp(`@${mentionId}\\b`, "gi");
+                    formattedContent = formattedContent.replace(
+                        regex,
+                        `<span style="color: #00a6ff;" class="mention-link" data-user-id="${mentionId}">@${user.username}</span>`
+                    );
+                }
+            });
+        }
+
+        return formattedContent;
+    }
+
+    function handleMentionClick(event: MouseEvent) {
+        const target = event.target as HTMLElement;
+        if (target.classList.contains("mention-link")) {
+            const userId = target.getAttribute("data-user-id");
+            if (userId) {
+                openUserProfile(userId);
+                event.stopPropagation(); // Prevent the click from bubbling to the div
+            }
+        }
+    }
 </script>
 
 <main>
@@ -779,8 +826,25 @@
                                         </div>
                                         <div
                                             class="thread-content themed-text-invert"
+                                            onclick={handleMentionClick}
+                                            role="button"
+                                            tabindex="0"
+                                            onkeydown={(event) => {
+                                                if (
+                                                    event.key === "Enter" ||
+                                                    event.key === " "
+                                                ) {
+                                                    event.preventDefault();
+                                                    event.stopPropagation();
+                                                }
+                                            }}
                                         >
-                                            {originalThread.content}
+                                            {@html formatThreadContent(
+                                                originalThread.content,
+                                                originalThread.hashtags,
+                                                originalThread.mentions,
+                                                userMap
+                                            )}
                                         </div>
                                         {#if originalThread.poll}
                                             <div class="thread-poll">
@@ -921,8 +985,27 @@
                                     </div>
                                 {/if}
                             {:else}
-                                <div class="thread-content themed-text-invert">
-                                    {thread.content}
+                                <div
+                                    class="thread-content themed-text-invert"
+                                    onclick={handleMentionClick}
+                                    role="button"
+                                    tabindex="0"
+                                    onkeydown={(event) => {
+                                        if (
+                                            event.key === "Enter" ||
+                                            event.key === " "
+                                        ) {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                        }
+                                    }}
+                                >
+                                    {@html formatThreadContent(
+                                        thread.content,
+                                        thread.hashtags,
+                                        thread.mentions,
+                                        userMap
+                                    )}
                                 </div>
                                 {#if thread.poll}
                                     <div class="thread-poll">

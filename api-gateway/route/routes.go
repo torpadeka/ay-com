@@ -67,6 +67,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 
 	protected.GET("/user/token", usersClient.GetUserHandler())
 	protected.GET("/user/:user_id", usersClient.GetUserByIdHandler())
+	protected.GET("/user/top", usersClient.GetTopUsersByFollowersHandler())
 	protected.POST("/logout", usersClient.LogoutHandler(config))
 	protected.POST("/predict-spam", handler.PredictSpam(config, logger, http.DefaultClient))
 	protected.POST("/complete-google-user-data", usersClient.CompleteGoogleUserDataHandler(config))
@@ -100,6 +101,8 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.GET("/threads/:thread_id/replies", threadsClient.GetRepliesHandler())
 	protected.GET("/threads/:thread_id/media", threadsClient.GetThreadMediaHandler())
 	protected.GET("/threads/trending-hashtags", threadsClient.GetTrendingHashtagsHandler())
+	protected.GET("/threads/replies", threadsClient.GetReplyThreadsHandler())
+	protected.GET("/threads/liked", threadsClient.GetLikedThreadsHandler())
 
 	protected.POST("/communities/create", communitiesClient.CreateCommunityHandler())
 	protected.GET("/communities/:community_id", communitiesClient.GetCommunityHandler())

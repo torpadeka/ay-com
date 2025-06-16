@@ -137,7 +137,9 @@ export async function startSessionRefresh() {
                 const sessionData = await getSessionData();
                 session.set(sessionData);
             } else {
-                throw new Error(`Refresh failed with status ${response.status}`);
+                throw new Error(
+                    `Refresh failed with status ${response.status}`
+                );
             }
         } catch (error: unknown) {
             if (error instanceof AxiosError && error.response?.status === 401) {
@@ -228,7 +230,9 @@ export async function registerUser(formData: FormData): Promise<void> {
         }
     } catch (error: unknown) {
         if (error instanceof AxiosError)
-            throw new Error(error.response?.data?.error || "Registration failed");
+            throw new Error(
+                error.response?.data?.error || "Registration failed"
+            );
     }
 }
 
@@ -276,7 +280,9 @@ export async function logout(): Promise<void> {
             window.location.href = "/login";
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
-                throw new Error(error.response?.data?.error || "Failed to logout");
+                throw new Error(
+                    error.response?.data?.error || "Failed to logout"
+                );
             }
             throw new Error("Failed to logout");
         }
@@ -640,7 +646,8 @@ export async function checkFollowStatus(
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
                 throw new Error(
-                    error.response?.data?.error || "Failed to check follow status"
+                    error.response?.data?.error ||
+                        "Failed to check follow status"
                 );
             }
             throw new Error("Failed to check follow status");
@@ -701,7 +708,8 @@ export async function getUserByUsername(
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
                 throw new Error(
-                    error.response?.data?.error || "Failed to fetch user by username"
+                    error.response?.data?.error ||
+                        "Failed to fetch user by username"
                 );
             }
             throw new Error("Failed to fetch user by username");
@@ -711,9 +719,7 @@ export async function getUserByUsername(
     return result;
 }
 
-export async function searchUsers(
-    query: string
-): Promise<SearchUsersResponse> {
+export async function searchUsers(query: string): Promise<SearchUsersResponse> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
         try {
             const response = await api.get("/user/search", {
@@ -735,6 +741,37 @@ export async function searchUsers(
                 );
             }
             throw new Error("Failed to search users");
+        }
+    });
+
+    return result;
+}
+
+export async function getTopUsersByFollowers(
+    limit: number = 10
+): Promise<UserInfo[] | null> {
+    const result = await makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/user/top", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                params: { limit },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch top users by followers");
+            }
+
+            return response.data.users as UserInfo[];
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch top users by followers"
+                );
+            }
+            throw new Error("Failed to fetch top users by followers");
         }
     });
 

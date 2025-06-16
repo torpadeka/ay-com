@@ -165,11 +165,28 @@ export interface UnrepostThreadResponse {
 // Define interface for trending hashtags response
 export interface TrendingHashtag {
     hashtag: string;
-    threadCount: number;
+    thread_count: number;
 }
 
 export interface GetTrendingHashtagsResponse {
     hashtags: TrendingHashtag[];
+}
+
+export interface GetReplyThreadsParams {
+    userId: string;
+    pageSize: number;
+    nextPageToken?: string;
+    sortBy?: string;
+    sortOrder?: string;
+    getPinnedFirst?: boolean;
+}
+
+export interface GetLikedThreadsParams {
+    userId: string;
+    pageSize: number;
+    nextPageToken?: string;
+    sortBy?: string;
+    sortOrder?: string;
 }
 
 export async function createThread(
@@ -446,6 +463,7 @@ export async function getThreads(params: {
     userIds?: string[];
     sortBy?: string;
     sortOrder?: string;
+    getPinnedFirst?: boolean; // New parameter
 }): Promise<GetThreadsResponse> {
     return makeAuthenticatedRequest(async (accessToken) => {
         try {
@@ -462,56 +480,63 @@ export async function getThreads(params: {
                     user_ids: params.userIds?.join(","),
                     sort_by: params.sortBy,
                     sort_order: params.sortOrder,
+                    get_pinned_first: params.getPinnedFirst, // Pass the new parameter
                 },
             });
 
             if (response.status !== 200) {
                 throw new Error("Failed to fetch threads");
             }
-
-            return {
-                threads: response.data.threads.map(
-                    (thread: RawThreadResponse) => ({
-                        id: thread.id,
-                        userId: thread.user_id || "",
-                        content: thread.content || "",
-                        poll: thread.poll
-                            ? {
-                                  id: thread.poll.id || "",
-                                  question: thread.poll.question || "",
-                                  options:
-                                      thread.poll.options.map((opt) => ({
-                                          id: opt.id,
-                                          text: opt.text,
-                                      })) || [],
-                                  percentages: thread.poll.percentages || [],
-                                  userVotes: thread.poll.user_votes || [],
-                              }
-                            : undefined,
-                        fileUrls: thread.file_urls || [],
-                        createdAt: thread.created_at || "",
-                        isAdvertisement: thread.is_advertisement,
-                        replyToThreadId: thread.reply_to_thread_id,
-                        repostOfThreadId: thread.repost_of_thread_id,
-                        repostText: thread.repost_text,
-                        categories: thread.categories || [],
-                        replyPolicy: thread.reply_policy || "",
-                        likeCount: thread.like_count ?? 0,
-                        repostCount: thread.repost_count ?? 0,
-                        bookmarkCount: thread.bookmark_count ?? 0,
-                        replyCount: thread.reply_count ?? 0,
-                        isPinned: thread.is_pinned,
-                        isLiked: thread.is_liked,
-                        isBookmarked: thread.is_bookmarked,
-                        communityId: thread.community_id,
-                        isReplied: thread.is_replied,
-                        isReposted: thread.is_reposted,
-                        hashtags: thread.hashtags || [],
-                        mentions: thread.mentions || [],
-                    })
-                ),
-                nextPageToken: response.data.nextPageToken,
-            };
+            if (response.data.threads)
+                return {
+                    threads: response.data.threads.map(
+                        (thread: RawThreadResponse) => ({
+                            id: thread.id,
+                            userId: thread.user_id || "",
+                            content: thread.content || "",
+                            poll: thread.poll
+                                ? {
+                                      id: thread.poll.id || "",
+                                      question: thread.poll.question || "",
+                                      options:
+                                          thread.poll.options.map((opt) => ({
+                                              id: opt.id,
+                                              text: opt.text,
+                                          })) || [],
+                                      percentages:
+                                          thread.poll.percentages || [],
+                                      userVotes: thread.poll.user_votes || [],
+                                  }
+                                : undefined,
+                            fileUrls: thread.file_urls || [],
+                            createdAt: thread.created_at || "",
+                            isAdvertisement: thread.is_advertisement,
+                            replyToThreadId: thread.reply_to_thread_id,
+                            repostOfThreadId: thread.repost_of_thread_id,
+                            repostText: thread.repost_text,
+                            categories: thread.categories || [],
+                            replyPolicy: thread.reply_policy || "",
+                            likeCount: thread.like_count ?? 0,
+                            repostCount: thread.repost_count ?? 0,
+                            bookmarkCount: thread.bookmark_count ?? 0,
+                            replyCount: thread.reply_count ?? 0,
+                            isPinned: thread.is_pinned,
+                            isLiked: thread.is_liked,
+                            isBookmarked: thread.is_bookmarked,
+                            communityId: thread.community_id,
+                            isReplied: thread.is_replied,
+                            isReposted: thread.is_reposted,
+                            hashtags: thread.hashtags || [],
+                            mentions: thread.mentions || [],
+                        })
+                    ),
+                    nextPageToken: response.data.nextPageToken,
+                };
+            else
+                return {
+                    threads: [],
+                    nextPageToken: response.data.next_page_token,
+                };
         } catch (error: unknown) {
             if (error instanceof AxiosError) {
                 throw new Error(
@@ -1253,7 +1278,7 @@ export async function getTrendingHashtags(params: {
                 hashtags: response.data.hashtags.map(
                     (hashtag: TrendingHashtag) => ({
                         hashtag: hashtag.hashtag || "",
-                        threadCount: hashtag.threadCount || 0,
+                        thread_count: hashtag.thread_count || 0,
                     })
                 ),
             };
@@ -1265,6 +1290,247 @@ export async function getTrendingHashtags(params: {
                 );
             }
             throw new Error("Failed to fetch trending hashtags");
+        }
+    });
+}
+
+export async function getReplyThreads(
+    params: GetReplyThreadsParams
+): Promise<GetThreadsResponse> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/threads/replies", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+                params: {
+                    user_id: params.userId,
+                    page_size: params.pageSize,
+                    next_page_token: params.nextPageToken,
+                    sort_by: params.sortBy,
+                    sort_order: params.sortOrder,
+                    get_pinned_first: params.getPinnedFirst, // Pass the new parameter
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch reply threads");
+            }
+
+            return {
+                threads: response.data.threads.map(
+                    (thread: RawThreadResponse) => ({
+                        id: thread.id,
+                        userId: thread.user_id || "",
+                        content: thread.content || "",
+                        poll: thread.poll
+                            ? {
+                                  id: thread.poll.id || "",
+                                  question: thread.poll.question || "",
+                                  options:
+                                      thread.poll.options.map((opt) => ({
+                                          id: opt.id,
+                                          text: opt.text,
+                                      })) || [],
+                                  percentages: thread.poll.percentages || [],
+                                  userVotes: thread.poll.user_votes || [],
+                              }
+                            : undefined,
+                        fileUrls: thread.file_urls || [],
+                        createdAt: thread.created_at || "",
+                        isAdvertisement: thread.is_advertisement,
+                        replyToThreadId: thread.reply_to_thread_id,
+                        repostOfThreadId: thread.repost_of_thread_id,
+                        repostText: thread.repost_text,
+                        categories: thread.categories || [],
+                        replyPolicy: thread.reply_policy || "",
+                        likeCount: thread.like_count ?? 0,
+                        repostCount: thread.repost_count ?? 0,
+                        bookmarkCount: thread.bookmark_count ?? 0,
+                        replyCount: thread.reply_count ?? 0,
+                        isPinned: thread.is_pinned,
+                        isLiked: thread.is_liked,
+                        isBookmarked: thread.is_bookmarked,
+                        communityId: thread.community_id,
+                        isReplied: thread.is_replied,
+                        isReposted: thread.is_reposted,
+                        hashtags: thread.hashtags || [],
+                        mentions: thread.mentions || [],
+                    })
+                ),
+                nextPageToken: response.data.nextPageToken,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch reply threads"
+                );
+            }
+            throw new Error("Failed to fetch reply threads");
+        }
+    });
+}
+
+export async function getLikedThreads(
+    params: GetLikedThreadsParams
+): Promise<GetThreadsResponse> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.get("/threads/liked", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+                params: {
+                    user_id: params.userId,
+                    page_size: params.pageSize,
+                    next_page_token: params.nextPageToken,
+                    sort_by: params.sortBy,
+                    sort_order: params.sortOrder,
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch liked threads");
+            }
+
+            return {
+                threads: response.data.threads.map(
+                    (thread: RawThreadResponse) => ({
+                        id: thread.id,
+                        userId: thread.user_id || "",
+                        content: thread.content || "",
+                        poll: thread.poll
+                            ? {
+                                  id: thread.poll.id || "",
+                                  question: thread.poll.question || "",
+                                  options:
+                                      thread.poll.options.map((opt) => ({
+                                          id: opt.id,
+                                          text: opt.text,
+                                      })) || [],
+                                  percentages: thread.poll.percentages || [],
+                                  userVotes: thread.poll.user_votes || [],
+                              }
+                            : undefined,
+                        fileUrls: thread.file_urls || [],
+                        createdAt: thread.created_at || "",
+                        isAdvertisement: thread.is_advertisement,
+                        replyToThreadId: thread.reply_to_thread_id,
+                        repostOfThreadId: thread.repost_of_thread_id,
+                        repostText: thread.repost_text,
+                        categories: thread.categories || [],
+                        replyPolicy: thread.reply_policy || "",
+                        likeCount: thread.like_count ?? 0,
+                        repostCount: thread.repost_count ?? 0,
+                        bookmarkCount: thread.bookmark_count ?? 0,
+                        replyCount: thread.reply_count ?? 0,
+                        isPinned: thread.is_pinned,
+                        isLiked: thread.is_liked,
+                        isBookmarked: thread.is_bookmarked,
+                        communityId: thread.community_id,
+                        isReplied: thread.is_replied,
+                        isReposted: thread.is_reposted,
+                        hashtags: thread.hashtags || [],
+                        mentions: thread.mentions || [],
+                    })
+                ),
+                nextPageToken: response.data.nextPageToken,
+            };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error ||
+                        "Failed to fetch liked threads"
+                );
+            }
+            throw new Error("Failed to fetch liked threads");
+        }
+    });
+}
+
+export interface PinThreadData {
+    userId: string;
+    threadId: string;
+}
+
+export interface PinThreadResponse {
+    success: boolean;
+    message?: string;
+}
+
+export interface UnpinThreadData {
+    userId: string;
+    threadId: string;
+}
+
+export interface UnpinThreadResponse {
+    success: boolean;
+    message?: string;
+}
+
+export async function pinThread(data: PinThreadData): Promise<void> {
+    makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post(
+                "/threads/pin",
+                {
+                    user_id: data.userId,
+                    thread_id: data.threadId,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "application/json",
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to pin thread");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to pin thread"
+                );
+            }
+            throw new Error("Failed to pin thread");
+        }
+    });
+}
+
+export async function unpinThread(data: UnpinThreadData): Promise<void> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        try {
+            const response = await api.post(
+                "/threads/unpin",
+                {
+                    user_id: data.userId,
+                    thread_id: data.threadId,
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${accessToken}`,
+                        "Content-Type": "application/json",
+                    },
+                    withCredentials: true,
+                }
+            );
+
+            if (response.status !== 200) {
+                throw new Error("Failed to unpin thread");
+            }
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to unpin thread"
+                );
+            }
+            throw new Error("Failed to unpin thread");
         }
     });
 }

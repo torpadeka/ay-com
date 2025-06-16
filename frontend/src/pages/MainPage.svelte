@@ -20,7 +20,11 @@
     import { theme, toggleTheme } from "../lib/stores";
     import { onMount } from "svelte";
     import type { GetUserByTokenResponse } from "../lib/users";
-    import { getUserByToken, logout } from "../lib/users";
+    import {
+        getTopUsersByFollowers,
+        getUserByToken,
+        logout,
+    } from "../lib/users";
     import HomePage from "./HomePage.svelte";
     import ThreadDetailPage from "./ThreadDetailPage.svelte";
     import AdminPage from "./AdminPage.svelte";
@@ -66,6 +70,7 @@
     let threadId = writable<string | undefined>(undefined);
     let communityId = writable<string | undefined>(undefined);
     let profileUserId = writable<string | undefined>(undefined);
+    let topUsersByFollowers = $state<UserInfo[] | null>(null);
 
     const { params } = $props<{
         page?: string;
@@ -80,20 +85,6 @@
     let categories = $state<Category[]>([]);
     let showCategoryModal = $state(false);
     let selectedCategories = $state<Category[]>([]);
-
-    let loading = $state(true);
-    let loadingMore = $state(false);
-    let isFetching = $state(false);
-    let scrollMessage = $state("");
-
-    let sentinel = $state<HTMLElement | null>(null);
-    let observer = $state<IntersectionObserver | null>(null);
-
-    let userMap = $state<Map<string, GetUserByTokenResponse>>(new Map());
-    let showMoreMenu = $state<Map<string, boolean>>(new Map());
-    let showRepostModal = $state(false);
-    let selectedRepostThread = $state("");
-    let originalThreadsMap = $state<Map<string, Thread>>(new Map());
 
     let followingUsers = $state<UserInfo[]>([]);
 
@@ -147,6 +138,7 @@
         await fetchUserCommunities();
         await fetchFollowingUsers();
         await fetchThreadCategories();
+        topUsersByFollowers = await getTopUsersByFollowers(3);
     });
 
     onMount(() => {
@@ -320,6 +312,10 @@
         showPostModal = !showPostModal;
     }
 
+    function toggleProfilePopup() {
+        isPopupOpen = !isPopupOpen;
+    }
+
     async function handleLogout() {
         try {
             await logout();
@@ -337,18 +333,6 @@
         }
     }
 
-    function adjustRepostTextareaHeight() {
-        if (repostTextareaElement) {
-            repostTextareaElement.style.height = "1rem";
-            const maxHeight = 800;
-            const newHeight = Math.min(
-                repostTextareaElement.scrollHeight,
-                maxHeight
-            );
-            repostTextareaElement.style.height = `${newHeight}px`;
-        }
-    }
-
     $effect(() => {
         if (textareaElement) {
             adjustTextareaHeight();
@@ -357,20 +341,6 @@
 
             return () =>
                 textareaElement!.removeEventListener("input", handleInput);
-        }
-    });
-
-    $effect(() => {
-        if (repostTextareaElement) {
-            adjustRepostTextareaHeight();
-            const handleInput = () => adjustRepostTextareaHeight();
-            repostTextareaElement.addEventListener("input", handleInput);
-
-            return () =>
-                repostTextareaElement!.removeEventListener(
-                    "input",
-                    handleInput
-                );
         }
     });
 
@@ -544,8 +514,6 @@
             });
 
             repostInputValue = "";
-            showRepostModal = false;
-            selectedRepostThread = "";
             selectedCommunityId = null;
             selectedCategories = [];
         } catch (error) {
@@ -739,7 +707,7 @@
                 <div class="profile-bar">
                     <button
                         class="profile-bar-button themed-hover themed-text"
-                        onclick={togglePopup}
+                        onclick={toggleProfilePopup}
                     >
                         <div class="left-profile-bar">
                             <img
@@ -805,7 +773,7 @@
                 <CreateNewCommunityPage />
             {/if}
             {#if $currentPage === "profile" && $profileUserId !== undefined && $profileUserId !== ""}
-                <ProfilePage userId={$profileUserId} {openThreadReply} />
+                <ProfilePage userId={$profileUserId} {openThreadReply} {openUserProfile} />
             {/if}
             {#if $currentPage === "messages"}
                 <MessagesPage />
@@ -839,18 +807,40 @@
                         </button>
                     </div>
                 {/if}
-                <div>
+                <div class="trending-box pale-border">
                     <div>Trending</div>
                     {#if trendingHashtags}
                         {#each trendingHashtags.hashtags as hashtag}
                             <div class="trending-hashtag">
-                                #{hashtag.hashtag} ({hashtag.threadCount})
+                                #{hashtag.hashtag} ({hashtag.thread_count})
                             </div>
                         {/each}
                     {:else}
                         <div class="trending-loading">Loading trends...</div>
                     {/if}
                 </div>
+                {#if topUsersByFollowers}
+                    <div class="top-users-box pale-border">
+                        <div>Top Followers</div>
+                        {#each topUsersByFollowers as user}
+                            <div class="top-user-item">
+                                <img
+                                    src={user.profile_picture_url}
+                                    alt={user.username}
+                                    class="top-user-avatar"
+                                />
+                                <div class="top-user-info">
+                                    <div class="top-user-name">{user.name}</div>
+                                    <div class="top-user-username">
+                                        @{user.username}
+                                    </div>
+                                </div>
+                            </div>
+                        {/each}
+                    </div>
+                {:else}
+                    <div class="top-users-loading">Loading top users...</div>
+                {/if}
             </div>
         {/if}
     </div>
@@ -1419,6 +1409,7 @@
         align-items: start;
         gap: 0.2rem;
         border-radius: 1rem;
+        margin-bottom: 1rem;
     }
 
     .ad-title {
@@ -1766,6 +1757,17 @@
         }
     }
 
+    .trending-box {
+        width: 100%;
+        padding: 1rem 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 0.2rem;
+        border-radius: 1rem;
+    }
+
     .trending-hashtag {
         font-size: 0.9rem;
         padding: 0.5rem 0;
@@ -1774,7 +1776,55 @@
             color: #00a6ff;
         }
     }
+
     .trending-loading {
+        font-size: 0.9rem;
+        padding: 0.5rem 0;
+        color: #666;
+    }
+
+    .top-users-box {
+        width: 100%;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: start;
+        gap: 0.2rem;
+        border-radius: 1rem;
+        margin-top: 1rem;
+    }
+
+    .top-user-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0;
+    }
+
+    .top-user-avatar {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background-color: #ccc;
+    }
+
+    .top-user-info {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .top-user-name {
+        font-size: 0.9rem;
+        font-weight: bold;
+    }
+
+    .top-user-username {
+        font-size: 0.7rem;
+        color: #666;
+    }
+
+    .top-users-loading {
         font-size: 0.9rem;
         padding: 0.5rem 0;
         color: #666;

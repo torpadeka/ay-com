@@ -9,7 +9,7 @@ service ThreadService {
   rpc UnrepostThread(UnrepostThreadRequest) returns (UnrepostThreadResponse);
   rpc GetThread(GetThreadRequest) returns (GetThreadResponse);
   rpc GetThreads(GetThreadsRequest) returns (GetThreadsResponse);
-  rpc GetReplies(GetRepliesRequest) returns (GetRepliesResponse);
+  rpc GetReplies(GetRepliesRequest) returns (GetRepliesResponse); // Existing, repurposed for thread replies
   rpc GetThreadMedia(GetThreadMediaRequest) returns (GetThreadMediaResponse);
   rpc LikeThread(LikeThreadRequest) returns (LikeThreadResponse);
   rpc UnlikeThread(UnlikeThreadRequest) returns (UnlikeThreadResponse);
@@ -27,6 +27,8 @@ service ThreadService {
   rpc DeleteCategory(DeleteCategoryRequest) returns (DeleteCategoryResponse) {}
   rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesResponse) {}
   rpc GetTrendingHashtags(GetTrendingHashtagsRequest) returns (GetTrendingHashtagsResponse);
+  rpc GetReplyThreads(GetReplyThreadsRequest) returns (GetReplyThreadsResponse); // New for user's reply threads
+  rpc GetLikedThreads(GetLikedThreadsRequest) returns (GetLikedThreadsResponse); // New for user's liked threads
 }
 
 message PollOption {
@@ -154,6 +156,7 @@ message GetThreadsRequest {
   string sort_order = 7;
   string community_id = 8;
   repeated string user_ids = 9;
+  optional bool get_pinned_first = 10;
 }
 
 message GetThreadsResponse {
@@ -173,6 +176,20 @@ message GetRepliesRequest {
 message GetRepliesResponse {
   repeated Thread replies = 1;
   int32 total_count = 2;
+}
+
+message GetReplyThreadsRequest {
+  string user_id = 1;         // The user whose reply threads to fetch
+  string next_page_token = 2; // Cursor for pagination
+  int32 page_size = 3;        // Number of threads per page
+  string sort_by = 4;         // Optional: e.g., "CreatedAt"
+  string sort_order = 5;      // Optional: "ASC", "DESC" (default: "DESC" for newest first)
+  optional bool get_pinned_first = 6;
+}
+
+message GetReplyThreadsResponse {
+  repeated Thread threads = 1; // Threads where the user is the author and is a reply
+  string next_page_token = 2; // Token for the next page (empty if no more threads)
 }
 
 message GetThreadMediaRequest {
@@ -264,6 +281,19 @@ message GetBookmarkedThreadsResponse {
   string next_page_token = 2; // Token for the next page (empty if no more threads)
 }
 
+message GetLikedThreadsRequest {
+  string user_id = 1;         // The user whose liked threads to fetch
+  string next_page_token = 2; // Cursor for pagination
+  int32 page_size = 3;        // Number of threads per page
+  string sort_by = 4;         // Optional: e.g., "CreatedAt"
+  string sort_order = 5;      // Optional: "ASC", "DESC" (default: "DESC" for newest first)
+}
+
+message GetLikedThreadsResponse {
+  repeated Thread threads = 1; // Threads the user has liked
+  string next_page_token = 2; // Token for the next page (empty if no more threads)
+}
+
 message CastPollVoteRequest {
   string user_id = 1;
   string poll_id = 2;
@@ -333,15 +363,15 @@ message GetCategoriesResponse {
 }
 
 message GetTrendingHashtagsRequest {
-    int32 limit = 1; // Number of hashtags to return (e.g., 5 for top 5)
-    string time_range = 2; // Optional: e.g., "24h", "7d" for time-based trending
+  int32 limit = 1; // Number of hashtags to return (e.g., 5 for top 5)
+  string time_range = 2; // Optional: e.g., "24h", "7d" for time-based trending
 }
 
 message GetTrendingHashtagsResponse {
-    repeated HashtagTrend hashtag_trends = 1; // List of trending hashtags with thread counts
+  repeated HashtagTrend hashtag_trends = 1; // List of trending hashtags with thread counts
 }
 
 message HashtagTrend {
-    string hashtag = 1; // The hashtag (e.g., "golang")
-    int32 thread_count = 2; // Number of threads using this hashtag
+  string hashtag = 1; // The hashtag (e.g., "golang")
+  int32 thread_count = 2; // Number of threads using this hashtag
 }

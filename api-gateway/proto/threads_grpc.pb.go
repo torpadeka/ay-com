@@ -43,6 +43,8 @@ const (
 	ThreadService_DeleteCategory_FullMethodName       = "/threads.ThreadService/DeleteCategory"
 	ThreadService_GetCategories_FullMethodName        = "/threads.ThreadService/GetCategories"
 	ThreadService_GetTrendingHashtags_FullMethodName  = "/threads.ThreadService/GetTrendingHashtags"
+	ThreadService_GetReplyThreads_FullMethodName      = "/threads.ThreadService/GetReplyThreads"
+	ThreadService_GetLikedThreads_FullMethodName      = "/threads.ThreadService/GetLikedThreads"
 )
 
 // ThreadServiceClient is the client API for ThreadService service.
@@ -73,6 +75,8 @@ type ThreadServiceClient interface {
 	DeleteCategory(ctx context.Context, in *DeleteCategoryRequest, opts ...grpc.CallOption) (*DeleteCategoryResponse, error)
 	GetCategories(ctx context.Context, in *GetCategoriesRequest, opts ...grpc.CallOption) (*GetCategoriesResponse, error)
 	GetTrendingHashtags(ctx context.Context, in *GetTrendingHashtagsRequest, opts ...grpc.CallOption) (*GetTrendingHashtagsResponse, error)
+	GetReplyThreads(ctx context.Context, in *GetReplyThreadsRequest, opts ...grpc.CallOption) (*GetReplyThreadsResponse, error)
+	GetLikedThreads(ctx context.Context, in *GetLikedThreadsRequest, opts ...grpc.CallOption) (*GetLikedThreadsResponse, error)
 }
 
 type threadServiceClient struct {
@@ -323,6 +327,26 @@ func (c *threadServiceClient) GetTrendingHashtags(ctx context.Context, in *GetTr
 	return out, nil
 }
 
+func (c *threadServiceClient) GetReplyThreads(ctx context.Context, in *GetReplyThreadsRequest, opts ...grpc.CallOption) (*GetReplyThreadsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetReplyThreadsResponse)
+	err := c.cc.Invoke(ctx, ThreadService_GetReplyThreads_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *threadServiceClient) GetLikedThreads(ctx context.Context, in *GetLikedThreadsRequest, opts ...grpc.CallOption) (*GetLikedThreadsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLikedThreadsResponse)
+	err := c.cc.Invoke(ctx, ThreadService_GetLikedThreads_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ThreadServiceServer is the server API for ThreadService service.
 // All implementations must embed UnimplementedThreadServiceServer
 // for forward compatibility.
@@ -351,6 +375,8 @@ type ThreadServiceServer interface {
 	DeleteCategory(context.Context, *DeleteCategoryRequest) (*DeleteCategoryResponse, error)
 	GetCategories(context.Context, *GetCategoriesRequest) (*GetCategoriesResponse, error)
 	GetTrendingHashtags(context.Context, *GetTrendingHashtagsRequest) (*GetTrendingHashtagsResponse, error)
+	GetReplyThreads(context.Context, *GetReplyThreadsRequest) (*GetReplyThreadsResponse, error)
+	GetLikedThreads(context.Context, *GetLikedThreadsRequest) (*GetLikedThreadsResponse, error)
 	mustEmbedUnimplementedThreadServiceServer()
 }
 
@@ -432,6 +458,12 @@ func (UnimplementedThreadServiceServer) GetCategories(context.Context, *GetCateg
 }
 func (UnimplementedThreadServiceServer) GetTrendingHashtags(context.Context, *GetTrendingHashtagsRequest) (*GetTrendingHashtagsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTrendingHashtags not implemented")
+}
+func (UnimplementedThreadServiceServer) GetReplyThreads(context.Context, *GetReplyThreadsRequest) (*GetReplyThreadsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetReplyThreads not implemented")
+}
+func (UnimplementedThreadServiceServer) GetLikedThreads(context.Context, *GetLikedThreadsRequest) (*GetLikedThreadsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetLikedThreads not implemented")
 }
 func (UnimplementedThreadServiceServer) mustEmbedUnimplementedThreadServiceServer() {}
 func (UnimplementedThreadServiceServer) testEmbeddedByValue()                       {}
@@ -886,6 +918,42 @@ func _ThreadService_GetTrendingHashtags_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ThreadService_GetReplyThreads_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetReplyThreadsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).GetReplyThreads(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_GetReplyThreads_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).GetReplyThreads(ctx, req.(*GetReplyThreadsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ThreadService_GetLikedThreads_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLikedThreadsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ThreadServiceServer).GetLikedThreads(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ThreadService_GetLikedThreads_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ThreadServiceServer).GetLikedThreads(ctx, req.(*GetLikedThreadsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ThreadService_ServiceDesc is the grpc.ServiceDesc for ThreadService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -988,6 +1056,14 @@ var ThreadService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTrendingHashtags",
 			Handler:    _ThreadService_GetTrendingHashtags_Handler,
+		},
+		{
+			MethodName: "GetReplyThreads",
+			Handler:    _ThreadService_GetReplyThreads_Handler,
+		},
+		{
+			MethodName: "GetLikedThreads",
+			Handler:    _ThreadService_GetLikedThreads_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
