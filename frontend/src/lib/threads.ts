@@ -1774,7 +1774,6 @@ export async function exploreThreads(params: {
     searchQuery: string;
 }): Promise<ExploreThreadsResponse> {
     return makeAuthenticatedRequest(async (accessToken) => {
-        console.log("FETCHING EXPLORE THREADS");
         try {
             const response = await api.get("/threads/explore", {
                 headers: {

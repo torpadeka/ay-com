@@ -11,6 +11,7 @@
     import LandingPage from "./pages/LandingPage.svelte";
     import ForgottenPasswordPage from "./pages/ForgottenPasswordPage.svelte";
     import CompleteDataPage from "./pages/CompleteDataPage.svelte";
+    import NotificationsPage from "./pages/NotificationsPage.svelte";
 
     let isLoading = $state(true);
     let sessionValue: SessionData | null = $state(null);
@@ -130,6 +131,11 @@
             params={{ page: "explore" }}
         />
         <Route
+            path="/main/settings"
+            component={MainPage}
+            params={{ page: "settings" }}
+        />
+        <Route
             path="/main/notifications"
             component={MainPage}
             params={{ page: "notifications" }}
@@ -148,6 +154,11 @@
             path="/main/premium"
             component={MainPage}
             params={{ page: "premium" }}
+        />
+        <Route
+            path="/main/notifications"
+            component={NotificationsPage}
+            params={{ page: "notifications" }}
         />
         <Route
             path="/main/settings"

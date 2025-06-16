@@ -1182,8 +1182,6 @@ func (r *ThreadRepository) GetThreadsByHashtag(ctx context.Context, hashtag stri
 	return threads, nextToken, nil
 }
 
-// ExploreThreads performs a fuzzy search for threads, tolerating typos, for the Explore Page.
-// Returns a maximum of 20 threads ranked by relevance based on the selected tab.
 func (r *ThreadRepository) ExploreThreads(ctx context.Context, userID string, query string, exploreTab ExploreTab) ([]*model.Thread, error) {
 	r.logger.Debugf("Fetching threads with fuzzy search: user_id=%s, query=%s, exploreTab=%v...", userID, query, exploreTab)
 
@@ -1204,6 +1202,7 @@ func (r *ThreadRepository) ExploreThreads(ctx context.Context, userID string, qu
 		Where("scheduled_at IS NULL OR scheduled_at <= ?", time.Now()).
 		Where("user_id = ?", userIDInt).
 		Limit(1000).
+		Preload("Files"). // Add preload for Files here
 		Find(&allThreads).Error; err != nil {
 		r.logger.Errorf("Failed to fetch initial thread set: %v", err)
 		return nil, fmt.Errorf("failed to fetch initial thread set: %w", err)
@@ -1216,25 +1215,22 @@ func (r *ThreadRepository) ExploreThreads(ctx context.Context, userID string, qu
 		query := r.db.WithContext(ctx).Model(&model.Thread{}).
 			Where("deleted_at IS NULL").
 			Where("scheduled_at IS NULL OR scheduled_at <= ?", time.Now()).
-			Where("user_id = ?", userIDInt)
-
-		if exploreTab == TOP {
-			query = query.Order("engagement_score DESC, created_at DESC, id DESC")
-		} else if exploreTab == LATEST {
-			query = query.Order("created_at DESC, id DESC")
-		}
-
-		query = query.Limit(maxThreads)
-		if err := query.
+			Where("user_id = ?", userIDInt).
+			Preload("Files"). // Add preload for Files here
 			Preload("Poll").
 			Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
 				return db.Order("poll_options.id ASC")
 			}).
-			Preload("Files").
 			Preload("Categories").
 			Preload("Hashtags").
-			Preload("Mentions").
-			Find(&threads).Error; err != nil {
+			Preload("Mentions")
+
+		if exploreTab == LATEST {
+			query = query.Order("created_at DESC, id DESC")
+		}
+
+		query = query.Limit(maxThreads)
+		if err := query.Find(&threads).Error; err != nil {
 			r.logger.Errorf("Failed to fetch threads: %v", err)
 			return nil, err
 		}

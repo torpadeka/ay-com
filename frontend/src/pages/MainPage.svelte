@@ -60,6 +60,8 @@
     } from "../lib/communities";
     import ExplorePage from "./ExplorePage.svelte";
     import PremiumPage from "./PremiumPage.svelte";
+    import SettingsPage from "./SettingsPage.svelte";
+    import NotificationsPage from "./NotificationsPage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
@@ -736,6 +738,9 @@
                     {openHashtagExplore}
                 />
             {/if}
+            {#if $currentPage === "notifications"}
+                <NotificationsPage {openThreadReply} {openUserProfile} />
+            {/if}
             {#if $currentPage === "thread-detail" && $threadId !== undefined && $threadId !== ""}
                 <ThreadDetailPage
                     threadId={$threadId}
@@ -773,6 +778,9 @@
                     {openHashtagExplore}
                 />
             {/if}
+            {#if $currentPage === "settings"}
+                <SettingsPage />
+            {/if}
             {#if $currentPage === "messages"}
                 <MessagesPage />
             {/if}
@@ -785,7 +793,7 @@
             {/if}
         </div>
 
-        {#if $currentPage !== "messages"}
+        {#if $currentPage !== "messages" && $currentPage !== "settings"}
             <div class="right-bar hide-scrollbar">
                 <div class="search">
                     <input class="input-bar search-bar" type="text" />
