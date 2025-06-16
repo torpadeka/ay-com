@@ -41,10 +41,11 @@
         type Thread,
     } from "../lib/threads";
 
-    const { userId, openThreadReply, openUserProfile } = $props<{
+    const { userId, openThreadReply, openUserProfile, key } = $props<{
         userId: string;
         openThreadReply: (threadId: string) => void;
         openUserProfile: (userId: string) => void;
+        key: string;
     }>();
 
     let userData = $state<GetUserByTokenResponse | null>(null);

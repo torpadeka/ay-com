@@ -275,7 +275,7 @@
 
     .form-input,
     .form-file {
-        width: 100%;
+        width: 20rem;
         padding: 0.5rem;
         border: 1px solid #ccc;
         border-radius: 0.25rem;

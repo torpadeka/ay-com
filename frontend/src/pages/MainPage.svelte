@@ -773,7 +773,12 @@
                 <CreateNewCommunityPage />
             {/if}
             {#if $currentPage === "profile" && $profileUserId !== undefined && $profileUserId !== ""}
-                <ProfilePage userId={$profileUserId} {openThreadReply} {openUserProfile} />
+                <ProfilePage
+                    userId={$profileUserId}
+                    {openThreadReply}
+                    {openUserProfile}
+                    key={$profileUserId}
+                />
             {/if}
             {#if $currentPage === "messages"}
                 <MessagesPage />
@@ -808,7 +813,7 @@
                     </div>
                 {/if}
                 <div class="trending-box pale-border">
-                    <div>Trending</div>
+                    <div class="ad-title">What's happening</div>
                     {#if trendingHashtags}
                         {#each trendingHashtags.hashtags as hashtag}
                             <div class="trending-hashtag">
@@ -821,9 +826,17 @@
                 </div>
                 {#if topUsersByFollowers}
                     <div class="top-users-box pale-border">
-                        <div>Top Followers</div>
+                        <div class="ad-title">Who to follow</div>
                         {#each topUsersByFollowers as user}
-                            <div class="top-user-item">
+                            <div
+                                class="top-user-item"
+                                onclick={() => openUserProfile(user.user_id)}
+                                role="button"
+                                tabindex="0"
+                                onkeypress={(e) =>
+                                    e.key === "Enter" &&
+                                    openUserProfile(user.user_id)}
+                            >
                                 <img
                                     src={user.profile_picture_url}
                                     alt={user.username}
@@ -1800,6 +1813,7 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.5rem 0;
+        cursor: pointer;
     }
 
     .top-user-avatar {
