@@ -130,12 +130,13 @@ func (s *CommunitiesService) ListCommunities(ctx context.Context, req *proto.Lis
 		if userID == "" {
 			return nil, status.Error(codes.InvalidArgument, "user_id is required for JOINED type")
 		}
-		communities, total, err = s.repo.ListUserCommunities(userID, page, pageSize)
+		s.logger.Debugf("Search Query: %v", req.SearchQuery)
+		communities, total, err = s.repo.ListUserCommunities(userID, page, pageSize, req.SearchQuery)
 	case "PENDING_JOIN":
 		if userID == "" {
 			return nil, status.Error(codes.InvalidArgument, "user_id is required for PENDING_JOIN type")
 		}
-		communities, total, err = s.repo.ListPendingJoinCommunities(userID, page, pageSize)
+		communities, total, err = s.repo.ListPendingJoinCommunities(userID, page, pageSize, req.SearchQuery)
 	case "PENDING_REQUESTS", "AVAILABLE":
 		communities, total, err = s.repo.ListCommunities(userID, req.Type, req.SearchQuery, categoryIDs, page, pageSize)
 	default:

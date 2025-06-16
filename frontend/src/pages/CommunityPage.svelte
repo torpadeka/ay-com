@@ -69,6 +69,7 @@
                     selectedCategoryIds
                 );
             } else if (selectedHeaderTab === 2) {
+                console.log("Fetching Joined Communities with Search Query:", searchQuery)
                 response = await listCommunities(
                     userId,
                     "JOINED",
@@ -78,6 +79,7 @@
                     selectedCategoryIds
                 );
             } else if (selectedHeaderTab === 3) {
+                console.log("Fetching Pending Joined Communities with Search Query:", searchQuery)
                 response = await listCommunities(
                     userId,
                     "PENDING_JOIN",

@@ -58,6 +58,7 @@
         type Community,
         type ListCommunitiesResponse,
     } from "../lib/communities";
+    import ExplorePage from "./ExplorePage.svelte";
 
     let userData = $state<GetUserByTokenResponse | null>(null);
     let displayName = $state<string>("");
@@ -748,6 +749,9 @@
             {/if}
             {#if $currentPage === "home"}
                 <HomePage {openThreadReply} {openUserProfile} />
+            {/if}
+            {#if $currentPage === "explore"}
+                <ExplorePage />
             {/if}
             {#if $currentPage === "thread-detail" && $threadId !== undefined && $threadId !== ""}
                 <ThreadDetailPage

@@ -173,7 +173,7 @@ func (r *CommunityRepository) CheckUserStatus(communityID uint, userID int) (isM
 	return isMember, isPending
 }
 
-func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize int32) ([]model.Community, int64, error) {
+func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize int32, searchQuery string) ([]model.Community, int64, error) {
 	var communities []model.Community
 	var total int64
 
@@ -186,19 +186,25 @@ func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize 
 		return nil, 0, fmt.Errorf("invalid user ID: %w", err)
 	}
 
-	// Count total communities the user is a member of
-	if err := r.db.Model(&model.Community{}).
+	// Build the base query
+	query := r.db.Model(&model.Community{}).
 		Joins("JOIN community_members cm ON communities.id = cm.community_id").
-		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL AND communities.status = 'APPROVED'", userIDInt).
-		Count(&total).Error; err != nil {
+		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL AND communities.status = 'APPROVED'", userIDInt)
+
+	// Apply search query if provided
+	if searchQuery != "" {
+		query = query.Where("communities.name ILIKE ? OR communities.description ILIKE ?", "%"+searchQuery+"%", "%"+searchQuery+"%")
+		r.logger.Debugf("Applying search query: %s", searchQuery)
+	}
+
+	// Count total communities the user is a member of
+	if err := query.Count(&total).Error; err != nil {
 		r.logger.Error("Failed to count user communities: " + err.Error())
 		return nil, 0, err
 	}
 
 	// Fetch communities the user is a member of with preloaded categories
-	if err := r.db.Preload("Categories").
-		Joins("JOIN community_members cm ON communities.id = cm.community_id").
-		Where("cm.user_id = ? AND cm.deleted_at IS NULL AND communities.deleted_at IS NULL", userIDInt).
+	if err := query.Preload("Categories").
 		Offset(int(offset)).
 		Limit(int(pageSize)).
 		Find(&communities).Error; err != nil {
@@ -209,7 +215,7 @@ func (r *CommunityRepository) ListUserCommunities(userID string, page, pageSize 
 	return communities, total, nil
 }
 
-func (r *CommunityRepository) ListPendingJoinCommunities(userID string, page, pageSize int32) ([]model.Community, int64, error) {
+func (r *CommunityRepository) ListPendingJoinCommunities(userID string, page, pageSize int32, searchQuery string) ([]model.Community, int64, error) {
 	var communities []model.Community
 	var total int64
 
@@ -220,21 +226,26 @@ func (r *CommunityRepository) ListPendingJoinCommunities(userID string, page, pa
 		return nil, 0, fmt.Errorf("invalid user ID: %w", err)
 	}
 
-	// Count total communities with pending join requests
-	if err := r.db.Model(&model.Community{}).
+	// Build the base query
+	query := r.db.Model(&model.Community{}).
 		Joins("JOIN community_join_requests cjr ON communities.id = cjr.community_id").
 		Where("cjr.user_id = ? AND cjr.status = ? AND cjr.deleted_at IS NULL AND communities.status = ? AND communities.deleted_at IS NULL",
-			userIDInt, "PENDING", model.CommunityStatusApproved).
-		Count(&total).Error; err != nil {
+			userIDInt, "PENDING", model.CommunityStatusApproved)
+
+	// Apply search query if provided
+	if searchQuery != "" {
+		query = query.Where("communities.name ILIKE ? OR communities.description ILIKE ?", "%"+searchQuery+"%", "%"+searchQuery+"%")
+		r.logger.Debugf("Applying search query: %s", searchQuery)
+	}
+
+	// Count total communities with pending join requests
+	if err := query.Count(&total).Error; err != nil {
 		r.logger.Error("Failed to count pending join communities: " + err.Error())
 		return nil, 0, err
 	}
 
 	// Fetch communities with pending join requests
-	if err := r.db.Preload("Categories").
-		Joins("JOIN community_join_requests cjr ON communities.id = cjr.community_id").
-		Where("cjr.user_id = ? AND cjr.status = ? AND cjr.deleted_at IS NULL AND communities.status = ? AND communities.deleted_at IS NULL",
-			userIDInt, "PENDING", model.CommunityStatusApproved).
+	if err := query.Preload("Categories").
 		Offset(int(offset)).
 		Limit(int(pageSize)).
 		Find(&communities).Error; err != nil {
