@@ -822,13 +822,23 @@ export async function updateUserProfile(
     return result;
 }
 
+export interface PaginationResponse {
+    page: number;
+    page_size: number;
+    total_pages: number;
+    total_items: number;
+}
+
 export interface ExploreUsersResponse {
     users: UserInfo[];
+    pagination: PaginationResponse;
 }
 
 export async function exploreUsers(
     query: string,
-    limit: number
+    limit: number,
+    page?: number,
+    pageSize?: number
 ): Promise<ExploreUsersResponse | null> {
     const result = await makeAuthenticatedRequest(async (accessToken) => {
         try {
@@ -839,6 +849,8 @@ export async function exploreUsers(
                 params: {
                     query,
                     limit,
+                    page: page ? page.toString() : "",
+                    page_size: pageSize ? pageSize.toString() : "",
                 },
             });
 
@@ -846,10 +858,10 @@ export async function exploreUsers(
                 throw new Error("Failed to explore users");
             }
 
-            const { users, next_page_token } = response.data;
+            const { users, pagination } = response.data;
             return {
                 users: users as UserInfo[],
-                next_page_token,
+                pagination: pagination,
             };
         } catch (error: unknown) {
             if (error instanceof AxiosError) {

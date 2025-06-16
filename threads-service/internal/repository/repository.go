@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/torpadeka/ay-com/threads-service/internal/logger"
@@ -1178,3 +1181,191 @@ func (r *ThreadRepository) GetThreadsByHashtag(ctx context.Context, hashtag stri
 	r.logger.Debugf("Threads fetched successfully for hashtag: %s, count=%d", hashtag, len(threads))
 	return threads, nextToken, nil
 }
+
+// ExploreThreads performs a fuzzy search for threads, tolerating typos, for the Explore Page.
+// Returns a maximum of 20 threads ranked by relevance based on the selected tab.
+func (r *ThreadRepository) ExploreThreads(ctx context.Context, userID string, query string, exploreTab ExploreTab) ([]*model.Thread, error) {
+	r.logger.Debugf("Fetching threads with fuzzy search: user_id=%s, query=%s, exploreTab=%v...", userID, query, exploreTab)
+
+	// Convert userID string to int for database query
+	userIDInt, err := strconv.Atoi(userID)
+	if err != nil {
+		r.logger.Errorf("Invalid user ID format: %v", err)
+		return nil, fmt.Errorf("invalid user ID format: %w", err)
+	}
+
+	var allThreads []model.Thread
+
+	// 1. Fetch a broad, relevant set of candidate threads, dynamically calculating engagement metrics.
+	if err := r.db.WithContext(ctx).
+		Model(&model.Thread{}).
+		Select("threads.*, (like_count + repost_count) as engagement_score").
+		Where("deleted_at IS NULL").
+		Where("scheduled_at IS NULL OR scheduled_at <= ?", time.Now()).
+		Where("user_id = ?", userIDInt).
+		Limit(1000).
+		Find(&allThreads).Error; err != nil {
+		r.logger.Errorf("Failed to fetch initial thread set: %v", err)
+		return nil, fmt.Errorf("failed to fetch initial thread set: %w", err)
+	}
+
+	const maxThreads = 20
+	if query == "" {
+		// No fuzzy search, apply tab-based sorting and limit to maxThreads
+		var threads []model.Thread
+		query := r.db.WithContext(ctx).Model(&model.Thread{}).
+			Where("deleted_at IS NULL").
+			Where("scheduled_at IS NULL OR scheduled_at <= ?", time.Now()).
+			Where("user_id = ?", userIDInt)
+
+		if exploreTab == TOP {
+			query = query.Order("engagement_score DESC, created_at DESC, id DESC")
+		} else if exploreTab == LATEST {
+			query = query.Order("created_at DESC, id DESC")
+		}
+
+		query = query.Limit(maxThreads)
+		if err := query.
+			Preload("Poll").
+			Preload("Poll.Options", func(db *gorm.DB) *gorm.DB {
+				return db.Order("poll_options.id ASC")
+			}).
+			Preload("Files").
+			Preload("Categories").
+			Preload("Hashtags").
+			Preload("Mentions").
+			Find(&threads).Error; err != nil {
+			r.logger.Errorf("Failed to fetch threads: %v", err)
+			return nil, err
+		}
+
+		result := make([]*model.Thread, len(threads))
+		for i, thread := range threads {
+			result[i] = &thread
+		}
+		return result, nil
+	}
+
+	// 2. Apply fuzzy search with Damerau-Levenshtein
+	query = strings.ToLower(query)
+
+	type ThreadRelevance struct {
+		Thread          *model.Thread
+		Distance        int
+		IsSubstring     bool
+		EngagementScore int
+	}
+	var rankedThreads []ThreadRelevance
+
+	// Calculate distance and filter out irrelevant results
+	var maxAllowedDistance int
+	queryLen := len(query)
+	if queryLen <= 4 {
+		maxAllowedDistance = 1
+	} else if queryLen <= 8 {
+		maxAllowedDistance = 2
+	} else {
+		maxAllowedDistance = 3
+	}
+
+	for i := range allThreads {
+		content := strings.ToLower(allThreads[i].Content)
+		contentDist := damerauLevenshtein(query, content)
+		isSubstring := strings.Contains(content, query)
+
+		if isSubstring || contentDist <= maxAllowedDistance {
+			rankedThreads = append(rankedThreads, ThreadRelevance{
+				Thread:          &allThreads[i],
+				Distance:        contentDist,
+				IsSubstring:     isSubstring,
+				EngagementScore: allThreads[i].LikeCount + allThreads[i].RepostCount,
+			})
+		}
+	}
+
+	// 3. Sort the filtered, relevant threads
+	sort.Slice(rankedThreads, func(i, j int) bool {
+		if rankedThreads[i].IsSubstring != rankedThreads[j].IsSubstring {
+			return rankedThreads[i].IsSubstring
+		}
+		if rankedThreads[i].Distance != rankedThreads[j].Distance {
+			return rankedThreads[i].Distance < rankedThreads[j].Distance
+		}
+		if exploreTab == TOP {
+			return rankedThreads[i].EngagementScore > rankedThreads[j].EngagementScore
+		}
+		return rankedThreads[i].Thread.CreatedAt.After(rankedThreads[j].Thread.CreatedAt)
+	})
+
+	// 4. Build the final result slice, respecting the maxThreads limit
+	var results []*model.Thread
+	resultCount := min(maxThreads, len(rankedThreads))
+	for i := 0; i < resultCount; i++ {
+		results = append(results, rankedThreads[i].Thread)
+	}
+
+	r.logger.Debugf("Threads fetched successfully with fuzzy search: count=%d", len(results))
+	return results, nil
+}
+
+// [Existing GetThreads and remaining methods remain unchanged]
+
+// damerauLevenshtein calculates the Damerau-Levenshtein distance between two strings.
+func damerauLevenshtein(s1, s2 string) int {
+	m, n := len(s1), len(s2)
+	if m == 0 {
+		return n
+	}
+	if n == 0 {
+		return m
+	}
+	dp := make([][]int, m+1)
+	for i := range dp {
+		dp[i] = make([]int, n+1)
+	}
+	for i := 0; i <= m; i++ {
+		dp[i][0] = i
+	}
+	for j := 0; j <= n; j++ {
+		dp[0][j] = j
+	}
+	for i := 1; i <= m; i++ {
+		for j := 1; j <= n; j++ {
+			cost := 1
+			if s1[i-1] == s2[j-1] {
+				cost = 0
+			}
+			dp[i][j] = min(
+				dp[i-1][j]+1,
+				dp[i][j-1]+1,
+				dp[i-1][j-1]+cost,
+			)
+			if i > 1 && j > 1 && s1[i-1] == s2[j-2] && s1[i-2] == s2[j-1] {
+				dp[i][j] = min(dp[i][j], dp[i-2][j-2]+cost)
+			}
+		}
+	}
+	return dp[m][n]
+}
+
+// min returns the minimum of a variable number of integers.
+func min(vars ...int) int {
+	if len(vars) == 0 {
+		return 0
+	}
+	minVal := vars[0]
+	for _, v := range vars {
+		if v < minVal {
+			minVal = v
+		}
+	}
+	return minVal
+}
+
+// ExploreTab is an enum to match the proto definition (defined here for repository context).
+type ExploreTab int32
+
+const (
+	TOP    ExploreTab = 0
+	LATEST ExploreTab = 1
+)

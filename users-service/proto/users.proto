@@ -325,11 +325,28 @@ message UpdateUserProfileResponse {
     string message = 2;
 }
 
+message UsersPaginationRequest {
+  int32 page = 1; // Page number (1-based)
+  int32 page_size = 2; // Number of items per page (25, 30, or 35)
+}
+
+// Pagination response metadata.
+message UsersPaginationResponse {
+  int32 page = 1;
+  int32 page_size = 2;
+  int32 total_pages = 3;
+  int64 total_items = 4;
+}
+
 message ExploreUsersRequest {
     string query = 1; // Search term (e.g., username or name)
     int32 limit = 2;  // Maximum number of users to return
+    string next_page_token = 3;   // Cursor for pagination
+    UsersPaginationRequest pagination = 4;
 }
 
 message ExploreUsersResponse {
     repeated UserInfo users = 1; // List of matching user profiles
+    string next_page_token = 2;   // Cursor for pagination
+    UsersPaginationResponse pagination = 3;
 }

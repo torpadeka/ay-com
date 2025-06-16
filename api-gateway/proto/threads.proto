@@ -30,6 +30,7 @@ service ThreadService {
   rpc GetReplyThreads(GetReplyThreadsRequest) returns (GetReplyThreadsResponse); // New for user's reply threads
   rpc GetLikedThreads(GetLikedThreadsRequest) returns (GetLikedThreadsResponse); // New for user's liked threads
   rpc GetThreadsByHashtag(GetThreadsByHashtagRequest) returns (GetThreadsByHashtagResponse); // New for user's liked threads
+  rpc ExploreThreads(ExploreThreadsRequest) returns (ExploreThreadsResponse);
 }
 
 message PollOption {
@@ -386,4 +387,19 @@ message GetThreadsByHashtagRequest {
 message GetThreadsByHashtagResponse {
   repeated Thread threads = 1;  // Threads containing the specified hashtag
   string next_page_token = 2;   // Token for the next page (empty if no more threads)
+}
+
+message ExploreThreadsRequest {
+  string user_id = 1;              // The user whose explore feed to fetch
+  ExploreTab tab = 2;              // The tab to explore: TOP or LATEST
+  string search_query = 3;         // Search query to filter threads by content
+}
+
+message ExploreThreadsResponse {
+  repeated Thread threads = 1;     // List of threads based on the selected tab and search
+}
+
+enum ExploreTab {
+  TOP = 0;                         // Trending threads based on engagement (e.g., likes, reposts)
+  LATEST = 1;                      // Most recently created threads
 }

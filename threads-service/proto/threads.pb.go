@@ -73,6 +73,52 @@ func (ReplyPolicy) EnumDescriptor() ([]byte, []int) {
 	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{0}
 }
 
+type ExploreTab int32
+
+const (
+	ExploreTab_TOP    ExploreTab = 0 // Trending threads based on engagement (e.g., likes, reposts)
+	ExploreTab_LATEST ExploreTab = 1 // Most recently created threads
+)
+
+// Enum value maps for ExploreTab.
+var (
+	ExploreTab_name = map[int32]string{
+		0: "TOP",
+		1: "LATEST",
+	}
+	ExploreTab_value = map[string]int32{
+		"TOP":    0,
+		"LATEST": 1,
+	}
+)
+
+func (x ExploreTab) Enum() *ExploreTab {
+	p := new(ExploreTab)
+	*p = x
+	return p
+}
+
+func (x ExploreTab) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ExploreTab) Descriptor() protoreflect.EnumDescriptor {
+	return file_threads_service_proto_threads_proto_enumTypes[1].Descriptor()
+}
+
+func (ExploreTab) Type() protoreflect.EnumType {
+	return &file_threads_service_proto_threads_proto_enumTypes[1]
+}
+
+func (x ExploreTab) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ExploreTab.Descriptor instead.
+func (ExploreTab) EnumDescriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{1}
+}
+
 type PollOption struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -3581,6 +3627,110 @@ func (x *GetThreadsByHashtagResponse) GetNextPageToken() string {
 	return ""
 }
 
+type ExploreThreadsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                // The user whose explore feed to fetch
+	Tab           ExploreTab             `protobuf:"varint,2,opt,name=tab,proto3,enum=threads.ExploreTab" json:"tab,omitempty"`           // The tab to explore: TOP or LATEST
+	SearchQuery   string                 `protobuf:"bytes,3,opt,name=search_query,json=searchQuery,proto3" json:"search_query,omitempty"` // Search query to filter threads by content
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExploreThreadsRequest) Reset() {
+	*x = ExploreThreadsRequest{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExploreThreadsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExploreThreadsRequest) ProtoMessage() {}
+
+func (x *ExploreThreadsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExploreThreadsRequest.ProtoReflect.Descriptor instead.
+func (*ExploreThreadsRequest) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *ExploreThreadsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ExploreThreadsRequest) GetTab() ExploreTab {
+	if x != nil {
+		return x.Tab
+	}
+	return ExploreTab_TOP
+}
+
+func (x *ExploreThreadsRequest) GetSearchQuery() string {
+	if x != nil {
+		return x.SearchQuery
+	}
+	return ""
+}
+
+type ExploreThreadsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Threads       []*Thread              `protobuf:"bytes,1,rep,name=threads,proto3" json:"threads,omitempty"` // List of threads based on the selected tab and search
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExploreThreadsResponse) Reset() {
+	*x = ExploreThreadsResponse{}
+	mi := &file_threads_service_proto_threads_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExploreThreadsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExploreThreadsResponse) ProtoMessage() {}
+
+func (x *ExploreThreadsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_threads_service_proto_threads_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExploreThreadsResponse.ProtoReflect.Descriptor instead.
+func (*ExploreThreadsResponse) Descriptor() ([]byte, []int) {
+	return file_threads_service_proto_threads_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *ExploreThreadsResponse) GetThreads() []*Thread {
+	if x != nil {
+		return x.Threads
+	}
+	return nil
+}
+
 var File_threads_service_proto_threads_proto protoreflect.FileDescriptor
 
 const file_threads_service_proto_threads_proto_rawDesc = "" +
@@ -3846,12 +3996,23 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"p\n" +
 	"\x1bGetThreadsByHashtagResponse\x12)\n" +
 	"\athreads\x18\x01 \x03(\v2\x0f.threads.ThreadR\athreads\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*_\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"z\n" +
+	"\x15ExploreThreadsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12%\n" +
+	"\x03tab\x18\x02 \x01(\x0e2\x13.threads.ExploreTabR\x03tab\x12!\n" +
+	"\fsearch_query\x18\x03 \x01(\tR\vsearchQuery\"C\n" +
+	"\x16ExploreThreadsResponse\x12)\n" +
+	"\athreads\x18\x01 \x03(\v2\x0f.threads.ThreadR\athreads*_\n" +
 	"\vReplyPolicy\x12\f\n" +
 	"\bEVERYONE\x10\x00\x12\x17\n" +
 	"\x13ACCOUNTS_YOU_FOLLOW\x10\x01\x12\x15\n" +
 	"\x11VERIFIED_ACCOUNTS\x10\x02\x12\x12\n" +
-	"\x0eONLY_MENTIONED\x10\x032\x92\x11\n" +
+	"\x0eONLY_MENTIONED\x10\x03*!\n" +
+	"\n" +
+	"ExploreTab\x12\a\n" +
+	"\x03TOP\x10\x00\x12\n" +
+	"\n" +
+	"\x06LATEST\x10\x012\xe5\x11\n" +
 	"\rThreadService\x12K\n" +
 	"\fCreateThread\x12\x1c.threads.CreateThreadRequest\x1a\x1d.threads.CreateThreadResponse\x12H\n" +
 	"\vCreateReply\x12\x1b.threads.CreateReplyRequest\x1a\x1c.threads.CreateReplyResponse\x12K\n" +
@@ -3882,7 +4043,8 @@ const file_threads_service_proto_threads_proto_rawDesc = "" +
 	"\x13GetTrendingHashtags\x12#.threads.GetTrendingHashtagsRequest\x1a$.threads.GetTrendingHashtagsResponse\x12T\n" +
 	"\x0fGetReplyThreads\x12\x1f.threads.GetReplyThreadsRequest\x1a .threads.GetReplyThreadsResponse\x12T\n" +
 	"\x0fGetLikedThreads\x12\x1f.threads.GetLikedThreadsRequest\x1a .threads.GetLikedThreadsResponse\x12`\n" +
-	"\x13GetThreadsByHashtag\x12#.threads.GetThreadsByHashtagRequest\x1a$.threads.GetThreadsByHashtagResponseB3Z1github.com/torpadeka/ay-com/threads-service/protob\x06proto3"
+	"\x13GetThreadsByHashtag\x12#.threads.GetThreadsByHashtagRequest\x1a$.threads.GetThreadsByHashtagResponse\x12Q\n" +
+	"\x0eExploreThreads\x12\x1e.threads.ExploreThreadsRequest\x1a\x1f.threads.ExploreThreadsResponseB3Z1github.com/torpadeka/ay-com/threads-service/protob\x06proto3"
 
 var (
 	file_threads_service_proto_threads_proto_rawDescOnce sync.Once
@@ -3896,152 +4058,159 @@ func file_threads_service_proto_threads_proto_rawDescGZIP() []byte {
 	return file_threads_service_proto_threads_proto_rawDescData
 }
 
-var file_threads_service_proto_threads_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_threads_service_proto_threads_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
+var file_threads_service_proto_threads_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_threads_service_proto_threads_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_threads_service_proto_threads_proto_goTypes = []any{
 	(ReplyPolicy)(0),                     // 0: threads.ReplyPolicy
-	(*PollOption)(nil),                   // 1: threads.PollOption
-	(*Poll)(nil),                         // 2: threads.Poll
-	(*Thread)(nil),                       // 3: threads.Thread
-	(*CreateThreadRequest)(nil),          // 4: threads.CreateThreadRequest
-	(*CreateThreadResponse)(nil),         // 5: threads.CreateThreadResponse
-	(*CreateReplyRequest)(nil),           // 6: threads.CreateReplyRequest
-	(*CreateReplyResponse)(nil),          // 7: threads.CreateReplyResponse
-	(*CreateRepostRequest)(nil),          // 8: threads.CreateRepostRequest
-	(*CreateRepostResponse)(nil),         // 9: threads.CreateRepostResponse
-	(*UnrepostThreadRequest)(nil),        // 10: threads.UnrepostThreadRequest
-	(*UnrepostThreadResponse)(nil),       // 11: threads.UnrepostThreadResponse
-	(*GetThreadRequest)(nil),             // 12: threads.GetThreadRequest
-	(*GetThreadResponse)(nil),            // 13: threads.GetThreadResponse
-	(*GetThreadsRequest)(nil),            // 14: threads.GetThreadsRequest
-	(*GetThreadsResponse)(nil),           // 15: threads.GetThreadsResponse
-	(*GetRepliesRequest)(nil),            // 16: threads.GetRepliesRequest
-	(*GetRepliesResponse)(nil),           // 17: threads.GetRepliesResponse
-	(*GetReplyThreadsRequest)(nil),       // 18: threads.GetReplyThreadsRequest
-	(*GetReplyThreadsResponse)(nil),      // 19: threads.GetReplyThreadsResponse
-	(*GetThreadMediaRequest)(nil),        // 20: threads.GetThreadMediaRequest
-	(*GetThreadMediaResponse)(nil),       // 21: threads.GetThreadMediaResponse
-	(*LikeThreadRequest)(nil),            // 22: threads.LikeThreadRequest
-	(*LikeThreadResponse)(nil),           // 23: threads.LikeThreadResponse
-	(*UnlikeThreadRequest)(nil),          // 24: threads.UnlikeThreadRequest
-	(*UnlikeThreadResponse)(nil),         // 25: threads.UnlikeThreadResponse
-	(*BookmarkThreadRequest)(nil),        // 26: threads.BookmarkThreadRequest
-	(*BookmarkThreadResponse)(nil),       // 27: threads.BookmarkThreadResponse
-	(*UnbookmarkThreadRequest)(nil),      // 28: threads.UnbookmarkThreadRequest
-	(*UnbookmarkThreadResponse)(nil),     // 29: threads.UnbookmarkThreadResponse
-	(*DeleteThreadRequest)(nil),          // 30: threads.DeleteThreadRequest
-	(*DeleteThreadResponse)(nil),         // 31: threads.DeleteThreadResponse
-	(*PinThreadRequest)(nil),             // 32: threads.PinThreadRequest
-	(*PinThreadResponse)(nil),            // 33: threads.PinThreadResponse
-	(*UnpinThreadRequest)(nil),           // 34: threads.UnpinThreadRequest
-	(*UnpinThreadResponse)(nil),          // 35: threads.UnpinThreadResponse
-	(*GetBookmarkedThreadsRequest)(nil),  // 36: threads.GetBookmarkedThreadsRequest
-	(*GetBookmarkedThreadsResponse)(nil), // 37: threads.GetBookmarkedThreadsResponse
-	(*GetLikedThreadsRequest)(nil),       // 38: threads.GetLikedThreadsRequest
-	(*GetLikedThreadsResponse)(nil),      // 39: threads.GetLikedThreadsResponse
-	(*CastPollVoteRequest)(nil),          // 40: threads.CastPollVoteRequest
-	(*CastPollVoteResponse)(nil),         // 41: threads.CastPollVoteResponse
-	(*GetPollVotesRequest)(nil),          // 42: threads.GetPollVotesRequest
-	(*GetPollVotesResponse)(nil),         // 43: threads.GetPollVotesResponse
-	(*Category)(nil),                     // 44: threads.Category
-	(*CreateCategoryRequest)(nil),        // 45: threads.CreateCategoryRequest
-	(*CreateCategoryResponse)(nil),       // 46: threads.CreateCategoryResponse
-	(*GetCategoryRequest)(nil),           // 47: threads.GetCategoryRequest
-	(*GetCategoryResponse)(nil),          // 48: threads.GetCategoryResponse
-	(*UpdateCategoryRequest)(nil),        // 49: threads.UpdateCategoryRequest
-	(*UpdateCategoryResponse)(nil),       // 50: threads.UpdateCategoryResponse
-	(*DeleteCategoryRequest)(nil),        // 51: threads.DeleteCategoryRequest
-	(*DeleteCategoryResponse)(nil),       // 52: threads.DeleteCategoryResponse
-	(*GetCategoriesRequest)(nil),         // 53: threads.GetCategoriesRequest
-	(*GetCategoriesResponse)(nil),        // 54: threads.GetCategoriesResponse
-	(*GetTrendingHashtagsRequest)(nil),   // 55: threads.GetTrendingHashtagsRequest
-	(*GetTrendingHashtagsResponse)(nil),  // 56: threads.GetTrendingHashtagsResponse
-	(*HashtagTrend)(nil),                 // 57: threads.HashtagTrend
-	(*GetThreadsByHashtagRequest)(nil),   // 58: threads.GetThreadsByHashtagRequest
-	(*GetThreadsByHashtagResponse)(nil),  // 59: threads.GetThreadsByHashtagResponse
+	(ExploreTab)(0),                      // 1: threads.ExploreTab
+	(*PollOption)(nil),                   // 2: threads.PollOption
+	(*Poll)(nil),                         // 3: threads.Poll
+	(*Thread)(nil),                       // 4: threads.Thread
+	(*CreateThreadRequest)(nil),          // 5: threads.CreateThreadRequest
+	(*CreateThreadResponse)(nil),         // 6: threads.CreateThreadResponse
+	(*CreateReplyRequest)(nil),           // 7: threads.CreateReplyRequest
+	(*CreateReplyResponse)(nil),          // 8: threads.CreateReplyResponse
+	(*CreateRepostRequest)(nil),          // 9: threads.CreateRepostRequest
+	(*CreateRepostResponse)(nil),         // 10: threads.CreateRepostResponse
+	(*UnrepostThreadRequest)(nil),        // 11: threads.UnrepostThreadRequest
+	(*UnrepostThreadResponse)(nil),       // 12: threads.UnrepostThreadResponse
+	(*GetThreadRequest)(nil),             // 13: threads.GetThreadRequest
+	(*GetThreadResponse)(nil),            // 14: threads.GetThreadResponse
+	(*GetThreadsRequest)(nil),            // 15: threads.GetThreadsRequest
+	(*GetThreadsResponse)(nil),           // 16: threads.GetThreadsResponse
+	(*GetRepliesRequest)(nil),            // 17: threads.GetRepliesRequest
+	(*GetRepliesResponse)(nil),           // 18: threads.GetRepliesResponse
+	(*GetReplyThreadsRequest)(nil),       // 19: threads.GetReplyThreadsRequest
+	(*GetReplyThreadsResponse)(nil),      // 20: threads.GetReplyThreadsResponse
+	(*GetThreadMediaRequest)(nil),        // 21: threads.GetThreadMediaRequest
+	(*GetThreadMediaResponse)(nil),       // 22: threads.GetThreadMediaResponse
+	(*LikeThreadRequest)(nil),            // 23: threads.LikeThreadRequest
+	(*LikeThreadResponse)(nil),           // 24: threads.LikeThreadResponse
+	(*UnlikeThreadRequest)(nil),          // 25: threads.UnlikeThreadRequest
+	(*UnlikeThreadResponse)(nil),         // 26: threads.UnlikeThreadResponse
+	(*BookmarkThreadRequest)(nil),        // 27: threads.BookmarkThreadRequest
+	(*BookmarkThreadResponse)(nil),       // 28: threads.BookmarkThreadResponse
+	(*UnbookmarkThreadRequest)(nil),      // 29: threads.UnbookmarkThreadRequest
+	(*UnbookmarkThreadResponse)(nil),     // 30: threads.UnbookmarkThreadResponse
+	(*DeleteThreadRequest)(nil),          // 31: threads.DeleteThreadRequest
+	(*DeleteThreadResponse)(nil),         // 32: threads.DeleteThreadResponse
+	(*PinThreadRequest)(nil),             // 33: threads.PinThreadRequest
+	(*PinThreadResponse)(nil),            // 34: threads.PinThreadResponse
+	(*UnpinThreadRequest)(nil),           // 35: threads.UnpinThreadRequest
+	(*UnpinThreadResponse)(nil),          // 36: threads.UnpinThreadResponse
+	(*GetBookmarkedThreadsRequest)(nil),  // 37: threads.GetBookmarkedThreadsRequest
+	(*GetBookmarkedThreadsResponse)(nil), // 38: threads.GetBookmarkedThreadsResponse
+	(*GetLikedThreadsRequest)(nil),       // 39: threads.GetLikedThreadsRequest
+	(*GetLikedThreadsResponse)(nil),      // 40: threads.GetLikedThreadsResponse
+	(*CastPollVoteRequest)(nil),          // 41: threads.CastPollVoteRequest
+	(*CastPollVoteResponse)(nil),         // 42: threads.CastPollVoteResponse
+	(*GetPollVotesRequest)(nil),          // 43: threads.GetPollVotesRequest
+	(*GetPollVotesResponse)(nil),         // 44: threads.GetPollVotesResponse
+	(*Category)(nil),                     // 45: threads.Category
+	(*CreateCategoryRequest)(nil),        // 46: threads.CreateCategoryRequest
+	(*CreateCategoryResponse)(nil),       // 47: threads.CreateCategoryResponse
+	(*GetCategoryRequest)(nil),           // 48: threads.GetCategoryRequest
+	(*GetCategoryResponse)(nil),          // 49: threads.GetCategoryResponse
+	(*UpdateCategoryRequest)(nil),        // 50: threads.UpdateCategoryRequest
+	(*UpdateCategoryResponse)(nil),       // 51: threads.UpdateCategoryResponse
+	(*DeleteCategoryRequest)(nil),        // 52: threads.DeleteCategoryRequest
+	(*DeleteCategoryResponse)(nil),       // 53: threads.DeleteCategoryResponse
+	(*GetCategoriesRequest)(nil),         // 54: threads.GetCategoriesRequest
+	(*GetCategoriesResponse)(nil),        // 55: threads.GetCategoriesResponse
+	(*GetTrendingHashtagsRequest)(nil),   // 56: threads.GetTrendingHashtagsRequest
+	(*GetTrendingHashtagsResponse)(nil),  // 57: threads.GetTrendingHashtagsResponse
+	(*HashtagTrend)(nil),                 // 58: threads.HashtagTrend
+	(*GetThreadsByHashtagRequest)(nil),   // 59: threads.GetThreadsByHashtagRequest
+	(*GetThreadsByHashtagResponse)(nil),  // 60: threads.GetThreadsByHashtagResponse
+	(*ExploreThreadsRequest)(nil),        // 61: threads.ExploreThreadsRequest
+	(*ExploreThreadsResponse)(nil),       // 62: threads.ExploreThreadsResponse
 }
 var file_threads_service_proto_threads_proto_depIdxs = []int32{
-	1,  // 0: threads.Poll.options:type_name -> threads.PollOption
-	2,  // 1: threads.Thread.poll:type_name -> threads.Poll
+	2,  // 0: threads.Poll.options:type_name -> threads.PollOption
+	3,  // 1: threads.Thread.poll:type_name -> threads.Poll
 	0,  // 2: threads.Thread.reply_policy:type_name -> threads.ReplyPolicy
 	0,  // 3: threads.CreateThreadRequest.reply_policy:type_name -> threads.ReplyPolicy
-	2,  // 4: threads.CreateThreadRequest.poll:type_name -> threads.Poll
+	3,  // 4: threads.CreateThreadRequest.poll:type_name -> threads.Poll
 	0,  // 5: threads.CreateReplyRequest.reply_policy:type_name -> threads.ReplyPolicy
 	0,  // 6: threads.CreateRepostRequest.reply_policy:type_name -> threads.ReplyPolicy
-	3,  // 7: threads.GetThreadResponse.thread:type_name -> threads.Thread
-	3,  // 8: threads.GetThreadsResponse.threads:type_name -> threads.Thread
-	3,  // 9: threads.GetRepliesResponse.replies:type_name -> threads.Thread
-	3,  // 10: threads.GetReplyThreadsResponse.threads:type_name -> threads.Thread
-	3,  // 11: threads.LikeThreadResponse.thread:type_name -> threads.Thread
-	3,  // 12: threads.UnlikeThreadResponse.thread:type_name -> threads.Thread
-	3,  // 13: threads.BookmarkThreadResponse.thread:type_name -> threads.Thread
-	3,  // 14: threads.UnbookmarkThreadResponse.thread:type_name -> threads.Thread
-	3,  // 15: threads.GetBookmarkedThreadsResponse.threads:type_name -> threads.Thread
-	3,  // 16: threads.GetLikedThreadsResponse.threads:type_name -> threads.Thread
-	3,  // 17: threads.CastPollVoteResponse.thread:type_name -> threads.Thread
-	1,  // 18: threads.GetPollVotesResponse.options:type_name -> threads.PollOption
-	44, // 19: threads.GetCategoriesResponse.categories:type_name -> threads.Category
-	57, // 20: threads.GetTrendingHashtagsResponse.hashtag_trends:type_name -> threads.HashtagTrend
-	3,  // 21: threads.GetThreadsByHashtagResponse.threads:type_name -> threads.Thread
-	4,  // 22: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
-	6,  // 23: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
-	8,  // 24: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
-	10, // 25: threads.ThreadService.UnrepostThread:input_type -> threads.UnrepostThreadRequest
-	12, // 26: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
-	14, // 27: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
-	16, // 28: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
-	20, // 29: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
-	22, // 30: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
-	24, // 31: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
-	26, // 32: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
-	28, // 33: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
-	30, // 34: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
-	32, // 35: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
-	34, // 36: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
-	36, // 37: threads.ThreadService.GetBookmarkedThreads:input_type -> threads.GetBookmarkedThreadsRequest
-	40, // 38: threads.ThreadService.CastPollVote:input_type -> threads.CastPollVoteRequest
-	42, // 39: threads.ThreadService.GetPollVotes:input_type -> threads.GetPollVotesRequest
-	45, // 40: threads.ThreadService.CreateCategory:input_type -> threads.CreateCategoryRequest
-	47, // 41: threads.ThreadService.GetCategory:input_type -> threads.GetCategoryRequest
-	49, // 42: threads.ThreadService.UpdateCategory:input_type -> threads.UpdateCategoryRequest
-	51, // 43: threads.ThreadService.DeleteCategory:input_type -> threads.DeleteCategoryRequest
-	53, // 44: threads.ThreadService.GetCategories:input_type -> threads.GetCategoriesRequest
-	55, // 45: threads.ThreadService.GetTrendingHashtags:input_type -> threads.GetTrendingHashtagsRequest
-	18, // 46: threads.ThreadService.GetReplyThreads:input_type -> threads.GetReplyThreadsRequest
-	38, // 47: threads.ThreadService.GetLikedThreads:input_type -> threads.GetLikedThreadsRequest
-	58, // 48: threads.ThreadService.GetThreadsByHashtag:input_type -> threads.GetThreadsByHashtagRequest
-	5,  // 49: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
-	7,  // 50: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
-	9,  // 51: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
-	11, // 52: threads.ThreadService.UnrepostThread:output_type -> threads.UnrepostThreadResponse
-	13, // 53: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
-	15, // 54: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
-	17, // 55: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
-	21, // 56: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
-	23, // 57: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
-	25, // 58: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
-	27, // 59: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
-	29, // 60: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
-	31, // 61: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
-	33, // 62: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
-	35, // 63: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
-	37, // 64: threads.ThreadService.GetBookmarkedThreads:output_type -> threads.GetBookmarkedThreadsResponse
-	41, // 65: threads.ThreadService.CastPollVote:output_type -> threads.CastPollVoteResponse
-	43, // 66: threads.ThreadService.GetPollVotes:output_type -> threads.GetPollVotesResponse
-	46, // 67: threads.ThreadService.CreateCategory:output_type -> threads.CreateCategoryResponse
-	48, // 68: threads.ThreadService.GetCategory:output_type -> threads.GetCategoryResponse
-	50, // 69: threads.ThreadService.UpdateCategory:output_type -> threads.UpdateCategoryResponse
-	52, // 70: threads.ThreadService.DeleteCategory:output_type -> threads.DeleteCategoryResponse
-	54, // 71: threads.ThreadService.GetCategories:output_type -> threads.GetCategoriesResponse
-	56, // 72: threads.ThreadService.GetTrendingHashtags:output_type -> threads.GetTrendingHashtagsResponse
-	19, // 73: threads.ThreadService.GetReplyThreads:output_type -> threads.GetReplyThreadsResponse
-	39, // 74: threads.ThreadService.GetLikedThreads:output_type -> threads.GetLikedThreadsResponse
-	59, // 75: threads.ThreadService.GetThreadsByHashtag:output_type -> threads.GetThreadsByHashtagResponse
-	49, // [49:76] is the sub-list for method output_type
-	22, // [22:49] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	4,  // 7: threads.GetThreadResponse.thread:type_name -> threads.Thread
+	4,  // 8: threads.GetThreadsResponse.threads:type_name -> threads.Thread
+	4,  // 9: threads.GetRepliesResponse.replies:type_name -> threads.Thread
+	4,  // 10: threads.GetReplyThreadsResponse.threads:type_name -> threads.Thread
+	4,  // 11: threads.LikeThreadResponse.thread:type_name -> threads.Thread
+	4,  // 12: threads.UnlikeThreadResponse.thread:type_name -> threads.Thread
+	4,  // 13: threads.BookmarkThreadResponse.thread:type_name -> threads.Thread
+	4,  // 14: threads.UnbookmarkThreadResponse.thread:type_name -> threads.Thread
+	4,  // 15: threads.GetBookmarkedThreadsResponse.threads:type_name -> threads.Thread
+	4,  // 16: threads.GetLikedThreadsResponse.threads:type_name -> threads.Thread
+	4,  // 17: threads.CastPollVoteResponse.thread:type_name -> threads.Thread
+	2,  // 18: threads.GetPollVotesResponse.options:type_name -> threads.PollOption
+	45, // 19: threads.GetCategoriesResponse.categories:type_name -> threads.Category
+	58, // 20: threads.GetTrendingHashtagsResponse.hashtag_trends:type_name -> threads.HashtagTrend
+	4,  // 21: threads.GetThreadsByHashtagResponse.threads:type_name -> threads.Thread
+	1,  // 22: threads.ExploreThreadsRequest.tab:type_name -> threads.ExploreTab
+	4,  // 23: threads.ExploreThreadsResponse.threads:type_name -> threads.Thread
+	5,  // 24: threads.ThreadService.CreateThread:input_type -> threads.CreateThreadRequest
+	7,  // 25: threads.ThreadService.CreateReply:input_type -> threads.CreateReplyRequest
+	9,  // 26: threads.ThreadService.CreateRepost:input_type -> threads.CreateRepostRequest
+	11, // 27: threads.ThreadService.UnrepostThread:input_type -> threads.UnrepostThreadRequest
+	13, // 28: threads.ThreadService.GetThread:input_type -> threads.GetThreadRequest
+	15, // 29: threads.ThreadService.GetThreads:input_type -> threads.GetThreadsRequest
+	17, // 30: threads.ThreadService.GetReplies:input_type -> threads.GetRepliesRequest
+	21, // 31: threads.ThreadService.GetThreadMedia:input_type -> threads.GetThreadMediaRequest
+	23, // 32: threads.ThreadService.LikeThread:input_type -> threads.LikeThreadRequest
+	25, // 33: threads.ThreadService.UnlikeThread:input_type -> threads.UnlikeThreadRequest
+	27, // 34: threads.ThreadService.BookmarkThread:input_type -> threads.BookmarkThreadRequest
+	29, // 35: threads.ThreadService.UnbookmarkThread:input_type -> threads.UnbookmarkThreadRequest
+	31, // 36: threads.ThreadService.DeleteThread:input_type -> threads.DeleteThreadRequest
+	33, // 37: threads.ThreadService.PinThread:input_type -> threads.PinThreadRequest
+	35, // 38: threads.ThreadService.UnpinThread:input_type -> threads.UnpinThreadRequest
+	37, // 39: threads.ThreadService.GetBookmarkedThreads:input_type -> threads.GetBookmarkedThreadsRequest
+	41, // 40: threads.ThreadService.CastPollVote:input_type -> threads.CastPollVoteRequest
+	43, // 41: threads.ThreadService.GetPollVotes:input_type -> threads.GetPollVotesRequest
+	46, // 42: threads.ThreadService.CreateCategory:input_type -> threads.CreateCategoryRequest
+	48, // 43: threads.ThreadService.GetCategory:input_type -> threads.GetCategoryRequest
+	50, // 44: threads.ThreadService.UpdateCategory:input_type -> threads.UpdateCategoryRequest
+	52, // 45: threads.ThreadService.DeleteCategory:input_type -> threads.DeleteCategoryRequest
+	54, // 46: threads.ThreadService.GetCategories:input_type -> threads.GetCategoriesRequest
+	56, // 47: threads.ThreadService.GetTrendingHashtags:input_type -> threads.GetTrendingHashtagsRequest
+	19, // 48: threads.ThreadService.GetReplyThreads:input_type -> threads.GetReplyThreadsRequest
+	39, // 49: threads.ThreadService.GetLikedThreads:input_type -> threads.GetLikedThreadsRequest
+	59, // 50: threads.ThreadService.GetThreadsByHashtag:input_type -> threads.GetThreadsByHashtagRequest
+	61, // 51: threads.ThreadService.ExploreThreads:input_type -> threads.ExploreThreadsRequest
+	6,  // 52: threads.ThreadService.CreateThread:output_type -> threads.CreateThreadResponse
+	8,  // 53: threads.ThreadService.CreateReply:output_type -> threads.CreateReplyResponse
+	10, // 54: threads.ThreadService.CreateRepost:output_type -> threads.CreateRepostResponse
+	12, // 55: threads.ThreadService.UnrepostThread:output_type -> threads.UnrepostThreadResponse
+	14, // 56: threads.ThreadService.GetThread:output_type -> threads.GetThreadResponse
+	16, // 57: threads.ThreadService.GetThreads:output_type -> threads.GetThreadsResponse
+	18, // 58: threads.ThreadService.GetReplies:output_type -> threads.GetRepliesResponse
+	22, // 59: threads.ThreadService.GetThreadMedia:output_type -> threads.GetThreadMediaResponse
+	24, // 60: threads.ThreadService.LikeThread:output_type -> threads.LikeThreadResponse
+	26, // 61: threads.ThreadService.UnlikeThread:output_type -> threads.UnlikeThreadResponse
+	28, // 62: threads.ThreadService.BookmarkThread:output_type -> threads.BookmarkThreadResponse
+	30, // 63: threads.ThreadService.UnbookmarkThread:output_type -> threads.UnbookmarkThreadResponse
+	32, // 64: threads.ThreadService.DeleteThread:output_type -> threads.DeleteThreadResponse
+	34, // 65: threads.ThreadService.PinThread:output_type -> threads.PinThreadResponse
+	36, // 66: threads.ThreadService.UnpinThread:output_type -> threads.UnpinThreadResponse
+	38, // 67: threads.ThreadService.GetBookmarkedThreads:output_type -> threads.GetBookmarkedThreadsResponse
+	42, // 68: threads.ThreadService.CastPollVote:output_type -> threads.CastPollVoteResponse
+	44, // 69: threads.ThreadService.GetPollVotes:output_type -> threads.GetPollVotesResponse
+	47, // 70: threads.ThreadService.CreateCategory:output_type -> threads.CreateCategoryResponse
+	49, // 71: threads.ThreadService.GetCategory:output_type -> threads.GetCategoryResponse
+	51, // 72: threads.ThreadService.UpdateCategory:output_type -> threads.UpdateCategoryResponse
+	53, // 73: threads.ThreadService.DeleteCategory:output_type -> threads.DeleteCategoryResponse
+	55, // 74: threads.ThreadService.GetCategories:output_type -> threads.GetCategoriesResponse
+	57, // 75: threads.ThreadService.GetTrendingHashtags:output_type -> threads.GetTrendingHashtagsResponse
+	20, // 76: threads.ThreadService.GetReplyThreads:output_type -> threads.GetReplyThreadsResponse
+	40, // 77: threads.ThreadService.GetLikedThreads:output_type -> threads.GetLikedThreadsResponse
+	60, // 78: threads.ThreadService.GetThreadsByHashtag:output_type -> threads.GetThreadsByHashtagResponse
+	62, // 79: threads.ThreadService.ExploreThreads:output_type -> threads.ExploreThreadsResponse
+	52, // [52:80] is the sub-list for method output_type
+	24, // [24:52] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_threads_service_proto_threads_proto_init() }
@@ -4058,8 +4227,8 @@ func file_threads_service_proto_threads_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_threads_service_proto_threads_proto_rawDesc), len(file_threads_service_proto_threads_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   59,
+			NumEnums:      2,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

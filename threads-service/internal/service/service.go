@@ -1792,3 +1792,54 @@ func (s *ThreadsService) GetThreadsByHashtag(ctx context.Context, req *proto.Get
 		NextPageToken: nextToken,
 	}, nil
 }
+
+func (s *ThreadsService) ExploreThreads(ctx context.Context, req *proto.ExploreThreadsRequest) (*proto.ExploreThreadsResponse, error) {
+	s.logger.Debug("Fetching Explore Threads...")
+
+	if req.UserId == "" {
+		s.logger.Error("Missing user ID in ExploreThreadsRequest")
+		return nil, status.Error(codes.InvalidArgument, "User ID is required")
+	}
+
+	// Convert string userId to int
+	userID, err := strconv.Atoi(req.UserId)
+	if err != nil {
+		s.logger.Errorf("Invalid user ID format: %v", err)
+		return nil, status.Error(codes.InvalidArgument, "Invalid user ID format")
+	}
+
+	// Convert ExploreTab enum from proto to repository type
+	var exploreTab repository.ExploreTab
+	switch req.Tab {
+	case proto.ExploreTab_TOP:
+		exploreTab = repository.TOP
+	case proto.ExploreTab_LATEST:
+		exploreTab = repository.LATEST
+	default:
+		s.logger.Errorf("Invalid ExploreTab value: %v", req.Tab)
+		return nil, status.Error(codes.InvalidArgument, "Invalid tab selection")
+	}
+
+	const maxThreads = 20
+	threads, err := s.repo.ExploreThreads(ctx, req.UserId, req.SearchQuery, exploreTab)
+	if err != nil {
+		s.logger.Errorf("Failed to explore threads: %v", err)
+		return nil, status.Error(codes.Internal, "Failed to explore threads")
+	}
+
+	// Ensure the result is capped at maxThreads (repository already does this, but as a safeguard)
+	if len(threads) > maxThreads {
+		threads = threads[:maxThreads]
+	}
+
+	// Map threads to proto format
+	protoThreads := make([]*proto.Thread, len(threads))
+	for i, thread := range threads {
+		protoThreads[i] = s.mapThreadToProto(ctx, thread, userID)
+	}
+
+	s.logger.Infof("Explore threads fetched successfully: user_id=%s, tab=%v, search_query=%s, count=%d", req.UserId, req.Tab, req.SearchQuery, len(threads))
+	return &proto.ExploreThreadsResponse{
+		Threads: protoThreads,
+	}, nil
+}

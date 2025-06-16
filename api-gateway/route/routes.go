@@ -81,6 +81,7 @@ func SetupRoutes(config model.Config, logger model.Logger) *gin.Engine {
 	protected.GET("/user/search", usersClient.SearchUsersHandler())
 	protected.GET("/users/explore", usersClient.ExploreUsersHandler())
 
+	protected.GET("/threads/explore", threadsClient.ExploreThreadsHandler())
 	protected.POST("/threads/create", threadsClient.CreateThreadHandler())
 	protected.POST("/threads/reply", threadsClient.CreateReplyHandler())
 	protected.POST("/threads/repost", threadsClient.CreateRepostHandler())

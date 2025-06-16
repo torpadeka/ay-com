@@ -1711,12 +1711,35 @@ func (uc *UsersClient) ExploreUsersHandler() gin.HandlerFunc {
 			return
 		}
 
+		var page int64
+		var pageSize int64
+
 		limitStr := c.DefaultQuery("limit", "10")
 		limit, err := strconv.Atoi(limitStr)
 		if err != nil || limit <= 0 || limit > 50 {
 			uc.logger.Error("Invalid limit in ExploreUsersRequest")
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Limit must be positive and not exceed 50"})
 			return
+		}
+
+		if c.Query("page") != "" {
+			page, err = strconv.ParseInt(c.Query("page"), 10, 32)
+			if err != nil || page < 1 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid page"})
+				return
+			}
+		}
+
+		if c.Query("page_size") != "" {
+			pageSize, err = strconv.ParseInt(c.Query("page_size"), 10, 32)
+			if err != nil || pageSize < 1 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid page_size"})
+				return
+			}
+			if pageSize != 25 && pageSize != 30 && pageSize != 35 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "page_size must be 25, 30, or 35"})
+				return
+			}
 		}
 
 		var nextPageToken *string
@@ -1729,6 +1752,10 @@ func (uc *UsersClient) ExploreUsersHandler() gin.HandlerFunc {
 		req := &proto.ExploreUsersRequest{
 			Query: query,
 			Limit: int32(limit),
+			Pagination: &proto.UsersPaginationRequest{
+				Page:     int32(page),
+				PageSize: int32(pageSize),
+			},
 		}
 
 		resp, err := uc.client.ExploreUsers(context.Background(), req)

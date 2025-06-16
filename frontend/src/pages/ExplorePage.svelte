@@ -24,6 +24,8 @@
         unrepostThread,
         type Category,
         getCategories,
+        exploreThreads,
+        type ExploreThreadsResponse,
     } from "../lib/threads";
     import {
         exploreUsers,
@@ -90,23 +92,45 @@
             isFetching = true;
             if (nextToken) loadingMore = true;
 
-            const response: GetThreadsResponse = await getThreadsByHashtag({
-                hashtag: selectedHashtag,
-                pageSize: 10,
-                nextPageToken: nextToken,
-            });
+            if (selectedHashtag !== "") {
+                const response: GetThreadsResponse = await getThreadsByHashtag({
+                    hashtag: selectedHashtag,
+                    pageSize: 10,
+                    nextPageToken: nextToken,
+                });
 
-            if (!response.threads) return;
+                if (!response.threads) return;
 
-            const newThreads = response.threads;
+                const newThreads = response.threads;
 
-            if (nextToken) {
-                threads = [...threads, ...newThreads];
-            } else {
-                threads = newThreads;
+                if (nextToken) {
+                    threads = [...threads, ...newThreads];
+                } else {
+                    threads = newThreads;
+                }
+                nextPageToken = response.nextPageToken || "";
+                loading = false;
+            } else if (searchQuery !== "") {
+                if (userData) {
+                    const response: ExploreThreadsResponse =
+                        await exploreThreads({
+                            userId: userData.userId.toString(),
+                            tab:
+                                selectedHeaderTab === 1
+                                    ? "TOP"
+                                    : selectedHeaderTab === 2
+                                      ? "LATEST"
+                                      : "",
+                            searchQuery,
+                        });
+                    if (!response.threads) return;
+
+                    const newThreads = response.threads;
+
+                    threads = newThreads;
+                    loading = false;
+                }
             }
-            nextPageToken = response.nextPageToken || "";
-            loading = false;
         } catch (error) {
             console.error("Failed to fetch threads:", error);
             loading = false;
@@ -565,13 +589,14 @@
     }
 
     $effect(() => {
+        searchQuery;
         selectedHeaderTab;
         if (selectedHeaderTab === 1) {
             threads = [];
             nextPageToken = "";
             loading = true;
             scrollMessage = "";
-            if (searchQuery !== "")
+            if (searchQuery !== "") {
                 exploreUsers(searchQuery, 3)
                     .then((response) => {
                         if (response) {
@@ -580,20 +605,54 @@
                             fetchUserDataForThreads();
                         } else {
                             loading = false;
-                            scrollMessage = "Failed to load users";
                         }
                     })
                     .catch((error) => {
                         console.error("Error exploring users:", error);
                         loading = false;
-                        scrollMessage = "Failed to load users";
+                        scrollMessage = "Failed to load";
                     });
+
+                console.log("FETCHING TOP THREADS");
+                fetchThreads().then(() => {
+                    fetchUserDataForThreads(); // Ensure user data is fetched after threads
+                });
+            }
         }
     });
 </script>
 
 <main>
     <div class="main-container hide-scrollbar">
+        {#if showRepostModal}
+            <div
+                class="modal-overlay"
+                onclick={() => (showRepostModal = false)}
+                role="button"
+                tabindex="0"
+                onkeypress={(e) =>
+                    e.key === "Enter" && (showRepostModal = false)}
+            ></div>
+            <div class="modal themed-text themed-background">
+                <div class="modal-content">
+                    <div>Repost Thread</div>
+                    <textarea
+                        class="post-thread-input themed-background themed-text-invert"
+                        bind:this={repostTextareaElement}
+                        bind:value={repostInputValue}
+                        placeholder="Add something to say?"
+                    >
+                    </textarea>
+                    <div class="repost-button">
+                        <button
+                            class="blue-button"
+                            onclick={() => repostThread(selectedRepostThread)}
+                            >Repost</button
+                        >
+                    </div>
+                </div>
+            </div>
+        {/if}
         <div class="filter-section themed-background themed-text">
             <input
                 type="text"
@@ -1398,6 +1457,586 @@
                     {/each}
                 </div>
             </div>
+            {#each threads as thread}
+                <div
+                    class="thread-box"
+                    role="button"
+                    tabindex="0"
+                    onkeydown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            openThreadReply(thread.id);
+                        }
+                    }}
+                    onclick={(event) => {
+                        event.preventDefault();
+                        openThreadReply(thread.id);
+                    }}
+                >
+                    {#if userMap.get(thread.userId.toString())}
+                        <button
+                            style="all: unset;"
+                            onclick={(event) => {
+                                event.stopPropagation();
+                                openUserProfile(thread.userId);
+                            }}
+                        >
+                            <img
+                                src={userMap.get(thread.userId.toString())
+                                    ?.profilePictureUrl || "#"}
+                                alt=""
+                                class="profile-picture"
+                            />
+                        </button>
+                        <div class="thread-box-menu">
+                            <div class="thread-header">
+                                <div
+                                    class="thread-owner-info themed-text-invert"
+                                >
+                                    <button
+                                        style="all: unset;"
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                            openUserProfile(thread.userId);
+                                        }}
+                                    >
+                                        <span class="name"
+                                            >{userMap.get(
+                                                thread.userId.toString()
+                                            )?.name || "Unknown"}</span
+                                        >
+                                    </button>
+                                    <button
+                                        style="all: unset;"
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                            openUserProfile(thread.userId);
+                                        }}
+                                    >
+                                        <span class="username pale-text"
+                                            >@{userMap.get(
+                                                thread.userId.toString()
+                                            )?.username || "unknown"}</span
+                                        >
+                                    </button>
+                                    <span class="pale-text">•</span>
+                                    <span class="time pale-text"
+                                        >{formatRelativeTime(
+                                            thread.createdAt
+                                        )}</span
+                                    >
+                                </div>
+                                {#if userData?.userId.toString() === thread.userId}
+                                    <div class="more-menu">
+                                        <button
+                                            class="more-button pale-text"
+                                            onclick={(event) => {
+                                                event.stopPropagation();
+                                                toggleMoreMenu(thread.id);
+                                            }}
+                                        >
+                                            <MoreVertical size={18} />
+                                        </button>
+                                        {#if showMoreMenu.get(thread.id)}
+                                            <div
+                                                class="more-popup themed-background themed-text"
+                                            >
+                                                <button
+                                                    class="delete-button"
+                                                    onclick={(event) => {
+                                                        event.stopPropagation();
+                                                        handleDeleteThread(
+                                                            thread.id
+                                                        );
+                                                    }}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        {/if}
+                                    </div>
+                                {/if}
+                            </div>
+                            {#if thread.repostText}
+                                <div
+                                    class="thread-content themed-text-invert"
+                                    onclick={handleMentionClick}
+                                    role="button"
+                                    tabindex="0"
+                                    onkeydown={(event) => {
+                                        if (
+                                            event.key === "Enter" ||
+                                            event.key === " "
+                                        ) {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                        }
+                                    }}
+                                >
+                                    {@html formatThreadContent(
+                                        thread.repostText,
+                                        thread.hashtags,
+                                        thread.mentions,
+                                        userMap
+                                    )}
+                                </div>
+                            {/if}
+                            {#if thread.repostOfThreadId && originalThreadsMap.get(thread.repostOfThreadId)}
+                                {@const originalThread = originalThreadsMap.get(
+                                    thread.repostOfThreadId
+                                )!}
+                                {#if userMap.get(originalThread.userId.toString())}
+                                    <div
+                                        class="original-thread-box"
+                                        role="button"
+                                        tabindex="0"
+                                        onkeydown={(event) => {
+                                            if (
+                                                event.key === "Enter" ||
+                                                event.key === " "
+                                            ) {
+                                                event.preventDefault();
+                                                openThreadReply(
+                                                    thread.repostOfThreadId
+                                                );
+                                            }
+                                        }}
+                                        onclick={(event) => {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                            openThreadReply(
+                                                thread.repostOfThreadId
+                                            );
+                                        }}
+                                    >
+                                        <div class="original-thread-header">
+                                            <div
+                                                class="original-thread-owner-info themed-text-invert"
+                                            >
+                                                <button
+                                                    style="all: unset;"
+                                                    onclick={(event) => {
+                                                        event.stopPropagation();
+                                                        openUserProfile(
+                                                            originalThread.userId
+                                                        );
+                                                    }}
+                                                >
+                                                    <img
+                                                        src={userMap.get(
+                                                            originalThread.userId.toString()
+                                                        )?.profilePictureUrl}
+                                                        alt="#"
+                                                        class="profile-picture"
+                                                    />
+                                                </button>
+                                                <button
+                                                    style="all: unset;"
+                                                    onclick={(event) => {
+                                                        event.stopPropagation();
+                                                        openUserProfile(
+                                                            originalThread.userId
+                                                        );
+                                                    }}
+                                                >
+                                                    <span class="name"
+                                                        >{userMap.get(
+                                                            originalThread.userId.toString()
+                                                        )?.name ||
+                                                            "Unknown"}</span
+                                                    >
+                                                    <span
+                                                        class="username pale-text"
+                                                        >@{userMap.get(
+                                                            originalThread.userId.toString()
+                                                        )?.username ||
+                                                            "unknown"}</span
+                                                    >
+                                                </button>
+                                                <span class="pale-text">•</span>
+                                                <span class="time pale-text"
+                                                    >{formatRelativeTime(
+                                                        originalThread.createdAt
+                                                    )}</span
+                                                >
+                                            </div>
+                                        </div>
+                                        <div
+                                            class="thread-content themed-text-invert"
+                                            onclick={handleMentionClick}
+                                            role="button"
+                                            tabindex="0"
+                                            onkeydown={(event) => {
+                                                if (
+                                                    event.key === "Enter" ||
+                                                    event.key === " "
+                                                ) {
+                                                    event.preventDefault();
+                                                    event.stopPropagation();
+                                                }
+                                            }}
+                                        >
+                                            {@html formatThreadContent(
+                                                originalThread.content,
+                                                originalThread.hashtags,
+                                                originalThread.mentions,
+                                                userMap
+                                            )}
+                                        </div>
+                                        {#if originalThread.poll}
+                                            <div class="thread-poll">
+                                                <div
+                                                    class="thread-poll-question thread-poll-option-item-text"
+                                                >
+                                                    {originalThread.poll
+                                                        .question}
+                                                </div>
+                                                {#each originalThread.poll.options as option, index}
+                                                    <div
+                                                        role="button"
+                                                        tabindex="0"
+                                                        onkeydown={(event) => {
+                                                            if (
+                                                                event.key ===
+                                                                    "Enter" ||
+                                                                event.key ===
+                                                                    " "
+                                                            ) {
+                                                                event.preventDefault();
+                                                                event.stopPropagation();
+                                                                handleVote(
+                                                                    originalThread,
+                                                                    index
+                                                                );
+                                                            }
+                                                        }}
+                                                        onclick={(event) => {
+                                                            event.stopPropagation();
+                                                            handleVote(
+                                                                originalThread,
+                                                                index
+                                                            );
+                                                        }}
+                                                        class="thread-poll-option-wrapper"
+                                                    >
+                                                        <div
+                                                            class="thread-poll-option themed-background"
+                                                        >
+                                                            <div
+                                                                class="thread-poll-option-item"
+                                                            >
+                                                                <span
+                                                                    class="thread-poll-option-item themed-text"
+                                                                    >{option.text}</span
+                                                                >
+                                                                <span
+                                                                    class="themed-text"
+                                                                    >{originalThread
+                                                                        .poll
+                                                                        .percentages?.[
+                                                                        index
+                                                                    ] ||
+                                                                        0}%</span
+                                                                >
+                                                            </div>
+                                                            <div
+                                                                class={"thread-poll-option-fill " +
+                                                                    (originalThread
+                                                                        .poll
+                                                                        .userVotes &&
+                                                                    originalThread
+                                                                        .poll
+                                                                        .userVotes[
+                                                                        index
+                                                                    ]
+                                                                        ? "voted"
+                                                                        : "")}
+                                                                style={`width: ${originalThread.poll.percentages?.[index] ?? 0}%;`}
+                                                            ></div>
+                                                        </div>
+                                                    </div>
+                                                {/each}
+                                            </div>
+                                        {/if}
+                                        {#if originalThread.fileUrls && originalThread.fileUrls.length > 0}
+                                            <div class="thread-media-wrapper">
+                                                <div class="thread-media">
+                                                    {#each originalThread.fileUrls as url, index}
+                                                        <div
+                                                            class="media-item-container"
+                                                            class:span-full={originalThread
+                                                                .fileUrls
+                                                                .length %
+                                                                2 !==
+                                                                0 &&
+                                                                index ===
+                                                                    originalThread
+                                                                        .fileUrls
+                                                                        .length -
+                                                                        1}
+                                                        >
+                                                            {#if getMediaType(url) === "image" || getMediaType(url) === "gif"}
+                                                                <img
+                                                                    src={url}
+                                                                    alt="Media"
+                                                                    class="media-item"
+                                                                />
+                                                            {:else if getMediaType(url) === "video"}
+                                                                <video
+                                                                    controls
+                                                                    class="media-item"
+                                                                >
+                                                                    <track
+                                                                        kind="captions"
+                                                                    />
+                                                                    <source
+                                                                        src={url}
+                                                                        type="video/mp4"
+                                                                    />
+                                                                    Your browser
+                                                                    does not support
+                                                                    the video tag.
+                                                                </video>
+                                                            {/if}
+                                                        </div>
+                                                    {/each}
+                                                </div>
+                                            </div>
+                                        {/if}
+                                        {#if originalThread.categories && originalThread.categories.length > 0}
+                                            <div class="categories">
+                                                {#each originalThread.categories as category}
+                                                    {#if categories.length > 0}
+                                                        <span
+                                                            class="category-tag"
+                                                            >{categories.filter(
+                                                                (cat) =>
+                                                                    cat.id ===
+                                                                    category
+                                                            )[0].name}</span
+                                                        >
+                                                    {/if}
+                                                {/each}
+                                            </div>
+                                        {/if}
+                                    </div>
+                                {/if}
+                            {:else}
+                                <div
+                                    class="thread-content themed-text-invert"
+                                    onclick={handleMentionClick}
+                                    role="button"
+                                    tabindex="0"
+                                    onkeydown={(event) => {
+                                        if (
+                                            event.key === "Enter" ||
+                                            event.key === " "
+                                        ) {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                        }
+                                    }}
+                                >
+                                    {@html formatThreadContent(
+                                        thread.content,
+                                        thread.hashtags,
+                                        thread.mentions,
+                                        userMap
+                                    )}
+                                </div>
+                                {#if thread.poll}
+                                    <div class="thread-poll">
+                                        <div
+                                            class="thread-poll-question thread-poll-option-item-text"
+                                        >
+                                            {thread.poll.question}
+                                        </div>
+                                        {#each thread.poll.options as option, index}
+                                            <div
+                                                role="button"
+                                                tabindex="0"
+                                                onkeydown={(event) => {
+                                                    if (
+                                                        event.key === "Enter" ||
+                                                        event.key === " "
+                                                    ) {
+                                                        event.preventDefault();
+                                                        event.stopPropagation();
+                                                        handleVote(
+                                                            thread,
+                                                            index
+                                                        );
+                                                    }
+                                                }}
+                                                onclick={(event) => {
+                                                    event.stopPropagation();
+                                                    handleVote(thread, index);
+                                                }}
+                                                class="thread-poll-option-wrapper"
+                                            >
+                                                <div
+                                                    class="thread-poll-option themed-background"
+                                                >
+                                                    <div
+                                                        class="thread-poll-option-item"
+                                                    >
+                                                        <span
+                                                            class="thread-poll-option-item themed-text"
+                                                            >{option.text}</span
+                                                        >
+                                                        <span
+                                                            class="themed-text"
+                                                            >{thread.poll
+                                                                .percentages?.[
+                                                                index
+                                                            ] || 0}%</span
+                                                        >
+                                                    </div>
+                                                    <div
+                                                        class={"thread-poll-option-fill " +
+                                                            (thread.poll
+                                                                .userVotes &&
+                                                            thread.poll
+                                                                .userVotes[
+                                                                index
+                                                            ]
+                                                                ? "voted"
+                                                                : "")}
+                                                        style={`width: ${thread.poll.percentages?.[index] ?? 0}%;`}
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                        {/each}
+                                    </div>
+                                {/if}
+                                {#if thread.fileUrls && thread.fileUrls.length > 0}
+                                    <div class="thread-media-wrapper">
+                                        <div class="thread-media">
+                                            {#each thread.fileUrls as url, index}
+                                                <div
+                                                    class="media-item-container"
+                                                    class:span-full={thread
+                                                        .fileUrls.length %
+                                                        2 !==
+                                                        0 &&
+                                                        index ===
+                                                            thread.fileUrls
+                                                                .length -
+                                                                1}
+                                                >
+                                                    {#if getMediaType(url) === "image" || getMediaType(url) === "gif"}
+                                                        <img
+                                                            src={url}
+                                                            alt="Media"
+                                                            class="media-item"
+                                                        />
+                                                    {:else if getMediaType(url) === "video"}
+                                                        <video
+                                                            controls
+                                                            class="media-item"
+                                                        >
+                                                            <track
+                                                                kind="captions"
+                                                            />
+                                                            <source
+                                                                src={url}
+                                                                type="video/mp4"
+                                                            />
+                                                            Your browser does not
+                                                            support the video tag.
+                                                        </video>
+                                                    {/if}
+                                                </div>
+                                            {/each}
+                                        </div>
+                                    </div>
+                                {/if}
+                                {#if thread.categories && thread.categories.length > 0}
+                                    <div class="categories">
+                                        {#each thread.categories as category}
+                                            {#if categories.length > 0}
+                                                <span class="category-tag"
+                                                    >{categories.filter(
+                                                        (cat) =>
+                                                            cat.id === category
+                                                    )[0].name}</span
+                                                >
+                                            {/if}
+                                        {/each}
+                                    </div>
+                                {/if}
+                            {/if}
+                            <div class="thread-options">
+                                <div class="thread-info">
+                                    <button
+                                        class={"reply thread-action pale-text " +
+                                            (thread.isReplied ? "replied" : "")}
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                        }}
+                                    >
+                                        <MessageCircle size={17} />
+                                        <span>{thread.replyCount}</span>
+                                    </button>
+                                    {#if !thread.repostOfThreadId}
+                                        <button
+                                            class={"repost thread-action pale-text " +
+                                                (thread.isReposted
+                                                    ? "reposted"
+                                                    : "")}
+                                            onclick={async (event) => {
+                                                event.stopPropagation();
+                                                if (!thread.isReposted) {
+                                                    selectedRepostThread =
+                                                        thread.id;
+                                                    showRepostModal = true;
+                                                } else {
+                                                    await handleUnrepostThread(
+                                                        thread.id.toString()
+                                                    );
+                                                }
+                                            }}
+                                        >
+                                            <Repeat2 size={20} />
+                                            <span>{thread.repostCount}</span>
+                                        </button>
+                                    {/if}
+                                    <button
+                                        class={"like thread-action pale-text " +
+                                            (thread.isLiked ? "liked" : "")}
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                            if (!thread.isLiked)
+                                                handleLike(thread.id);
+                                            else handleUnlike(thread.id);
+                                        }}
+                                    >
+                                        <Heart size={17} />
+                                        <span>{thread.likeCount}</span>
+                                    </button>
+                                </div>
+                                <div>
+                                    <button
+                                        class={"bookmark thread-action pale-text " +
+                                            (thread.isBookmarked
+                                                ? "bookmarked"
+                                                : "")}
+                                        onclick={(event) => {
+                                            event.stopPropagation();
+                                            if (!thread.isBookmarked)
+                                                handleBookmark(thread.id);
+                                            else handleUnbookmark(thread.id);
+                                        }}
+                                    >
+                                        <Bookmark size={20} />
+                                        <span>{thread.bookmarkCount}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {/if}
+                </div>
+            {/each}
         {/if}
     </div>
 </main>

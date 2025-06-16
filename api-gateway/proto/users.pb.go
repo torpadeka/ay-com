@@ -2953,17 +2953,140 @@ func (x *UpdateUserProfileResponse) GetMessage() string {
 	return ""
 }
 
-type ExploreUsersRequest struct {
+type UsersPaginationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`  // Search term (e.g., username or name)
-	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"` // Maximum number of users to return
+	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`                         // Page number (1-based)
+	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"` // Number of items per page (25, 30, or 35)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UsersPaginationRequest) Reset() {
+	*x = UsersPaginationRequest{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsersPaginationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsersPaginationRequest) ProtoMessage() {}
+
+func (x *UsersPaginationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsersPaginationRequest.ProtoReflect.Descriptor instead.
+func (*UsersPaginationRequest) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *UsersPaginationRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *UsersPaginationRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+// Pagination response metadata.
+type UsersPaginationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	TotalPages    int32                  `protobuf:"varint,3,opt,name=total_pages,json=totalPages,proto3" json:"total_pages,omitempty"`
+	TotalItems    int64                  `protobuf:"varint,4,opt,name=total_items,json=totalItems,proto3" json:"total_items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UsersPaginationResponse) Reset() {
+	*x = UsersPaginationResponse{}
+	mi := &file_api_gateway_proto_users_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UsersPaginationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UsersPaginationResponse) ProtoMessage() {}
+
+func (x *UsersPaginationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_gateway_proto_users_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UsersPaginationResponse.ProtoReflect.Descriptor instead.
+func (*UsersPaginationResponse) Descriptor() ([]byte, []int) {
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *UsersPaginationResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *UsersPaginationResponse) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *UsersPaginationResponse) GetTotalPages() int32 {
+	if x != nil {
+		return x.TotalPages
+	}
+	return 0
+}
+
+func (x *UsersPaginationResponse) GetTotalItems() int64 {
+	if x != nil {
+		return x.TotalItems
+	}
+	return 0
+}
+
+type ExploreUsersRequest struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Query         string                  `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`                                        // Search term (e.g., username or name)
+	Limit         int32                   `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`                                       // Maximum number of users to return
+	NextPageToken string                  `protobuf:"bytes,3,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"` // Cursor for pagination
+	Pagination    *UsersPaginationRequest `protobuf:"bytes,4,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ExploreUsersRequest) Reset() {
 	*x = ExploreUsersRequest{}
-	mi := &file_api_gateway_proto_users_proto_msgTypes[47]
+	mi := &file_api_gateway_proto_users_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2975,7 +3098,7 @@ func (x *ExploreUsersRequest) String() string {
 func (*ExploreUsersRequest) ProtoMessage() {}
 
 func (x *ExploreUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_gateway_proto_users_proto_msgTypes[47]
+	mi := &file_api_gateway_proto_users_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2988,7 +3111,7 @@ func (x *ExploreUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExploreUsersRequest.ProtoReflect.Descriptor instead.
 func (*ExploreUsersRequest) Descriptor() ([]byte, []int) {
-	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{47}
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ExploreUsersRequest) GetQuery() string {
@@ -3005,16 +3128,32 @@ func (x *ExploreUsersRequest) GetLimit() int32 {
 	return 0
 }
 
+func (x *ExploreUsersRequest) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *ExploreUsersRequest) GetPagination() *UsersPaginationRequest {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
 type ExploreUsersResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Users         []*UserInfo            `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"` // List of matching user profiles
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Users         []*UserInfo              `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`                                        // List of matching user profiles
+	NextPageToken string                   `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"` // Cursor for pagination
+	Pagination    *UsersPaginationResponse `protobuf:"bytes,3,opt,name=pagination,proto3" json:"pagination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ExploreUsersResponse) Reset() {
 	*x = ExploreUsersResponse{}
-	mi := &file_api_gateway_proto_users_proto_msgTypes[48]
+	mi := &file_api_gateway_proto_users_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3026,7 +3165,7 @@ func (x *ExploreUsersResponse) String() string {
 func (*ExploreUsersResponse) ProtoMessage() {}
 
 func (x *ExploreUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_gateway_proto_users_proto_msgTypes[48]
+	mi := &file_api_gateway_proto_users_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3039,12 +3178,26 @@ func (x *ExploreUsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExploreUsersResponse.ProtoReflect.Descriptor instead.
 func (*ExploreUsersResponse) Descriptor() ([]byte, []int) {
-	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{48}
+	return file_api_gateway_proto_users_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ExploreUsersResponse) GetUsers() []*UserInfo {
 	if x != nil {
 		return x.Users
+	}
+	return nil
+}
+
+func (x *ExploreUsersResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *ExploreUsersResponse) GetPagination() *UsersPaginationResponse {
+	if x != nil {
+		return x.Pagination
 	}
 	return nil
 }
@@ -3281,12 +3434,30 @@ const file_api_gateway_proto_users_proto_rawDesc = "" +
 	"banner_url\x18\t \x01(\tR\tbannerUrl\"O\n" +
 	"\x19UpdateUserProfileResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"A\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"I\n" +
+	"\x16UsersPaginationRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"\x8c\x01\n" +
+	"\x17UsersPaginationResponse\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1f\n" +
+	"\vtotal_pages\x18\x03 \x01(\x05R\n" +
+	"totalPages\x12\x1f\n" +
+	"\vtotal_items\x18\x04 \x01(\x03R\n" +
+	"totalItems\"\xa8\x01\n" +
 	"\x13ExploreUsersRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\"=\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12&\n" +
+	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\x12=\n" +
+	"\n" +
+	"pagination\x18\x04 \x01(\v2\x1d.users.UsersPaginationRequestR\n" +
+	"pagination\"\xa5\x01\n" +
 	"\x14ExploreUsersResponse\x12%\n" +
-	"\x05users\x18\x01 \x03(\v2\x0f.users.UserInfoR\x05users2\xec\x0e\n" +
+	"\x05users\x18\x01 \x03(\v2\x0f.users.UserInfoR\x05users\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12>\n" +
+	"\n" +
+	"pagination\x18\x03 \x01(\v2\x1e.users.UsersPaginationResponseR\n" +
+	"pagination2\xec\x0e\n" +
 	"\fUsersService\x12?\n" +
 	"\fRegisterUser\x12\x16.users.RegisterRequest\x1a\x17.users.RegisterResponse\x126\n" +
 	"\tLoginUser\x12\x13.users.LoginRequest\x1a\x14.users.LoginResponse\x12F\n" +
@@ -3327,7 +3498,7 @@ func file_api_gateway_proto_users_proto_rawDescGZIP() []byte {
 	return file_api_gateway_proto_users_proto_rawDescData
 }
 
-var file_api_gateway_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_api_gateway_proto_users_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
 var file_api_gateway_proto_users_proto_goTypes = []any{
 	(*GoogleLoginRequest)(nil),             // 0: users.GoogleLoginRequest
 	(*GoogleLoginResponse)(nil),            // 1: users.GoogleLoginResponse
@@ -3376,68 +3547,72 @@ var file_api_gateway_proto_users_proto_goTypes = []any{
 	(*GetTopUsersByFollowersResponse)(nil), // 44: users.GetTopUsersByFollowersResponse
 	(*UpdateUserProfileRequest)(nil),       // 45: users.UpdateUserProfileRequest
 	(*UpdateUserProfileResponse)(nil),      // 46: users.UpdateUserProfileResponse
-	(*ExploreUsersRequest)(nil),            // 47: users.ExploreUsersRequest
-	(*ExploreUsersResponse)(nil),           // 48: users.ExploreUsersResponse
+	(*UsersPaginationRequest)(nil),         // 47: users.UsersPaginationRequest
+	(*UsersPaginationResponse)(nil),        // 48: users.UsersPaginationResponse
+	(*ExploreUsersRequest)(nil),            // 49: users.ExploreUsersRequest
+	(*ExploreUsersResponse)(nil),           // 50: users.ExploreUsersResponse
 }
 var file_api_gateway_proto_users_proto_depIdxs = []int32{
 	38, // 0: users.GetFollowersResponse.followers:type_name -> users.UserInfo
 	38, // 1: users.GetFollowingResponse.following:type_name -> users.UserInfo
 	38, // 2: users.SearchUsersResponse.users:type_name -> users.UserInfo
 	38, // 3: users.GetTopUsersByFollowersResponse.users:type_name -> users.UserInfo
-	38, // 4: users.ExploreUsersResponse.users:type_name -> users.UserInfo
-	2,  // 5: users.UsersService.RegisterUser:input_type -> users.RegisterRequest
-	4,  // 6: users.UsersService.LoginUser:input_type -> users.LoginRequest
-	6,  // 7: users.UsersService.GetUserByToken:input_type -> users.GetUserByTokenRequest
-	8,  // 8: users.UsersService.VerifyUser:input_type -> users.VerifyRequest
-	10, // 9: users.UsersService.ResendVerificationCode:input_type -> users.ResendRequest
-	12, // 10: users.UsersService.CheckAvailability:input_type -> users.CheckAvailabilityRequest
-	14, // 11: users.UsersService.GetSecurityQuestion:input_type -> users.GetSecurityQuestionRequest
-	16, // 12: users.UsersService.ValidateSecurityAnswer:input_type -> users.ValidateSecurityAnswerRequest
-	18, // 13: users.UsersService.ResetPassword:input_type -> users.ResetPasswordRequest
-	0,  // 14: users.UsersService.GoogleLogin:input_type -> users.GoogleLoginRequest
-	20, // 15: users.UsersService.VerifySession:input_type -> users.VerifySessionRequest
-	22, // 16: users.UsersService.RefreshToken:input_type -> users.RefreshTokenRequest
-	24, // 17: users.UsersService.CompleteGoogleUserData:input_type -> users.CompleteGoogleUserDataRequest
-	26, // 18: users.UsersService.GetUserById:input_type -> users.GetUserByIdRequest
-	28, // 19: users.UsersService.GetFollowers:input_type -> users.GetFollowersRequest
-	30, // 20: users.UsersService.GetFollowing:input_type -> users.GetFollowingRequest
-	32, // 21: users.UsersService.FollowUser:input_type -> users.FollowUserRequest
-	34, // 22: users.UsersService.UnfollowUser:input_type -> users.UnfollowUserRequest
-	36, // 23: users.UsersService.CheckFollowStatus:input_type -> users.CheckFollowStatusRequest
-	39, // 24: users.UsersService.GetUserByUsername:input_type -> users.GetUserByUsernameRequest
-	41, // 25: users.UsersService.SearchUsers:input_type -> users.SearchUsersRequest
-	43, // 26: users.UsersService.GetTopUsersByFollowers:input_type -> users.GetTopUsersByFollowersRequest
-	45, // 27: users.UsersService.UpdateUserProfile:input_type -> users.UpdateUserProfileRequest
-	47, // 28: users.UsersService.ExploreUsers:input_type -> users.ExploreUsersRequest
-	3,  // 29: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
-	5,  // 30: users.UsersService.LoginUser:output_type -> users.LoginResponse
-	7,  // 31: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
-	9,  // 32: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
-	11, // 33: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
-	13, // 34: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse
-	15, // 35: users.UsersService.GetSecurityQuestion:output_type -> users.GetSecurityQuestionResponse
-	17, // 36: users.UsersService.ValidateSecurityAnswer:output_type -> users.ValidateSecurityAnswerResponse
-	19, // 37: users.UsersService.ResetPassword:output_type -> users.ResetPasswordResponse
-	1,  // 38: users.UsersService.GoogleLogin:output_type -> users.GoogleLoginResponse
-	21, // 39: users.UsersService.VerifySession:output_type -> users.VerifySessionResponse
-	23, // 40: users.UsersService.RefreshToken:output_type -> users.RefreshTokenResponse
-	25, // 41: users.UsersService.CompleteGoogleUserData:output_type -> users.CompleteGoogleUserDataResponse
-	27, // 42: users.UsersService.GetUserById:output_type -> users.GetUserByIdResponse
-	29, // 43: users.UsersService.GetFollowers:output_type -> users.GetFollowersResponse
-	31, // 44: users.UsersService.GetFollowing:output_type -> users.GetFollowingResponse
-	33, // 45: users.UsersService.FollowUser:output_type -> users.FollowUserResponse
-	35, // 46: users.UsersService.UnfollowUser:output_type -> users.UnfollowUserResponse
-	37, // 47: users.UsersService.CheckFollowStatus:output_type -> users.CheckFollowStatusResponse
-	40, // 48: users.UsersService.GetUserByUsername:output_type -> users.GetUserByUsernameResponse
-	42, // 49: users.UsersService.SearchUsers:output_type -> users.SearchUsersResponse
-	44, // 50: users.UsersService.GetTopUsersByFollowers:output_type -> users.GetTopUsersByFollowersResponse
-	46, // 51: users.UsersService.UpdateUserProfile:output_type -> users.UpdateUserProfileResponse
-	48, // 52: users.UsersService.ExploreUsers:output_type -> users.ExploreUsersResponse
-	29, // [29:53] is the sub-list for method output_type
-	5,  // [5:29] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	47, // 4: users.ExploreUsersRequest.pagination:type_name -> users.UsersPaginationRequest
+	38, // 5: users.ExploreUsersResponse.users:type_name -> users.UserInfo
+	48, // 6: users.ExploreUsersResponse.pagination:type_name -> users.UsersPaginationResponse
+	2,  // 7: users.UsersService.RegisterUser:input_type -> users.RegisterRequest
+	4,  // 8: users.UsersService.LoginUser:input_type -> users.LoginRequest
+	6,  // 9: users.UsersService.GetUserByToken:input_type -> users.GetUserByTokenRequest
+	8,  // 10: users.UsersService.VerifyUser:input_type -> users.VerifyRequest
+	10, // 11: users.UsersService.ResendVerificationCode:input_type -> users.ResendRequest
+	12, // 12: users.UsersService.CheckAvailability:input_type -> users.CheckAvailabilityRequest
+	14, // 13: users.UsersService.GetSecurityQuestion:input_type -> users.GetSecurityQuestionRequest
+	16, // 14: users.UsersService.ValidateSecurityAnswer:input_type -> users.ValidateSecurityAnswerRequest
+	18, // 15: users.UsersService.ResetPassword:input_type -> users.ResetPasswordRequest
+	0,  // 16: users.UsersService.GoogleLogin:input_type -> users.GoogleLoginRequest
+	20, // 17: users.UsersService.VerifySession:input_type -> users.VerifySessionRequest
+	22, // 18: users.UsersService.RefreshToken:input_type -> users.RefreshTokenRequest
+	24, // 19: users.UsersService.CompleteGoogleUserData:input_type -> users.CompleteGoogleUserDataRequest
+	26, // 20: users.UsersService.GetUserById:input_type -> users.GetUserByIdRequest
+	28, // 21: users.UsersService.GetFollowers:input_type -> users.GetFollowersRequest
+	30, // 22: users.UsersService.GetFollowing:input_type -> users.GetFollowingRequest
+	32, // 23: users.UsersService.FollowUser:input_type -> users.FollowUserRequest
+	34, // 24: users.UsersService.UnfollowUser:input_type -> users.UnfollowUserRequest
+	36, // 25: users.UsersService.CheckFollowStatus:input_type -> users.CheckFollowStatusRequest
+	39, // 26: users.UsersService.GetUserByUsername:input_type -> users.GetUserByUsernameRequest
+	41, // 27: users.UsersService.SearchUsers:input_type -> users.SearchUsersRequest
+	43, // 28: users.UsersService.GetTopUsersByFollowers:input_type -> users.GetTopUsersByFollowersRequest
+	45, // 29: users.UsersService.UpdateUserProfile:input_type -> users.UpdateUserProfileRequest
+	49, // 30: users.UsersService.ExploreUsers:input_type -> users.ExploreUsersRequest
+	3,  // 31: users.UsersService.RegisterUser:output_type -> users.RegisterResponse
+	5,  // 32: users.UsersService.LoginUser:output_type -> users.LoginResponse
+	7,  // 33: users.UsersService.GetUserByToken:output_type -> users.GetUserResponse
+	9,  // 34: users.UsersService.VerifyUser:output_type -> users.VerifyResponse
+	11, // 35: users.UsersService.ResendVerificationCode:output_type -> users.ResendResponse
+	13, // 36: users.UsersService.CheckAvailability:output_type -> users.CheckAvailabilityResponse
+	15, // 37: users.UsersService.GetSecurityQuestion:output_type -> users.GetSecurityQuestionResponse
+	17, // 38: users.UsersService.ValidateSecurityAnswer:output_type -> users.ValidateSecurityAnswerResponse
+	19, // 39: users.UsersService.ResetPassword:output_type -> users.ResetPasswordResponse
+	1,  // 40: users.UsersService.GoogleLogin:output_type -> users.GoogleLoginResponse
+	21, // 41: users.UsersService.VerifySession:output_type -> users.VerifySessionResponse
+	23, // 42: users.UsersService.RefreshToken:output_type -> users.RefreshTokenResponse
+	25, // 43: users.UsersService.CompleteGoogleUserData:output_type -> users.CompleteGoogleUserDataResponse
+	27, // 44: users.UsersService.GetUserById:output_type -> users.GetUserByIdResponse
+	29, // 45: users.UsersService.GetFollowers:output_type -> users.GetFollowersResponse
+	31, // 46: users.UsersService.GetFollowing:output_type -> users.GetFollowingResponse
+	33, // 47: users.UsersService.FollowUser:output_type -> users.FollowUserResponse
+	35, // 48: users.UsersService.UnfollowUser:output_type -> users.UnfollowUserResponse
+	37, // 49: users.UsersService.CheckFollowStatus:output_type -> users.CheckFollowStatusResponse
+	40, // 50: users.UsersService.GetUserByUsername:output_type -> users.GetUserByUsernameResponse
+	42, // 51: users.UsersService.SearchUsers:output_type -> users.SearchUsersResponse
+	44, // 52: users.UsersService.GetTopUsersByFollowers:output_type -> users.GetTopUsersByFollowersResponse
+	46, // 53: users.UsersService.UpdateUserProfile:output_type -> users.UpdateUserProfileResponse
+	50, // 54: users.UsersService.ExploreUsers:output_type -> users.ExploreUsersResponse
+	31, // [31:55] is the sub-list for method output_type
+	7,  // [7:31] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_api_gateway_proto_users_proto_init() }
@@ -3451,7 +3626,7 @@ func file_api_gateway_proto_users_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_gateway_proto_users_proto_rawDesc), len(file_api_gateway_proto_users_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   49,
+			NumMessages:   51,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -1763,3 +1763,92 @@ export async function getThreadsByHashtag(
         }
     });
 }
+
+export interface ExploreThreadsResponse {
+    threads: Thread[];
+}
+
+export async function exploreThreads(params: {
+    userId: string;
+    tab: string;
+    searchQuery: string;
+}): Promise<ExploreThreadsResponse> {
+    return makeAuthenticatedRequest(async (accessToken) => {
+        console.log("FETCHING EXPLORE THREADS");
+        try {
+            const response = await api.get("/threads/explore", {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                withCredentials: true,
+                params: {
+                    user_id: params.userId,
+                    tab: params.tab,
+                    search_query: params.searchQuery,
+                },
+            });
+
+            if (response.status !== 200) {
+                throw new Error("Failed to fetch threads");
+            }
+
+            if (response.data.threads)
+                return {
+                    threads: response.data.threads.map(
+                        (thread: RawThreadResponse) => ({
+                            id: thread.id,
+                            userId: thread.user_id || "",
+                            content: thread.content || "",
+                            poll: thread.poll
+                                ? {
+                                      id: thread.poll.id || "",
+                                      question: thread.poll.question || "",
+                                      options:
+                                          thread.poll.options.map((opt) => ({
+                                              id: opt.id,
+                                              text: opt.text,
+                                          })) || [],
+                                      percentages:
+                                          thread.poll.percentages || [],
+                                      userVotes: thread.poll.user_votes || [],
+                                  }
+                                : undefined,
+                            fileUrls: thread.file_urls || [],
+                            createdAt: thread.created_at || "",
+                            isAdvertisement: thread.is_advertisement,
+                            replyToThreadId: thread.reply_to_thread_id,
+                            repostOfThreadId: thread.repost_of_thread_id,
+                            repostText: thread.repost_text,
+                            categories: thread.categories || [],
+                            replyPolicy: thread.reply_policy || "",
+                            likeCount: thread.like_count ?? 0,
+                            repostCount: thread.repost_count ?? 0,
+                            bookmarkCount: thread.bookmark_count ?? 0,
+                            replyCount: thread.reply_count ?? 0,
+                            isPinned: thread.is_pinned,
+                            isLiked: thread.is_liked,
+                            isBookmarked: thread.is_bookmarked,
+                            communityId: thread.community_id,
+                            isReplied: thread.is_replied,
+                            isReposted: thread.is_reposted,
+                            hashtags: thread.hashtags || [],
+                            mentions: thread.mentions || [],
+                        })
+                    ),
+                    nextPageToken: response.data.nextPageToken,
+                };
+            else
+                return {
+                    threads: [],
+                    nextPageToken: response.data.next_page_token,
+                };
+        } catch (error: unknown) {
+            if (error instanceof AxiosError) {
+                throw new Error(
+                    error.response?.data?.error || "Failed to fetch threads"
+                );
+            }
+            throw new Error("Failed to fetch threads");
+        }
+    });
+}

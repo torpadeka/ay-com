@@ -1610,3 +1610,70 @@ func (tc *ThreadsClient) GetThreadsByHashtagHandler() gin.HandlerFunc {
 		})
 	}
 }
+
+// @Summary      Explore threads
+// @Description  Retrieves a list of threads based on the selected tab (TOP or LATEST) and optional search query.
+// @Tags         Threads
+// @Produce      json
+// @Param        user_id      query  string  true  "User ID"
+// @Param        tab          query  string  true  "Tab to explore (TOP or LATEST)"
+// @Param        search_query query  string  false  "Search query to filter threads by content"
+// @Success      200  {object}  gin.H  "List of explored threads"
+// @Failure      400  {object}  model.ErrorResponse  "Bad request - missing user_id or invalid tab"
+// @Failure      500  {object}  model.ErrorResponse  "Internal server error"
+// @Router       /api/threads/explore [get]
+func (tc *ThreadsClient) ExploreThreadsHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userID := c.Query("user_id")
+		tab := c.Query("tab")
+		searchQuery := c.Query("search_query")
+
+		if userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "user_id is required"})
+			return
+		}
+
+		if tab == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "tab is required"})
+			return
+		}
+
+		// Validate and convert tab to proto.ExploreTab
+		var exploreTab proto.ExploreTab
+		switch strings.ToUpper(tab) {
+		case "TOP":
+			exploreTab = proto.ExploreTab_TOP
+		case "LATEST":
+			exploreTab = proto.ExploreTab_LATEST
+		default:
+			c.JSON(http.StatusBadRequest, gin.H{"error": "tab must be TOP or LATEST"})
+			return
+		}
+
+		req := &proto.ExploreThreadsRequest{
+			UserId:      userID,
+			Tab:         exploreTab,
+			SearchQuery: searchQuery,
+		}
+
+		resp, err := tc.client.ExploreThreads(c.Request.Context(), req)
+		if err != nil {
+			if st, ok := status.FromError(err); ok {
+				switch st.Code() {
+				case codes.InvalidArgument:
+					c.JSON(http.StatusBadRequest, gin.H{"error": st.Message()})
+				default:
+					c.JSON(http.StatusInternalServerError, gin.H{"error": st.Message()})
+				}
+			} else {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			}
+			return
+		}
+
+		// Map the response
+		c.JSON(http.StatusOK, gin.H{
+			"threads": mapThreadsResponse(resp.Threads),
+		})
+	}
+}

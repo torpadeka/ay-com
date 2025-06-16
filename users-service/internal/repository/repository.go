@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -312,6 +313,126 @@ func (r *UserRepository) ExploreUsers(ctx context.Context, query string, limit i
 	}
 
 	return results, nil
+}
+
+// ExploreUsersWithPagination handles paginated fuzzy search for users using Damerau-Levenshtein.
+func (r *UserRepository) ExploreUsersWithPagination(ctx context.Context, query string, page int, pageSize int, nextPageToken string) ([]*model.User, string, int64, error) {
+	var allUsers []*model.User
+
+	// 1. Fetch a broad, relevant set of candidate users, dynamically calculating their follower count.
+	if err := r.db.WithContext(ctx).
+		Model(&model.User{}).
+		Select("users.*, COUNT(follows.follower_id) as follower_count").
+		Joins("LEFT JOIN follows ON follows.following_id = users.id").
+		Group("users.id").
+		Order("follower_count DESC").
+		Limit(1000).
+		Find(&allUsers).Error; err != nil {
+		return nil, "", 0, fmt.Errorf("failed to fetch initial user set: %w", err)
+	}
+
+	if query == "" {
+		totalItems := int64(len(allUsers))
+		startIdx := (page - 1) * pageSize
+		endIdx := min(startIdx+pageSize, len(allUsers))
+		if startIdx >= len(allUsers) {
+			return []*model.User{}, "", totalItems, nil
+		}
+		results := allUsers[startIdx:endIdx]
+		nextToken := ""
+		if endIdx < len(allUsers) {
+			nextToken = strconv.Itoa(allUsers[endIdx-1].ID)
+		}
+		return results, nextToken, totalItems, nil
+	}
+
+	query = strings.ToLower(query)
+
+	type UserRelevance struct {
+		User          *model.User
+		Distance      int
+		IsSubstring   bool
+		FollowerCount int
+	}
+	var rankedUsers []UserRelevance
+
+	// 2. Calculate distance and filter out irrelevant results using Damerau-Levenshtein.
+	for _, user := range allUsers {
+		username := strings.ToLower(user.Username)
+		name := strings.ToLower(user.Name)
+
+		// Relevance Threshold Logic (unchanged)
+		var maxAllowedDistance int
+		queryLen := len(query)
+		if queryLen <= 4 {
+			maxAllowedDistance = 1
+		} else if queryLen <= 8 {
+			maxAllowedDistance = 2
+		} else {
+			maxAllowedDistance = 3
+		}
+
+		usernameDist := damerauLevenshtein(query, username)
+		nameDist := damerauLevenshtein(query, name)
+		minDist := min(usernameDist, nameDist)
+
+		isSubstring := strings.Contains(username, query) || strings.Contains(name, query)
+
+		if isSubstring || minDist <= maxAllowedDistance {
+			rankedUsers = append(rankedUsers, UserRelevance{
+				User:          user,
+				Distance:      minDist,
+				IsSubstring:   isSubstring,
+				FollowerCount: len(user.Followers), // Note: Ensure Followers is loaded or use follower_count
+			})
+		}
+	}
+
+	// 3. Sort the filtered, relevant users using Damerau-Levenshtein criteria.
+	sort.Slice(rankedUsers, func(i, j int) bool {
+		if rankedUsers[i].IsSubstring != rankedUsers[j].IsSubstring {
+			return rankedUsers[i].IsSubstring
+		}
+		if rankedUsers[i].Distance != rankedUsers[j].Distance {
+			return rankedUsers[i].Distance < rankedUsers[j].Distance
+		}
+		return rankedUsers[i].FollowerCount > rankedUsers[j].FollowerCount
+	})
+
+	// 4. Apply pagination
+	totalItems := int64(len(rankedUsers))
+	startIdx := 0
+	if nextPageToken != "" {
+		lastID, err := strconv.Atoi(nextPageToken)
+		if err != nil {
+			return nil, "", 0, fmt.Errorf("invalid next_page_token: %w", err)
+		}
+		for i, user := range rankedUsers {
+			if user.User.ID == lastID {
+				startIdx = i + 1
+				break
+			}
+		}
+	} else {
+		startIdx = (page - 1) * pageSize
+	}
+
+	endIdx := min(startIdx+pageSize, len(rankedUsers))
+	if startIdx >= len(rankedUsers) {
+		return []*model.User{}, "", totalItems, nil
+	}
+	results := make([]*model.User, 0, pageSize)
+	for i := startIdx; i < endIdx; i++ {
+		results = append(results, rankedUsers[i].User)
+	}
+
+	// Generate next_page_token if more results exist
+	nextToken := ""
+	if endIdx < len(rankedUsers) {
+		nextToken = strconv.Itoa(rankedUsers[endIdx-1].User.ID)
+	}
+
+	return results, nextToken, totalItems, nil
 }
 
 // damerauLevenshtein calculates the Damerau-Levenshtein distance between two strings.

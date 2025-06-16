@@ -1307,15 +1307,48 @@ func (s *UsersService) ExploreUsers(ctx context.Context, req *proto.ExploreUsers
 	if req.Query == "" {
 		return nil, status.Error(codes.InvalidArgument, "Query is required")
 	}
-	if req.Limit <= 0 {
-		return nil, status.Error(codes.InvalidArgument, "Limit must be positive")
-	}
 
-	// Fetch all users and filter by Damerau-Levenshtein distance
-	users, err := s.repo.ExploreUsers(ctx, req.Query, int(req.Limit))
-	if err != nil {
-		s.logger.Errorf("Failed to explore users: %v", err)
-		return nil, status.Error(codes.Internal, "Failed to explore users")
+	var users []*model.User
+	var err error
+	var nextPageToken string
+	var totalItems int64
+	var paginationResponse *proto.UsersPaginationResponse
+
+	if req.Limit > 0 {
+		// Simple limit-based fetch
+		users, err = s.repo.ExploreUsers(ctx, req.Query, int(req.Limit))
+		if err != nil {
+			s.logger.Errorf("Failed to explore users: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to explore users")
+		}
+		totalItems = int64(len(users)) // Approximate total for limit case
+	} else if req.Pagination != nil || req.NextPageToken != "" {
+		// Pagination-based fetch
+		page := req.Pagination.Page
+		pageSize := req.Pagination.PageSize
+		// Validate page size
+		validPageSizes := []int32{25, 30, 35}
+		if !contains(validPageSizes, pageSize) {
+			return nil, status.Error(codes.InvalidArgument, "Page size must be 25, 30, or 35")
+		}
+		if page < 1 {
+			return nil, status.Error(codes.InvalidArgument, "Page must be at least 1")
+		}
+
+		users, nextPageToken, totalItems, err = s.repo.ExploreUsersWithPagination(ctx, req.Query, int(page), int(pageSize), req.NextPageToken)
+		if err != nil {
+			s.logger.Errorf("Failed to explore users with pagination: %v", err)
+			return nil, status.Error(codes.Internal, "Failed to explore users")
+		}
+
+		// Calculate total pages for pagination response
+		totalPages := (totalItems + int64(pageSize) - 1) / int64(pageSize)
+		paginationResponse = &proto.UsersPaginationResponse{
+			Page:       page,
+			PageSize:   pageSize,
+			TotalPages: int32(totalPages),
+			TotalItems: totalItems,
+		}
 	}
 
 	s.logger.Debugf("Found %d users with query '%s'", len(users), req.Query)
@@ -1330,5 +1363,19 @@ func (s *UsersService) ExploreUsers(ctx context.Context, req *proto.ExploreUsers
 		})
 	}
 
-	return &proto.ExploreUsersResponse{Users: userInfos}, nil
+	return &proto.ExploreUsersResponse{
+		Users:         userInfos,
+		NextPageToken: nextPageToken,
+		Pagination:    paginationResponse,
+	}, nil
+}
+
+// Helper function to check if a value is in a slice
+func contains(slice []int32, val int32) bool {
+	for _, item := range slice {
+		if item == val {
+			return true
+		}
+	}
+	return false
 }
